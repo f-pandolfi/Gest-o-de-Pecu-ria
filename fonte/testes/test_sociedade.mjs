@@ -8,6 +8,8 @@ import {
   listarSociedades, animaisComSocio, candidatosPorBrinco, ligacaoAutomatica, motivoSemLigacao, lerListaAnimais, calcularItem, sociedadesDoAnimal, textoDivisao,
 } from '../src/sociedade.js';
 
+import { cargaSociedade } from '../src/ferramentas/cargaSociedade.js';
+
 let ok = 0;
 const t = (nome, fn) => { fn(); ok++; console.log('  ok', nome); };
 const HOJE = '2026-11-29';
@@ -181,6 +183,27 @@ t('encerrar, editar animal e editar sociedade', () => {
 t('colar a lista da folha (com hífen no brinco e P) e achar tudo', () => {
   const l2 = lerListaAnimais('5022 - 162\n50-02 - 194\n5018 - 155 - P\n5075 98\nlixo');
   assert.deepEqual(l2.map((x) => [x.brinco, x.peso, x.obs, !!x.erro]), [['5022', '162', '', false], ['5002', '194', '', false], ['5018', '155', 'P', false], ['5075', '98', '', false], ['lixo', '', '', true]]);
+});
+
+t('ferramenta de carga: monta os posts (sociedade + animais), liga só o seguro e confere o "sem ligação" esperado', () => {
+  const d = base();
+  // 5038 passou em 24/10 e 5001 em 30/10: não ligam; 5022 liga; 5044 só tem a vaca; 5046 não existe
+  const texto = '5038 - 180\n5022 - 162\n50-01 - 191\n5044 - 214\n5046 - 167\n5018 - 155 - cor preta';
+  const r = cargaSociedade(d, HOJE, { id: 'soc-x', socio: 'Edvan', data: '2026-03-08', percSocio: 70, texto, agora: '2026-11-29T20:00:00Z' });
+  assert.ok(!r.erro, r.erro);
+  assert.equal(r.total, 6); assert.equal(r.ligados, 1); assert.deepEqual(r.semLigacao, ['5001', '5018', '5038', '5044', '5046']);
+  assert.equal(r.pesoTotal, 1069); assert.equal(r.posts.length, 1); assert.equal(r.posts[0].action, 'appendEventos');
+  assert.deepEqual(r.posts[0].itens.map((x) => x.tipo), ['sociedade', ...Array(6).fill('sociedadeitem')]);
+  assert.equal(r.posts[0].itens[0].evento.percSocio, 70); assert.equal(r.posts[0].itens[6].evento.observacoes, 'cor preta');
+  assert.equal(r.posts[0].itens[2].evento.criaId, 'hist-5022-20250127');
+  assert.equal(JSON.stringify(r.posts).includes('undefined'), false);
+  // conferência do esperado: se não bater, não monta
+  const ruim = cargaSociedade(d, HOJE, { id: 'soc-x', socio: 'Edvan', data: '2026-03-08', percSocio: 70, texto, semLigacaoEsperada: ['5001'] });
+  assert.match(ruim.erro, /Sem ligação diferente do esperado/);
+  // sociedade já existe: não duplica
+  assert.match(cargaSociedade(aplicar(d, { eventosNovos: r.posts[0].itens.map((x) => x.evento), mudancas: { eventos: [], matrizes: [] } }), HOJE, { id: 'soc-x', socio: 'Edvan', data: '2026-03-08', percSocio: 70, texto }).erro, /já existe/);
+  assert.match(cargaSociedade(d, HOJE, { id: 'soc-y', socio: 'Edvan', data: '2026-03-08', percSocio: '', texto }).erro, /Digite a % do sócio/);
+  assert.match(cargaSociedade(d, HOJE, { id: 'soc-y', socio: 'Edvan', data: '2026-03-08', percSocio: 70, texto: '5022 - 162\nlixo' }).erro, /Linhas que não deu para ler/);
 });
 
 console.log(`${ok} testes da sociedade ok`);
