@@ -56,7 +56,7 @@ export function analisarMatrizes(dados, hoje, criaDaMatriz) {
       m, id: m.id, brinco: String(m.brinco), grupo: g, ordem: GRUPOS_PROD.findIndex((x) => x.id === g), categoria: m.categoria, status: m.status, lote: m.lote || '',
       idadeMeses, partos: ps, nPartos: ps.length, antes: parseInt(m.partosAnteriores, 10) || 0, ultimoParto: ult, diasSemParir: desde, mesesSemParir: meses(desde),
       iepMeses: iep ? Math.round((iep / 30.44) * 10) / 10 : null, partos12m: p12, previsao: prev, previsaoVencida: vencida,
-      toque: toque ? { data: toque.data, resultado: toque.resultado } : null, semEmprenhar, acao,
+      toque: toque ? { data: toque.data, resultado: toque.resultado, dg: toque.dg, apta: toque.apta } : null, semEmprenhar, acao,
     };
   });
 }

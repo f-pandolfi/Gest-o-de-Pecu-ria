@@ -79,12 +79,12 @@ export function montarPDF(rel, opcoes) {
     const cols = s.colunas || [];
     const corpo = s.linhas.length ? s.linhas.map((l) => cols.map((c) => limpar(l[c.k]))) : [[{ content: 'Nada para mostrar neste período.', colSpan: Math.max(cols.length, 1) }]];
     const estilos = {};
-    cols.forEach((c, i) => { if (c.align === 'right') estilos[i] = { halign: 'right' }; });
+    cols.forEach((c, i) => { if (c.align === 'right') estilos[i] = { halign: 'right' }; if (c.largura) estilos[i] = { ...(estilos[i] || {}), cellWidth: c.largura }; });
     autoTable(doc, {
       startY: y + 1, head: [cols.map((c) => limpar(c.label))], body: corpo, margin: { left: M, right: M },
       theme: 'striped', columnStyles: estilos,
-      headStyles: { fillColor: VERDE, textColor: 255, fontStyle: 'bold', fontSize: 8.5 },
-      styles: { fontSize: 8.5, cellPadding: 1.6, overflow: 'linebreak', textColor: [25, 32, 28] },
+      headStyles: { fillColor: VERDE, textColor: 255, fontStyle: 'bold', fontSize: s.fonte || 8.5 },
+      styles: { fontSize: s.fonte || 8.5, cellPadding: s.fonte && s.fonte < 8 ? 1.2 : 1.6, overflow: 'linebreak', textColor: [25, 32, 28] },
       alternateRowStyles: { fillColor: [241, 244, 239] },
       didParseCell: (d) => {
         if (d.section !== 'body') return;

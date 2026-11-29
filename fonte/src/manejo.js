@@ -3,6 +3,7 @@
 import {
   addDias, diasEntre, todayISO, formatarDataBR, ultimoPartoDe, previsaoPartoInfo, noPlantel, aplicarLancamento, jaExiste,
   novoId, acharMatrizPorBrinco, listarCrias, nomeTouroEvento, PERIODO_GESTACAO_DIAS, mapaBrincos, addMeses, idadeMesesDias, anoDe, chavePesagem, ehSemBrinco,
+  ultimosToques, rotuloToque, resultadoToque, resultadoToqueDg,
 } from './logica.js';
 
 // ---------------------------------------------------------------- listas
@@ -549,17 +550,18 @@ export function relatorioVacasPorStatus(estado, status, hoje) {
     return {
       brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', status: m.status, crias: i.crias,
       ultimoParto: i.ultimoParto ? formatarDataBR(i.ultimoParto) : '—', diasParida: i.diasParida ?? '—',
-      servico: i.ultimoServico.texto || '—', toque: i.ultimoToque ? `${formatarDataBR(i.ultimoToque.data)} ${i.ultimoToque.resultado}${i.ultimoToque.dg ? ` (${i.ultimoToque.dg} d)` : ''}` : '—',
+      servico: i.ultimoServico.texto || '—', dataToque: i.ultimoToque ? formatarDataBR(i.ultimoToque.data) : '—',
+      toque: i.ultimoToque ? resultadoToqueDg(i.ultimoToque) : '—',
       previsao: prev && prev.data ? formatarDataBR(prev.data) : '—', vacina: vac.texto || '—',
     };
   });
   const titulo = status === 'Cheia' ? 'Matrizes prenhas (cheias)' : status === 'Vazia' ? 'Matrizes vazias' : 'Situação das matrizes';
   const base = [['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['crias', 'Crias', { align: 'right', mono: true }], ['ultimoParto', 'Último parto', { mono: true }]];
   const colunas = status === 'Cheia'
-    ? colsRel([...base, ['toque', 'Toque'], ['previsao', 'Previsão de parto', { mono: true }], ['servico', 'Serviço'], ['vacina', 'Vacina']])
+    ? colsRel([...base, ['dataToque', 'Data do toque', { mono: true }], ['toque', 'Resultado do toque'], ['previsao', 'Previsão de parto', { mono: true }], ['servico', 'Serviço'], ['vacina', 'Vacina']])
     : status === 'Vazia'
-      ? colsRel([...base, ['diasParida', 'Dias parida', { align: 'right', mono: true }], ['servico', 'Último serviço'], ['toque', 'Último toque'], ['vacina', 'Vacina']])
-      : colsRel([...base.slice(0, 3), ['status', 'Situação'], ...base.slice(3), ['toque', 'Último toque'], ['previsao', 'Previsão', { mono: true }]]);
+      ? colsRel([...base, ['diasParida', 'Dias parida', { align: 'right', mono: true }], ['servico', 'Último serviço'], ['dataToque', 'Data do toque', { mono: true }], ['toque', 'Resultado do toque'], ['vacina', 'Vacina']])
+      : colsRel([...base.slice(0, 3), ['status', 'Situação'], ...base.slice(3), ['dataToque', 'Data do toque', { mono: true }], ['toque', 'Resultado do toque'], ['previsao', 'Previsão', { mono: true }]]);
   return {
     titulo,
     resumo: [
@@ -591,14 +593,27 @@ export function relatorioCriasPorSexo(estado, ano, hoje) {
 
 export function relatorioDescartes(estado, ano) {
   const brincos = mapaBrincos(estado.matrizes);
+  const toques = ultimosToques(estado.eventos);
   const desc = estado.eventos.filter((e) => e.tipo === 'descarte' && (ano === 'todos' || anoDe(e.data) === ano)).sort((a, b) => (a.data || '').localeCompare(b.data || ''));
   const marcadas = estado.matrizes.filter((m) => m.status === 'Descarte').sort((a, b) => ordemBrinco(a.brinco, b.brinco));
   return {
     titulo: `Descartes · ${ano === 'todos' ? 'todos os anos' : ano}`,
     resumo: [{ rotulo: 'Descartes lançados', valor: desc.length }, { rotulo: 'Vacas marcadas para descarte hoje', valor: marcadas.length }],
     secoes: [
-      { titulo: 'Vacas marcadas para descarte (ainda na fazenda)', colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['crias', 'Crias', { align: 'right' }]]), linhas: marcadas.map((m) => ({ brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', crias: partosDe(m, estado.eventos) })) },
-      { titulo: 'Lançamentos de descarte', colunas: colsRel([['data', 'Data', { mono: true }], ['brinco', 'Vaca', { mono: true }], ['motivo', 'Motivo']]), linhas: desc.map((e) => ({ data: formatarDataBR(e.data), brinco: brincos[e.matrizId] || '?', motivo: e.motivo || '—' })) },
+      {
+        titulo: 'Vacas marcadas para descarte (ainda na fazenda)',
+        colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['crias', 'Crias', { align: 'right' }], ['dataToque', 'Data do toque', { mono: true }], ['toque', 'Resultado do toque'], ['motivo', 'Motivo do descarte']]),
+        linhas: marcadas.map((m) => {
+          const t = toques.get(m.id);
+          const lanc = estado.eventos.filter((e) => e.tipo === 'descarte' && e.matrizId === m.id).sort((a, b) => (b.data || '').localeCompare(a.data || ''))[0];
+          return { brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', crias: partosDe(m, estado.eventos), dataToque: t ? formatarDataBR(t.data) : '—', toque: t ? resultadoToque(t) : '—', motivo: (t && t.motivo) || (lanc && lanc.motivo) || '—' };
+        }),
+      },
+      {
+        titulo: 'Lançamentos de descarte',
+        colunas: colsRel([['data', 'Data do descarte', { mono: true }], ['brinco', 'Vaca', { mono: true }], ['motivo', 'Motivo'], ['toque', 'Último toque (data e resultado)']]),
+        linhas: desc.map((e) => ({ data: formatarDataBR(e.data), brinco: brincos[e.matrizId] || '?', motivo: e.motivo || '—', toque: rotuloToque(toques.get(e.matrizId)) || '—' })),
+      },
     ],
   };
 }
@@ -633,6 +648,10 @@ export function relatorioVacinas(estado, cfg, hoje) {
   };
 }
 
+// Toque mais recente da vaca antes de uma data (usado em "Não passaram no toque")
+function ultimosToquesAntes(eventos, matrizId, antesDe) {
+  return eventos.filter((e) => e.tipo === 'diagnostico' && e.matrizId === matrizId && e.data && (!antesDe || e.data < antesDe)).sort((a, b) => b.data.localeCompare(a.data))[0] || null;
+}
 export function relatorioToque(estado, toqueId) {
   const r = resumoToque(estado, toqueId);
   const tx = (t) => (t.pct === null ? '—' : `${t.pct}% (${t.cheias} de ${t.total})`);
@@ -647,10 +666,19 @@ export function relatorioToque(estado, toqueId) {
       grupo('Por protocolo (IATF ou monta)', r.porProtocolo), grupo('Por sêmen', r.porSemen), grupo('Por touro da monta', r.porMonta), grupo('Por lote', r.porLote), grupo('Por categoria', r.porCategoria),
       {
         titulo: 'Vaca por vaca',
-        colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['resultado', 'Resultado'], ['dg', 'Dias', { align: 'right' }], ['previsao', 'Previsão', { mono: true }], ['origem', 'Origem'], ['obs', 'Obs.']]),
-        linhas: r.linhas.slice().sort((a, b) => ordemBrinco(a.brinco, b.brinco)).map((l) => ({ brinco: l.brinco, categoria: l.categoria, lote: l.lote, resultado: l.novilhaAval && l.resultado !== 'Cheia' ? (l.d.apta === 'Sim' ? 'Apta' : 'Não apta') : l.resultado, dg: l.dg || '', previsao: l.previsao ? formatarDataBR(l.previsao) : '', origem: l.origem, obs: [l.d.motivo, l.d.observacoes].filter(Boolean).join(' · ') })),
+        colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['dataToque', 'Data do toque', { mono: true }], ['resultado', 'Resultado'], ['dg', 'Dias', { align: 'right' }], ['previsao', 'Previsão', { mono: true }], ['origem', 'Origem'], ['obs', 'Obs.']]),
+        linhas: r.linhas.slice().sort((a, b) => ordemBrinco(a.brinco, b.brinco)).map((l) => ({ brinco: l.brinco, categoria: l.categoria, lote: l.lote, dataToque: formatarDataBR(l.d.data), resultado: l.novilhaAval && l.resultado !== 'Cheia' ? (l.d.apta === 'Sim' ? 'Apta' : 'Não apta') : l.resultado, dg: l.dg || '', previsao: l.previsao ? formatarDataBR(l.previsao) : '', origem: l.origem, obs: [l.d.motivo, l.d.observacoes].filter(Boolean).join(' · ') })),
       },
-      { titulo: 'Não passaram no toque', colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['status', 'Situação']]), linhas: r.ausentes.map((m) => ({ brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', status: m.status })) },
+      {
+        titulo: 'Não passaram no toque',
+        nota: 'Mostra o toque anterior de cada vaca (data e resultado), para você saber há quanto tempo ela não é tocada.',
+        colunas: colsRel([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['status', 'Situação'], ['dataToque', 'Toque anterior', { mono: true }], ['toque', 'Resultado anterior'], ['parto', 'Último parto', { mono: true }]]),
+        linhas: r.ausentes.map((m) => {
+          const t = ultimosToquesAntes(estado.eventos, m.id, r.data);
+          const up = ultimoPartoDe(m.id, estado.eventos);
+          return { brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', status: m.status, dataToque: t ? formatarDataBR(t.data) : 'nunca', toque: t ? resultadoToqueDg(t) : '—', parto: up ? formatarDataBR(up) : '—' };
+        }),
+      },
     ],
   };
 }
@@ -707,6 +735,7 @@ export const RELATORIOS_APP = [
   { id: 'situacao2', titulo: 'Situação das matrizes', curto: 'Situação', porAno: false, todos: true },
   { id: 'previsao', titulo: 'Previsão de parto', curto: 'Parto', porAno: false, todos: true },
   { id: 'toque', titulo: 'Último toque', curto: 'Toque', porAno: false, todos: true },
+  { id: 'curral', titulo: 'Animais que não passaram no curral', curto: 'Curral', porAno: false, todos: true }, // montado em Relatorios.jsx (precisa do índice do rebanho)
   { id: 'iatf', titulo: 'IATF', curto: 'IATF', porAno: true, todos: true },
   { id: 'vacinas', titulo: 'Vacinas pendentes', curto: 'Vacinas', porAno: false, todos: true },
   { id: 'pesagens', titulo: 'Pesagens', curto: 'Pesagens', porAno: true, todos: true },

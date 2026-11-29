@@ -5,6 +5,8 @@ import { ABAS_EXCEL, linhasPlanilha, filtrarPorAno, rotuloAno } from '../logica.
 import { RELATORIOS_APP, montarRelatorioApp } from '../manejo.js';
 import { IndexTabs, Kpis, SecaoRelatorio, TabelaLinhas } from '../ui.jsx';
 import { baixarPDF } from '../pdfloader.js';
+import { indiceRebanho } from '../ficha.js';
+import { relatorioNaoPassaram } from '../naoPassaram.js';
 
 export default function Relatorios({ anoSel, dados, ano, hoje, ownerMode, onExcel, onExcelRelatorio }) {
   const lista = RELATORIOS_APP.filter((r) => ownerMode || r.todos);
@@ -15,7 +17,11 @@ export default function Relatorios({ anoSel, dados, ano, hoje, ownerMode, onExce
 
   const abas = [...lista.map((r) => ({ id: r.id, label: r.curto })), ...(ownerMode ? [{ id: 'planilha', label: 'Planilha' }] : [])];
   const def = lista.find((r) => r.id === aba) || (aba === 'planilha' ? null : lista[0]);
-  const rel = useMemo(() => (def ? montarRelatorioApp(def.id, dados, ano, hoje, { dono: ownerMode }) : null), [def && def.id, dados, ano, hoje, ownerMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rel = useMemo(() => {
+    if (!def) return null;
+    if (def.id === 'curral') return relatorioNaoPassaram(indiceRebanho(dados, hoje), {}); // v11.5
+    return montarRelatorioApp(def.id, dados, ano, hoje, { dono: ownerMode });
+  }, [def && def.id, dados, ano, hoje, ownerMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const evsAno = useMemo(() => filtrarPorAno(dados.eventos, ano), [dados.eventos, ano]);
   const linhasPlan = useMemo(
     () => (aba === 'planilha' && ownerMode ? linhasPlanilha(tipoPlan, { matrizes: dados.matrizes, touros: dados.touros, eventos: evsAno, todosEventos: dados.eventos }) : []),
@@ -25,7 +31,7 @@ export default function Relatorios({ anoSel, dados, ano, hoje, ownerMode, onExce
   async function pdf() {
     if (!rel || gerando) return;
     setGerando(true); setErroPdf('');
-    try { await baixarPDF({ ...rel, subtitulo: rel.subtitulo || (def.porAno ? `Ano de gestão: ${rotuloAno(ano)}` : 'Situação de hoje') }); } catch (e) { console.error(e); setErroPdf('Não consegui gerar o PDF agora. Abra o app uma vez com internet e tente de novo.'); }
+    try { await baixarPDF({ ...rel, subtitulo: rel.subtitulo || (def.porAno ? `Ano de gestão: ${rotuloAno(ano)}` : 'Situação de hoje') }, { paisagem: !!rel.paisagem }); } catch (e) { console.error(e); setErroPdf('Não consegui gerar o PDF agora. Abra o app uma vez com internet e tente de novo.'); }
     setGerando(false);
   }
 

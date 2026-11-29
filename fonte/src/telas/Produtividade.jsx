@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Search, FileDown, Loader2 } from 'lucide-react';
 import { baixarPDF } from '../pdfloader.js';
-import { formatarDataBR } from '../logica.js';
+import { formatarDataBR, resultadoToqueDg } from '../logica.js';
 import { useFicha } from './Ficha.jsx';
 import { analisarMatrizes, resumoProdutividade, GRUPOS_PROD, MESES_SEM_EMPRENHAR } from '../produtividade.js';
 
@@ -11,13 +11,13 @@ const br = (d) => (d ? formatarDataBR(d) : '');
 const virgula = (v) => String(v).replace('.', ',');
 // PDF: uma seção por estudo (situação), com o resumo do plantel no topo
 const COLS_PDF = [
-  { k: 'brinco', label: 'Brinco' }, { k: 'sit', label: 'Situação' }, { k: 'toque', label: 'Toque / lote' },
+  { k: 'brinco', label: 'Brinco' }, { k: 'sit', label: 'Situação' }, { k: 'toque', label: 'Situação no sistema / lote' }, { k: 'dtoque', label: 'Último toque (data e resultado)' },
   { k: 'partos', label: 'Partos', align: 'right' }, { k: 'meses', label: 'Meses sem parir', align: 'right' }, { k: 'iep', label: 'Intervalo (meses)', align: 'right' },
   { k: 'prev', label: 'Previsão' }, { k: 'datas', label: 'Datas dos partos' }, { k: 'crias', label: 'Crias' }, { k: 'acao', label: 'O que fazer' },
 ];
 const linhaPDF = (l) => ({
   brinco: l.brinco, sit: GRUPOS_PROD[l.ordem].nome + (l.semEmprenhar ? `\n${l.mesesSemParir} meses sem emprenhar` : ''),
-  toque: [l.status, l.lote].filter(Boolean).join(' · '), partos: `${l.nPartos}${l.antes ? ` (+${l.antes} antes)` : ''}`,
+  toque: [l.status, l.lote].filter(Boolean).join(' · '), dtoque: l.toque ? `${br(l.toque.data)}\n${resultadoToqueDg(l.toque)}` : 'sem toque', partos: `${l.nPartos}${l.antes ? ` (+${l.antes} antes)` : ''}`,
   meses: l.mesesSemParir ?? '', iep: l.iepMeses !== null ? virgula(l.iepMeses) : '',
   prev: l.previsao ? `${br(l.previsao)}${l.previsaoVencida ? `\nvenceu há ${l.previsaoVencida} d` : ''}` : '',
   datas: l.partos.map((p) => br(p.data)).join('\n'), crias: l.partos.map((p) => (p.resultadoParto === 'Natimorto' ? 'natim.' : p.brincoBezerro || 's/ nº')).join('\n'),
@@ -140,11 +140,11 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
                   <button onClick={() => ordenar(c.k)}>{c.t}</button>
                 </th>
               ))}
-              <th>Datas dos partos</th><th>Crias</th><th>O que fazer</th>
+              <th>Último toque</th><th>Datas dos partos</th><th>Crias</th><th>O que fazer</th>
             </tr>
           </thead>
           <tbody>
-            {lista.length === 0 && <tr><td colSpan={9} className="mut">Nenhuma matriz com esse filtro.</td></tr>}
+            {lista.length === 0 && <tr><td colSpan={10} className="mut">Nenhuma matriz com esse filtro.</td></tr>}
             {lista.map((l) => {
               const g = GRUPOS_PROD[l.ordem];
               return (
@@ -155,6 +155,7 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
                   <td className="num">{l.mesesSemParir ?? ''}</td>
                   <td className="num">{l.iepMeses !== null ? virgula(l.iepMeses) : ''}</td>
                   <td>{br(l.previsao)}{l.previsaoVencida ? <small className="late">venceu há {l.previsaoVencida} d</small> : null}</td>
+                  <td data-testid="prod-toque">{l.toque ? <>{br(l.toque.data)}<small>{resultadoToqueDg(l.toque)}</small></> : <span className="mut">sem toque</span>}</td>
                   <td className="lista">{l.partos.map((p) => <span key={p.id}>{br(p.data)}</span>)}</td>
                   <td className="lista">{l.partos.map((p) => <span key={p.id} className={p.brincoBezerro ? '' : 'mut'}>{p.resultadoParto === 'Natimorto' ? 'natim.' : p.brincoBezerro || 's/ nº'}</span>)}</td>
                   <td className="acao">{l.acao}</td>

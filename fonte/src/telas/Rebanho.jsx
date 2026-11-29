@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Lock, Save, Plus } from 'lucide-react';
 import {
-  CAMPOS_EDICAO_MATRIZ, formatarDataBR, ultimoPartoDe, numeroCriaUltimoParto, padronizarLote, partosPorMatriz,
+  CAMPOS_EDICAO_MATRIZ, formatarDataBR, ultimoPartoDe, numeroCriaUltimoParto, padronizarLote, partosPorMatriz, ultimosToques, rotuloToque,
 } from '../logica.js';
 import { IndexTabs, Modal, Tag, Campo, Lead, Aviso } from '../ui.jsx';
 import { descreverEvento } from '../util.js';
@@ -45,6 +45,7 @@ export function ModalMatriz({ m, dados, ownerMode, onSalvar, onFechar, editarDir
   const partos = dados.eventos.filter((e) => e.tipo === 'nascimento' && e.matrizId === m.id).length;
   const ult = ultimoPartoDe(m.id, dados.eventos);
   const cria = numeroCriaUltimoParto(m.id, dados.eventos);
+  const toque = ultimosToques(dados.eventos).get(m.id);
 
   function salvar() {
     if (!String(form.brinco || '').trim()) return;
@@ -71,6 +72,7 @@ export function ModalMatriz({ m, dados, ownerMode, onSalvar, onFechar, editarDir
           <Lead rotulo="Partos na fazenda" valor={partos} />
           <Lead rotulo="Partos antes de entrar" valor={m.partosAnteriores || 0} />
           <Lead rotulo="Último parto" valor={ult ? `${formatarDataBR(ult)}${cria ? ` (cria ${cria})` : ''}` : '—'} />
+          <Lead rotulo="Último toque" valor={toque ? rotuloToque(toque) : 'nenhum lançado'} />
 
           <VacinasDaVaca m={m} dados={dados} />
           <h3 className="h2" style={{ fontSize: 18 }}>Histórico<small>{hist.length} lançamento(s)</small></h3>

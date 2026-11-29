@@ -6,7 +6,7 @@
 //   nao     = não apareceu em nada da rodada
 // Lote: "no sistema" é o do cadastro (bezerro mamando = o da mãe); "conferido" é o lote do último manejo da rodada em que passou.
 import { analisarConferencia } from './conferencia.js';
-import { mesmoLote, padronizarLote, previsaoPartoInfo, idadeMesesDias, formatarDataBR } from './logica.js';
+import { mesmoLote, padronizarLote, previsaoPartoInfo, idadeMesesDias, formatarDataBR, ultimosToques, rotuloToque } from './logica.js';
 import { racaDoHistorico } from './ficha.js';
 
 export const CATS_INV = [
@@ -50,6 +50,7 @@ export function analisarInventario(ix, opcoes) {
   const rod = an.rodadas[i];
   const naRod = (d) => d >= rod.inicio && (!rod.fim || d < rod.fim);
   const pesos = ultimosPesos(ix);
+  const toques = ultimosToques(ix.dados.eventos);
   const porK = new Map(an.linhas.map((l) => [l.k, l]));
   // cria mamando ao pé de cada matriz (a mais nova)
   const aoPe = new Map();
@@ -93,6 +94,7 @@ export function analisarInventario(ix, opcoes) {
       mae: c ? (c.maeBrinco || '') : '', maeK: c && c.matrizId ? `m:${c.matrizId}` : '',
       criaAoPe: cAoPe ? { brinco: cAoPe.brinco || 's/ nº', k: `c:${cAoPe.id}`, nasc: cAoPe.nascData } : null,
       previsao: prev && prev.data ? prev.data : '', nPartos: partos.length, ultimoParto: partos[0] ? partos[0].data : '',
+      toque: m ? (toques.get(m.id) || null) : null, // v11.5: último toque (com a data)
       peso: peso && peso.peso ? peso : null,
       loteSistema, loteConferido, lotesConf,
       // bezerro mamando acompanha a mãe: a divergência de lote fica só na mãe
@@ -100,6 +102,7 @@ export function analisarInventario(ix, opcoes) {
       semLote: !loteSistema,
       duplo: lotesConf.length > 1,
       resultado, conf, notas, motivos: l.motivos, suspeita: resultado === 'nao' && l.motivos.length > 0,
+      ultimoVisto: l.ultimo || null, diasSemVer: l.diasSemVer, rodadasVistas: l.rodadas.map((x) => !!x), // v11.5: qualquer registro, de qualquer data
       ultimoAntes: !vRod.length && l.ultimo ? l.ultimo : null, confirmada: !!l.confirmada, faltouTodas: an.rodadas.length > 1 && l.faltouTodas,
       pendencia: pend && m ? { manejoId: pend.id, animal: m.id } : null,
       novilhaQuePariu: !!(m && m.categoria === 'Novilha' && partos.length > 0),

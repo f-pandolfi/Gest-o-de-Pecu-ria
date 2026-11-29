@@ -4,12 +4,13 @@
 import React, { useMemo, useState } from 'react';
 import { Search, FileDown, Loader2, CheckCircle2 } from 'lucide-react';
 import { baixarPDF } from '../pdfloader.js';
-import { formatarDataBR } from '../logica.js';
-import { IndexTabs } from '../ui.jsx';
+import { formatarDataBR, rotuloToque } from '../logica.js';
+import { IndexTabs, Kpis, SecaoRelatorio } from '../ui.jsx';
 import { useFicha } from './Ficha.jsx';
 import { confirmarNaFazenda } from '../conferencia.js';
 import { analisarInventario, resumoInventario, lotesInventario, CATS_INV, RESULTADOS } from '../inventario.js';
 import { planoNovilhas12m } from '../ferramentas/novilhas12m.js';
+import { relatorioNaoPassaram } from '../naoPassaram.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -23,7 +24,7 @@ const txtFam = (l) => (l.mae ? `mãe ${l.mae}` : l.criaAoPe ? `cria ao pé ${l.c
 const txtSit = (l) => {
   if (l.cat === 'vaca' || l.cat === 'novilha') {
     const p = l.previsao ? `previsão ${br(l.previsao)}` : l.ultimoParto ? `últ. parto ${br(l.ultimoParto)}` : 'sem parto';
-    return [l.status, p, l.cat === 'novilha' && l.peso ? `${l.peso.peso} kg` : ''].filter(Boolean).join(' · ');
+    return [l.status, p, l.toque ? `toque ${rotuloToque(l.toque)}` : 'sem toque', l.cat === 'novilha' && l.peso ? `${l.peso.peso} kg` : ''].filter(Boolean).join(' · ');
   }
   return [l.status, l.peso ? `${l.peso.peso} kg em ${br(l.peso.data)}` : ''].filter(Boolean).join(' · ');
 };
@@ -106,6 +107,10 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
   const [extra, setExtra] = useState('');
   const [busca, setBusca] = useState('');
   const [gerando, setGerando] = useState('');
+  const [catF, setCatF] = useState('');
+  const [loteF, setLoteF] = useState('');
+  // v11.5: relatório detalhado dos que não passaram (só monta com a aba aberta)
+  const relNao = useMemo(() => (ix && aba === 'faltam' ? relatorioNaoPassaram(ix, { rodada: iR, cat: catF, lote: loteF }) : null), [ix, aba, iR, catF, loteF]);
   if (!inv) return null;
   const r = resumoInventario(inv);
   const L = lotesInventario(inv);
@@ -145,6 +150,8 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
     try {
       if (tipo === 'lista') {
         await baixarPDF({ titulo: `Inventário · ${nomeLista}`, subtitulo: `Fazenda Ibiraçu · ${periodo} · ${lista.length} animal(is) · gerado em ${br(hoje)}`, resumo: resumoPDF, secoes: [{ titulo: nomeLista, colunas: COLS, linhas: lista.map(linhaPDF) }] }, { paisagem: true, arquivo: `inventario-lista-${hoje}.pdf` });
+      } else if (tipo === 'faltam') {
+        await baixarPDF(relNao, { paisagem: true, arquivo: `nao-passaram-no-curral-${hoje}.pdf` });
       } else if (tipo === 'completo') {
         await baixarPDF({
           titulo: 'Inventário do rebanho', subtitulo: `Fazenda Ibiraçu · ${periodo} · gerado em ${br(hoje)}`, resumo: resumoPDF,
@@ -187,7 +194,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
 
       <IndexTabs rotulo="Inventário" value={aba} onChange={setAba} tabs={[
         { id: 'resumo', label: 'Resumo' }, { id: 'animais', label: 'Animais', count: inv.animais.length },
-        { id: 'lotes', label: 'Lotes', count: L.conferidos.length }, { id: 'divergencias', label: 'Divergências', count: divTotal },
+        { id: 'lotes', label: 'Lotes', count: L.conferidos.length }, { id: 'faltam', label: 'Não passaram', count: r.nao }, { id: 'divergencias', label: 'Divergências', count: divTotal },
       ]} />
 
       {aba === 'resumo' && (
@@ -299,6 +306,19 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
         </div>
       )}
 
+      {aba === 'faltam' && relNao && (
+        <div style={{ marginTop: 14 }} data-testid="inv-faltam">
+          <p className="sub">Tudo que o sistema sabe de cada animal que <b>não apareceu</b> em nenhum manejo, toque, IATF, pesagem, desmama ou parto da rodada: toque (com a data), previsão de parto, último parto, última vez que apareceu e o que fazer. Use para acertar o cadastro. O mesmo relatório está em Relatórios &gt; Curral.</p>
+          <div className="fx-chips">
+            <select className="fx-cp" value={catF} onChange={(e) => setCatF(e.target.value)} aria-label="Categoria" data-testid="faltam-cat"><option value="">Todas as categorias</option>{CATS_INV.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+            <select className="fx-cp" value={loteF} onChange={(e) => setLoteF(e.target.value)} aria-label="Lote no sistema" data-testid="faltam-lote"><option value="">Todos os lotes</option>{[...new Set(inv.animais.filter((l) => l.resultado === 'nao').map((l) => l.loteSistema).filter(Boolean))].sort().map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          </div>
+          <div className="pd-pdf"><BotaoPDF tipo="faltam">PDF dos que não passaram</BotaoPDF></div>
+          <Kpis itens={relNao.resumo.map((x) => ({ rotulo: x.rotulo, valor: x.valor }))} />
+          {relNao.secoes.map((sec) => <SecaoRelatorio key={sec.titulo} secao={sec} />)}
+        </div>
+      )}
+
       {aba === 'divergencias' && (
         <div style={{ marginTop: 14 }} data-testid="inv-divergencias">
           <div className="pd-pdf"><BotaoPDF tipo="divergencias">PDF das divergências</BotaoPDF></div>
@@ -343,7 +363,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
           </section>}
           <section className="fx-card">
             <h3>Não conferidos ({r.nao})</h3>
-            <p className="sub">Não apareceram em nada da rodada. {r.suspeitas} já pesavam contra na Produtividade. <button className="link" onClick={() => verAnimais({ res: 'nao' })}>Ver a lista</button></p>
+            <p className="sub">Não apareceram em nada da rodada. {r.suspeitas} já pesavam contra na Produtividade. <button className="link" onClick={() => verAnimais({ res: 'nao' })}>Ver a lista</button> · <button className="link" onClick={() => setAba('faltam')}>Relatório detalhado</button></p>
           </section>
         </div>
       )}
