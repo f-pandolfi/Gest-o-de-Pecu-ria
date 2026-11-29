@@ -8,7 +8,7 @@ import {
   idadeTexto, idadeCurta, rotuloSit, corSituacao, corStatus, chaveDaCria, ehBoi, pesagensBoi, boiAtivo, situacaoHistorica, nomeTouroEvento, infoAnimalVenda, categoriaBoi,
 } from '../ficha.js';
 import { vistoNoCurral } from '../conferencia.js';
-import { ESCOLHAS_SITUACAO, planoSituacaoCria } from '../situacao.js';
+import { ESCOLHAS_SITUACAO, planoSituacaoCria, planoReativar, STATUS_REATIVAR } from '../situacao.js';
 import EditorCadastro from './EditorCadastro.jsx';
 
 const br = (d) => (d ? formatarDataBR(d) : '—');
@@ -153,6 +153,7 @@ function FichaMatriz({ ix, m }) {
         linha={r.nasc ? `Nascida em ${br(r.nasc)} · ${idadeCurta(r.nasc, ix.hoje)}` : 'Nascimento não informado'}
       />
       <EditorCadastro key={`m:${m.id}`} k={`m:${m.id}`} />
+      {m.status === 'Vendida' && <ReativarAnimal key={`r:${m.id}`} ix={ix} tipo="m" id={m.id} />}
       {r.alertas.map((a, i) => <div key={i} className={`fx-alerta${a.ruim ? ' ruim' : ''}`}>{a.t}</div>)}
       {m.status !== 'Vendida' && m.status !== 'Morta' && <NoCurral ix={ix} k={`m:${m.id}`} />}
       <div className="fx-grid">
@@ -247,6 +248,42 @@ function AlterarSituacao({ ix, c }) {
   );
 }
 
+// v11.7: o dono reativa um animal vendido (vaca, novilha ou cria): o brinco volta para o rebanho e solta a ligação com a venda.
+// A linha da venda continua lá, com o peso e o valor. Útil quando o número vendido era de outro animal (número repetido).
+function ReativarAnimal({ ix, tipo, id }) {
+  const { ownerMode, reativar } = useFicha();
+  const [aberto, setAberto] = useState(false);
+  const [status, setStatus] = useState('Vazia');
+  const [repetido, setRepetido] = useState(false);
+  const [msg, setMsg] = useState({ t: '', ok: false });
+  if (!ownerMode || !reativar) return null;
+  function gravar(forcar) {
+    const p = planoReativar(ix, tipo, id, { status, permitirRepetido: !!forcar });
+    if (p.erro) { setRepetido(!!p.repetido); setMsg({ t: p.erro, ok: false }); return; }
+    setMsg({ t: reativar(p) || p.resumo, ok: true }); setAberto(false); setRepetido(false);
+  }
+  if (!aberto) return (
+    <div style={{ margin: '0 0 12px' }}>
+      <button className="btn sm quiet" onClick={() => { setAberto(true); setMsg({ t: '', ok: false }); }} data-testid="reativar-abrir">Reativar animal (dono)</button>
+      {msg.t && <span className="sub" style={{ marginLeft: 8, color: msg.ok ? 'var(--green)' : 'var(--late)' }} data-testid="reativar-msg">{msg.t}</span>}
+    </div>
+  );
+  return (
+    <div className="fx-card" style={{ marginBottom: 12, background: 'var(--s2)' }} data-testid="reativar-painel">
+      <p className="sub" style={{ marginTop: 0 }}>Tira a baixa por venda e solta a ligação deste brinco com a venda. A linha da venda continua nas vendas, com o peso e o valor.</p>
+      {tipo === 'm' && (
+        <label className="sub">Volta como <select className="fx-cp" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status ao reativar">{STATUS_REATIVAR.map((x) => <option key={x}>{x}</option>)}</select></label>
+      )}
+      <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <button className="btn sm" onClick={() => gravar(false)} data-testid="reativar-gravar">Reativar</button>
+        {repetido && <button className="btn sm" onClick={() => gravar(true)} data-testid="reativar-mesmo-assim">Reativar mesmo assim</button>}
+        <button className="btn sm quiet" onClick={() => { setAberto(false); setRepetido(false); setMsg({ t: '', ok: false }); }}>Cancelar</button>
+      </div>
+      {msg.t && !msg.ok && <p className="sub" style={{ color: 'var(--late)' }} data-testid="reativar-erro">{msg.t}</p>}
+    </div>
+  );
+}
+
 function FichaCria({ ix, c }) {
   const n = c.nasc;
   const irmaos = c.matrizId ? (ix.partos.get(c.matrizId) || []).filter((p) => p.id !== c.id) : [];
@@ -271,6 +308,7 @@ function FichaCria({ ix, c }) {
       {c.situacao === 'confirmar' && <div className="fx-alerta">Situação a confirmar: não se sabe se virou novilha, foi apartada, vendida ou está a meia.</div>}
       {c.situacaoDono && <div className="fx-alerta ok">Situação definida pelo dono{c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : ''}.</div>}
       <AlterarSituacao ix={ix} c={c} />
+      {c.situacao === 'vendido' && !c.novilha && <ReativarAnimal key={`r:${c.id}`} ix={ix} tipo="c" id={c.id} />}
       {c.orfa && <div className="fx-alerta ruim">A mãe morreu: cria órfã, mamando.</div>}
       {(c.situacao === 'mamando' || c.situacao === 'desmamado' || c.situacao === 'confirmar') && <NoCurral ix={ix} k={`c:${c.id}`} />}
       <div className="fx-grid">
@@ -366,16 +404,16 @@ function FichaBoi({ ix, t }) {
 }
 
 // ---------------------------------------------------------------- provedor: guarda a pilha de fichas abertas e a busca
-export function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+export function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState([]);
   const [busca, setBusca] = useState(null);
   const caixa = useRef(null);
   const valor = useMemo(() => ({
-    ix, ownerMode, alterarSituacao: onAlterarSituacao, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
+    ix, ownerMode, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
     abrir: (k) => { setBusca(null); setPilha((p) => [...p, k]); setTimeout(() => caixa.current && caixa.current.scrollTo(0, 0), 0); },
     buscar: (q) => { setPilha([]); setBusca(q || ''); },
-  }), [ix, ownerMode, onAlterarSituacao, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect(() => {
     document.body.style.overflow = aberto ? 'hidden' : '';

@@ -2,7 +2,7 @@
 // Exemplo: a 3558 consta como vendida no histórico, mas é touro da fazenda: vira "Touro vivo" no cadastro de touros e a cria
 // fica marcada "virou touro". A marca vai nas observações do nascimento (logica.marcarSituacaoDono) e vale sobre o histórico,
 // a venda e a morte lançadas. Volta o plano: { mudancas: { eventos, matrizes }, touros, resumo } ou { erro }.
-import { marcarSituacaoDono, idNovilha, padronizarLote } from './logica.js';
+import { marcarSituacaoDono, idNovilha, padronizarLote, listarCrias, aplicarMudancasNoEstado, formatarDataBR } from './logica.js';
 import { racaDoHistorico, CATEGORIAS_BOI } from './ficha.js';
 
 export const ESCOLHAS_SITUACAO = [
@@ -62,5 +62,57 @@ export function planoSituacaoCria(ix, nascId, escolha, op) {
   } else {
     out.resumo = `${brinco || 'Cria'}: situação alterada para "${e.nome}".`;
   }
+  return out;
+}
+
+// v11.7: reativar um animal vendido (só o dono). O brinco volta para o rebanho e a ligação dele com a venda é solta: a linha da venda
+// continua lá (brinco, peso e valor), só deixa de apontar para este cadastro. Serve para o caso de o número vendido ter sido de OUTRO animal
+// (número repetido) ou de uma venda lançada errada. Volta { mudancas: { eventos, matrizes }, resumo, vendas, repetido? } ou { erro }.
+//   tipo 'm' = matriz/novilha do cadastro (id da matriz); tipo 'c' = cria sem cadastro de matriz (id do nascimento).
+//   op: { status: 'Vazia' | 'Cheia' | 'Descarte' (matriz), sit: situação da cria quando o histórico ainda diz "vendido", permitirRepetido, hoje }
+export const STATUS_REATIVAR = ['Vazia', 'Cheia', 'Descarte'];
+export function planoReativar(ix, tipo, id, op) {
+  const o = op || {};
+  const d = ix.dados;
+  const hoje = o.hoje || ix.hoje;
+  const ativa = (m) => m.status !== 'Vendida' && m.status !== 'Morta';
+  const out = { mudancas: { eventos: [], matrizes: [] }, vendas: [], resumo: '' };
+  const itensDe = (pred) => d.eventos.filter((e) => e.tipo === 'vendaitem' && pred(e));
+  const soltar = (itens) => itens.forEach((e) => {
+    out.mudancas.eventos.push({ tipo: 'vendaitem', id: e.id, campos: { criaId: '', matrizId: '' } });
+    const v = d.eventos.find((x) => x.tipo === 'venda' && x.id === e.vendaId);
+    out.vendas.push({ vendaId: e.vendaId, data: e.data || (v && v.data) || '', comprador: e.comprador || (v && v.comprador) || '' });
+  });
+  const quando = () => (out.vendas.length ? ` A venda de ${out.vendas.map((v) => formatarDataBR(v.data)).join(' e ')} continua nas vendas, com o peso e o valor, só sem ligação com este brinco.` : '');
+
+  if (tipo === 'm') {
+    const m = ix.matPorId.get(id);
+    if (!m) return { erro: 'Animal não encontrado.' };
+    if (m.status === 'Morta') return { erro: 'Este animal consta como morto. Para voltar, anule a morte em Lançar > Morte.' };
+    if (m.status !== 'Vendida') return { erro: 'Este animal já está ativo no rebanho.' };
+    const brinco = String(m.brinco).trim();
+    const outra = d.matrizes.find((x) => x.id !== m.id && String(x.brinco).trim() === brinco && ativa(x));
+    if (outra && !o.permitirRepetido) return { erro: `Já existe ${outra.categoria === 'Novilha' ? 'novilha' : 'matriz'} ativa com o brinco ${brinco}. Reative só se os dois forem mesmo animais diferentes com o mesmo número.`, repetido: true };
+    const status = STATUS_REATIVAR.includes(o.status) ? o.status : 'Vazia';
+    out.mudancas.matrizes.push({ ...m, status, destino: m.destino === 'Venda' ? '' : m.destino, dataBaixa: '', motivoBaixa: '' });
+    const nascId = String(m.id).startsWith('cria-') ? String(m.id).slice(5) : '';
+    soltar(itensDe((e) => e.matrizId === m.id || (nascId && e.criaId === nascId)));
+    out.resumo = `${brinco} voltou para o rebanho (${status.toLowerCase()}).${quando()}`;
+    return out;
+  }
+
+  const c = ix.criaPorId.get(id);
+  if (!c) return { erro: 'Cria não encontrada.' };
+  if (c.novilha) return { erro: `Esta cria já está no cadastro de matrizes (brinco ${c.novilha.brinco}). Reative pelo cadastro da matriz.` };
+  if (c.situacao !== 'vendido') return { erro: 'Esta cria não consta como vendida.' };
+  soltar(itensDe((e) => e.criaId === c.id));
+  // sem a ligação, a situação volta ao que o histórico diz. Se o histórico ainda diz "vendido", o dono define a situação nova
+  const depois = aplicarMudancasNoEstado(d, out.mudancas);
+  const nova = listarCrias(depois, hoje).find((x) => x.id === c.id);
+  if (!nova || nova.situacao === 'vendido') {
+    const e = ESCOLHAS_SITUACAO.find((x) => x.id === (o.sit || 'desmamado')) || ESCOLHAS_SITUACAO[1];
+    out.mudancas.eventos.push({ tipo: 'nascimento', id: c.id, campos: { observacoes: marcarSituacaoDono(c.nasc.observacoes, e.sit, '', hoje) } });
+  }
+  out.resumo = `${c.brinco || 'Cria'} voltou para o rebanho.${quando()}`;
   return out;
 }

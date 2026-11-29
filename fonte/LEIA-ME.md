@@ -105,3 +105,10 @@
 - `src/telas/ManejoBusca.jsx`: (1) na lista do lote o número repetido leva a etiqueta "nº repetido"; (2) ao marcar um número repetido na lista, o app pergunta logo abaixo da linha qual animal é (vaca ou novilha/cria), com situação, lote e nascimento de cada um; escolhendo o outro animal, ele entra no manejo como "de fora" e a linha não fica marcada; (3) ao digitar o número, aparece o alerta e uma ficha por animal, com botões "Marcar a vaca 4064" e "Incluir a novilha/cria 4064". Só vale para animais ativos: vaca já vendida deixa de contar como repetido (a ficha dela continua dizendo que consta vendida).
 - Não muda o script da planilha (continua v15). Testes novos: `testes/test_numero_repetido.mjs` (5, nó) e `testes/test_navegador_repetido.py` (7, navegador). Os demais conjuntos continuam passando.
 - Fora do escopo desta versão: Pesar, Desmama, Diagnóstico e Morte ainda escolhem pelo número sem perguntar (nesses, a matriz do cadastro ganha do histórico, regra de `acharAnimal`).
+
+## App 11.7 (29/11/26, só em /teste/): reativar animal vendido
+- Na ficha de uma vaca/novilha vendida (e de uma cria vendida sem cadastro de matriz) o dono (senha) vê **Reativar animal (dono)**. Escolhe como volta (Vazia, Cheia ou Descarte), e o app tira a baixa por venda (status, destino "Venda", data e motivo da baixa) e solta o vínculo do item da venda com o animal (`matrizId` e `criaId` ficam em branco). A linha da venda continua nas vendas com peso e valor, então os totais não mudam.
+- Se já existir outra matriz ativa com o mesmo brinco (número repetido), o app avisa e só reativa depois de "Reativar mesmo assim". Animal morto não entra aqui (anule a morte em Lançar > Morte).
+- Cria cujo histórico ainda diz "vendido": o dono define a situação nova e fica a marca no nascimento. Regras em `src/situacao.js` (`planoReativar`), testes em `testes/test_reativar.mjs` e `testes/test_navegador_reativar.py`.
+- Grava pelos caminhos de sempre (`atualizarCampos` no vendaitem e `upsertMatrizes`), sem mexer no script da planilha (v15).
+

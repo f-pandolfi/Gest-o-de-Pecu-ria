@@ -266,6 +266,12 @@ function GestaoPecuaria() {
     enfileirar(lista.map((m) => ({ action: 'upsertMatriz', matriz: m })), `${lista.length} novilha(s) confirmada(s)`);
   }
 
+  // v11.7: o dono reativa um animal vendido pela ficha (situacao.js > planoReativar): status da matriz e ligação da venda
+  function reativarAnimal(p) {
+    gravarCorrecao({ mudancas: p.mudancas }, 'reativar animal');
+    return p.resumo + notaFila();
+  }
+
   // Metas e peso de corte da novilha (aba Config da planilha)
   function salvarConfig(parcial) {
     const d = dadosRef.current;
@@ -518,7 +524,7 @@ function GestaoPecuaria() {
   definirDadosCadastro(dados);
   return (
     <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
-      onSalvarMatriz={salvarMatriz} onCorrigirNascimento={corrigirNascimento} onSalvarTouro={salvarTouro} onAlterarSituacao={alterarSituacaoCria}>
+      onSalvarMatriz={salvarMatriz} onCorrigirNascimento={corrigirNascimento} onSalvarTouro={salvarTouro} onAlterarSituacao={alterarSituacaoCria} onReativar={reativarAnimal}>
     <div className="app">
       <style>{CSS}</style>
 

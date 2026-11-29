@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.6 (29/11/26)";
+var VERSAO_APP = "11.7 (29/11/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -5623,6 +5623,49 @@ function planoSituacaoCria(ix, nascId, escolha, op) {
   }
   return out;
 }
+var STATUS_REATIVAR = ["Vazia", "Cheia", "Descarte"];
+function planoReativar(ix, tipo, id, op) {
+  const o = op || {};
+  const d = ix.dados;
+  const hoje = o.hoje || ix.hoje;
+  const ativa2 = (m) => m.status !== "Vendida" && m.status !== "Morta";
+  const out = { mudancas: { eventos: [], matrizes: [] }, vendas: [], resumo: "" };
+  const itensDe = (pred) => d.eventos.filter((e) => e.tipo === "vendaitem" && pred(e));
+  const soltar = (itens2) => itens2.forEach((e) => {
+    out.mudancas.eventos.push({ tipo: "vendaitem", id: e.id, campos: { criaId: "", matrizId: "" } });
+    const v = d.eventos.find((x) => x.tipo === "venda" && x.id === e.vendaId);
+    out.vendas.push({ vendaId: e.vendaId, data: e.data || v && v.data || "", comprador: e.comprador || v && v.comprador || "" });
+  });
+  const quando = () => out.vendas.length ? ` A venda de ${out.vendas.map((v) => formatarDataBR(v.data)).join(" e ")} continua nas vendas, com o peso e o valor, s\xF3 sem liga\xE7\xE3o com este brinco.` : "";
+  if (tipo === "m") {
+    const m = ix.matPorId.get(id);
+    if (!m) return { erro: "Animal n\xE3o encontrado." };
+    if (m.status === "Morta") return { erro: "Este animal consta como morto. Para voltar, anule a morte em Lan\xE7ar > Morte." };
+    if (m.status !== "Vendida") return { erro: "Este animal j\xE1 est\xE1 ativo no rebanho." };
+    const brinco = String(m.brinco).trim();
+    const outra = d.matrizes.find((x) => x.id !== m.id && String(x.brinco).trim() === brinco && ativa2(x));
+    if (outra && !o.permitirRepetido) return { erro: `J\xE1 existe ${outra.categoria === "Novilha" ? "novilha" : "matriz"} ativa com o brinco ${brinco}. Reative s\xF3 se os dois forem mesmo animais diferentes com o mesmo n\xFAmero.`, repetido: true };
+    const status = STATUS_REATIVAR.includes(o.status) ? o.status : "Vazia";
+    out.mudancas.matrizes.push({ ...m, status, destino: m.destino === "Venda" ? "" : m.destino, dataBaixa: "", motivoBaixa: "" });
+    const nascId = String(m.id).startsWith("cria-") ? String(m.id).slice(5) : "";
+    soltar(itensDe((e) => e.matrizId === m.id || nascId && e.criaId === nascId));
+    out.resumo = `${brinco} voltou para o rebanho (${status.toLowerCase()}).${quando()}`;
+    return out;
+  }
+  const c = ix.criaPorId.get(id);
+  if (!c) return { erro: "Cria n\xE3o encontrada." };
+  if (c.novilha) return { erro: `Esta cria j\xE1 est\xE1 no cadastro de matrizes (brinco ${c.novilha.brinco}). Reative pelo cadastro da matriz.` };
+  if (c.situacao !== "vendido") return { erro: "Esta cria n\xE3o consta como vendida." };
+  soltar(itensDe((e) => e.criaId === c.id));
+  const depois = aplicarMudancasNoEstado(d, out.mudancas);
+  const nova = listarCrias(depois, hoje).find((x) => x.id === c.id);
+  if (!nova || nova.situacao === "vendido") {
+    const e = ESCOLHAS_SITUACAO.find((x) => x.id === (o.sit || "desmamado")) || ESCOLHAS_SITUACAO[1];
+    out.mudancas.eventos.push({ tipo: "nascimento", id: c.id, campos: { observacoes: marcarSituacaoDono(c.nasc.observacoes, e.sit, "", hoje) } });
+  }
+  out.resumo = `${c.brinco || "Cria"} voltou para o rebanho.${quando()}`;
+  return out;
+}
 
 // src/telas/EditorCadastro.jsx
 import React5, { useMemo as useMemo5, useState as useState5 } from "react";
@@ -5851,7 +5894,7 @@ function FichaMatriz({ ix, m }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: m.status, cor: corStatus(m.status) }), m.lote && /* @__PURE__ */ React6.createElement(Pill, { t: m.lote }), r.ps.length > 0 && /* @__PURE__ */ React6.createElement(Pill, { t: `${r.ps.length} parto${r.ps.length > 1 ? "s" : ""}`, cor: "blue" }), m.destino && /* @__PURE__ */ React6.createElement(Pill, { t: `recria: ${m.destino}`, cor: "amber" })),
       linha: r.nasc ? `Nascida em ${br(r.nasc)} \xB7 ${idadeCurta(r.nasc, ix.hoje)}` : "Nascimento n\xE3o informado"
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), m.status === "Vendida" && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${m.id}`, ix, tipo: "m", id: m.id }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(r.nasc)],
     ["Idade", idadeCurta(r.nasc, ix.hoje) || "\u2014"],
     ["Ra\xE7a", m.raca || cria && racaDoHistorico(cria.nasc) || "\u2014"],
@@ -5902,6 +5945,34 @@ function AlterarSituacao({ ix, c }) {
     setMsg("");
   } }, "Cancelar")), msg && /* @__PURE__ */ React6.createElement("p", { className: "sub", style: { color: "var(--late)" } }, msg));
 }
+function ReativarAnimal({ ix, tipo, id }) {
+  const { ownerMode, reativar } = useFicha();
+  const [aberto, setAberto] = useState6(false);
+  const [status, setStatus] = useState6("Vazia");
+  const [repetido, setRepetido] = useState6(false);
+  const [msg, setMsg] = useState6({ t: "", ok: false });
+  if (!ownerMode || !reativar) return null;
+  function gravar(forcar) {
+    const p = planoReativar(ix, tipo, id, { status, permitirRepetido: !!forcar });
+    if (p.erro) {
+      setRepetido(!!p.repetido);
+      setMsg({ t: p.erro, ok: false });
+      return;
+    }
+    setMsg({ t: reativar(p) || p.resumo, ok: true });
+    setAberto(false);
+    setRepetido(false);
+  }
+  if (!aberto) return /* @__PURE__ */ React6.createElement("div", { style: { margin: "0 0 12px" } }, /* @__PURE__ */ React6.createElement("button", { className: "btn sm quiet", onClick: () => {
+    setAberto(true);
+    setMsg({ t: "", ok: false });
+  }, "data-testid": "reativar-abrir" }, "Reativar animal (dono)"), msg.t && /* @__PURE__ */ React6.createElement("span", { className: "sub", style: { marginLeft: 8, color: msg.ok ? "var(--green)" : "var(--late)" }, "data-testid": "reativar-msg" }, msg.t));
+  return /* @__PURE__ */ React6.createElement("div", { className: "fx-card", style: { marginBottom: 12, background: "var(--s2)" }, "data-testid": "reativar-painel" }, /* @__PURE__ */ React6.createElement("p", { className: "sub", style: { marginTop: 0 } }, "Tira a baixa por venda e solta a liga\xE7\xE3o deste brinco com a venda. A linha da venda continua nas vendas, com o peso e o valor."), tipo === "m" && /* @__PURE__ */ React6.createElement("label", { className: "sub" }, "Volta como ", /* @__PURE__ */ React6.createElement("select", { className: "fx-cp", value: status, onChange: (e) => setStatus(e.target.value), "aria-label": "Status ao reativar" }, STATUS_REATIVAR.map((x) => /* @__PURE__ */ React6.createElement("option", { key: x }, x)))), /* @__PURE__ */ React6.createElement("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" } }, /* @__PURE__ */ React6.createElement("button", { className: "btn sm", onClick: () => gravar(false), "data-testid": "reativar-gravar" }, "Reativar"), repetido && /* @__PURE__ */ React6.createElement("button", { className: "btn sm", onClick: () => gravar(true), "data-testid": "reativar-mesmo-assim" }, "Reativar mesmo assim"), /* @__PURE__ */ React6.createElement("button", { className: "btn sm quiet", onClick: () => {
+    setAberto(false);
+    setRepetido(false);
+    setMsg({ t: "", ok: false });
+  } }, "Cancelar")), msg.t && !msg.ok && /* @__PURE__ */ React6.createElement("p", { className: "sub", style: { color: "var(--late)" }, "data-testid": "reativar-erro" }, msg.t));
+}
 function FichaCria({ ix, c }) {
   const n = c.nasc;
   const irmaos = c.matrizId ? (ix.partos.get(c.matrizId) || []).filter((p) => p.id !== c.id) : [];
@@ -5923,7 +5994,7 @@ function FichaCria({ ix, c }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: rotuloSit(c), cor: corSituacao(c.situacao) }), /* @__PURE__ */ React6.createElement(Pill, { t: c.sexo || "sexo?", cor: c.sexo === "F\xEAmea" ? "amber" : "blue" }), c.orfa && /* @__PURE__ */ React6.createElement(Pill, { t: "\xD3rf\xE3", cor: "late" }), c.historico && /* @__PURE__ */ React6.createElement(Pill, { t: "Hist\xF3rico" })),
       linha: `Nasceu em ${br(c.nascData)} \xB7 ${idadeTexto(c.nascData, ix.hoje)}`
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.situacao === "vendido" && !c.novilha && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${c.id}`, ix, tipo: "c", id: c.id }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(c.nascData)],
     ["Idade", idadeTexto(c.nascData, ix.hoje) || "\u2014"],
     ["Sexo", c.sexo || "\u2014"],
@@ -5979,7 +6050,7 @@ function FichaBoi({ ix, t }) {
     !ativo && ["Sa\xEDda", `${br(t.dataSaida)} ${t.motivoSaida || ""}`]
   ] }), t.observacoes && /* @__PURE__ */ React6.createElement("p", { className: "fx-obs" }, t.observacoes)), /* @__PURE__ */ React6.createElement(Peso, { pontos: pts }), /* @__PURE__ */ React6.createElement(Card, { titulo: "Manejos", n: evs.length }, !evs.length ? /* @__PURE__ */ React6.createElement(Vazio, null, "Nenhum manejo registrado.") : evs.map((e) => /* @__PURE__ */ React6.createElement("div", { className: "fx-row", key: e.id }, /* @__PURE__ */ React6.createElement("span", { className: "d" }, br(e.data)), /* @__PURE__ */ React6.createElement("span", null, e.descricao || e.etapa), /* @__PURE__ */ React6.createElement("span", null))))));
 }
-function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo6(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState6([]);
   const [busca, setBusca] = useState6(null);
@@ -5988,6 +6059,7 @@ function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEdi
     ix,
     ownerMode,
     alterarSituacao: onAlterarSituacao,
+    reativar: onReativar,
     salvarMatriz: onSalvarMatriz,
     corrigirNascimento: onCorrigirNascimento,
     salvarTouro: onSalvarTouro,
@@ -6000,7 +6072,7 @@ function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEdi
       setPilha([]);
       setBusca(q || "");
     }
-  }), [ix, ownerMode, onAlterarSituacao, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect3(() => {
     document.body.style.overflow = aberto ? "hidden" : "";
@@ -10297,6 +10369,10 @@ function GestaoPecuaria() {
     commit({ ...d, matrizes: [...d.matrizes.filter((x) => !ids4.has(x.id)), ...lista5] });
     enfileirar(lista5.map((m) => ({ action: "upsertMatriz", matriz: m })), `${lista5.length} novilha(s) confirmada(s)`);
   }
+  function reativarAnimal(p) {
+    gravarCorrecao({ mudancas: p.mudancas }, "reativar animal");
+    return p.resumo + notaFila();
+  }
   function salvarConfig(parcial) {
     const d = dadosRef.current;
     commit({ ...d, config: { ...d.config || {}, ...parcial } });
@@ -10521,7 +10597,8 @@ function GestaoPecuaria() {
       onSalvarMatriz: salvarMatriz,
       onCorrigirNascimento: corrigirNascimento,
       onSalvarTouro: salvarTouro,
-      onAlterarSituacao: alterarSituacaoCria
+      onAlterarSituacao: alterarSituacaoCria,
+      onReativar: reativarAnimal
     },
     /* @__PURE__ */ React34.createElement("div", { className: "app" }, /* @__PURE__ */ React34.createElement("style", null, CSS), /* @__PURE__ */ React34.createElement("aside", { className: "side" }, /* @__PURE__ */ React34.createElement(Marca, null), /* @__PURE__ */ React34.createElement("nav", { "aria-label": "Telas" }, itensNav.map(({ id, label, Icon }) => /* @__PURE__ */ React34.createElement("button", { key: id, "aria-current": tab === id ? "page" : void 0, onClick: () => mudarTab(id) }, /* @__PURE__ */ React34.createElement(Icon, null), " ", label))), /* @__PURE__ */ React34.createElement("div", { className: "foot" }, /* @__PURE__ */ React34.createElement(BotaoBusca, null), botaoCad, botaoDono)), /* @__PURE__ */ React34.createElement("div", { className: "main" }, MODO_TESTE && /* @__PURE__ */ React34.createElement("div", { className: "banner-teste", role: "status" }, /* @__PURE__ */ React34.createElement("b", null, "MODO TESTE"), /* @__PURE__ */ React34.createElement("span", null, "L\xEA os dados reais da planilha, mas N\xC3O grava nada nela. O que voc\xEA lan\xE7ar aqui some ao recarregar com internet."), /* @__PURE__ */ React34.createElement("button", { onClick: carregar }, "Recarregar dados")), /* @__PURE__ */ React34.createElement("header", { className: "topbar" }, /* @__PURE__ */ React34.createElement("div", { className: "in" }, /* @__PURE__ */ React34.createElement(Marca, null), /* @__PURE__ */ React34.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) }), /* @__PURE__ */ React34.createElement(BotaoBusca, null), botaoCad, botaoDono)), pendentes > 0 && /* @__PURE__ */ React34.createElement("span", { className: "sr", role: "status" }, filaEst.semInternet ? `${pendentes} lan\xE7amento(s) guardado(s) no celular esperando internet` : "Gravando na planilha"), pendentes > 0 && /* @__PURE__ */ React34.createElement("div", { className: "lado-fila" }, /* @__PURE__ */ React34.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) })), aviso && /* @__PURE__ */ React34.createElement("div", { className: "wrap" }, /* @__PURE__ */ React34.createElement(Aviso, { tipo: aviso.tipo === "erro" ? void 0 : aviso.tipo, onClose: () => setAviso(null) }, aviso.texto)), tab === "lancar" && /* @__PURE__ */ React34.createElement(
       Lancar,
