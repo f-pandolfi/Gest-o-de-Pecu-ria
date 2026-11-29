@@ -1,10 +1,12 @@
 // Crias > Novilhas (proprietário): o lote de recria das fêmeas desmamadas. Mostra quem já passou do peso para virar matriz
 // e deixa o proprietário decidir o destino de cada uma: virar matriz, ser vendida ou ficar "a definir".
 import React, { useMemo, useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, FileDown, Loader2 } from 'lucide-react';
 import { listarNovilhas, configCompleta, definirDestinoNovilha, formatarDataBR, DESTINOS_NOVILHA } from '../logica.js';
 import { Kpis, Aviso, Modal, Lead } from '../ui.jsx';
 import { fmtKg, fmtIdade, fmtGmd, fmtNum } from '../util.js';
+import { baixarPDF } from '../pdfloader.js';
+import { totaisPeso, relatorioNovilhasLista } from '../relatoriosCrias.js';
 
 const ROTULO_DESTINO = { 'A definir': 'A definir', Matriz: 'Virar matriz', Venda: 'Para venda' };
 const FILTROS = [['aptas', 'Aptas'], ['todas', 'Todas'], ['A definir', 'A definir'], ['Matriz', 'Matriz'], ['Venda', 'Venda']];
@@ -47,6 +49,7 @@ export default function Novilhas({ dados, hoje, onSalvarMatriz, onVender }) {
   const [marcadas, setMarcadas] = useState(() => new Set());
   const [aberta, setAberta] = useState(null); // matriz.id da ficha aberta
   const [msg, setMsg] = useState('');
+  const [gerando, setGerando] = useState(false);
 
   const aptas = lista.filter((n) => n.apta);
   const pesadas = lista.filter((n) => n.pesoAtual !== null);
@@ -54,6 +57,15 @@ export default function Novilhas({ dados, hoje, onSalvarMatriz, onVender }) {
   const semPeso = lista.length - pesadas.length;
   const mostradas = lista.filter((n) => (filtro === 'todas' ? true : filtro === 'aptas' ? n.apta : n.destino === filtro));
   const escolhidas = lista.filter((n) => marcadas.has(n.matriz.id));
+  const marc = totaisPeso(escolhidas); // v11.10: quantidade e peso do que está marcado
+  async function gerarPDF() {
+    if (gerando) return;
+    setGerando(true);
+    try {
+      await baixarPDF(relatorioNovilhasLista({ mostradas, escolhidas, cfg, filtroRotulo: (FILTROS.find((f) => f[0] === filtro) || [])[1], rotuloDestino: ROTULO_DESTINO, hoje }), { paisagem: true, arquivo: `novilhas-${hoje}.pdf` });
+    } catch (e) { console.error(e); setMsg('Não consegui gerar o PDF agora. Abra o app uma vez com internet e tente de novo.'); }
+    setGerando(false);
+  }
   const fichaAberta = aberta ? lista.find((n) => n.matriz.id === aberta) || null : null;
 
   function alternar(id) {
@@ -99,8 +111,17 @@ export default function Novilhas({ dados, hoje, onSalvarMatriz, onVender }) {
             ))}
           </div>
 
+          {escolhidas.length > 0 && (
+            <div className="sel-resumo" data-testid="novilhas-resumo" role="status" aria-live="polite">
+              <span className="gr"><small>Marcadas</small><b data-testid="novilhas-qtd">{marc.n}</b></span>
+              <span className="gr"><small>Peso total</small><b data-testid="novilhas-kg">{fmtKg(marc.kg)}</b></span>
+              <span className="gr"><small>Peso médio</small><b>{marc.media === null ? '—' : fmtKg(marc.media)}</b></span>
+              {marc.semPeso > 0 && <span className="meta">{marc.semPeso} sem peso fora da soma.</span>}
+            </div>
+          )}
+
           <div className="sheet" style={{ boxShadow: 'none', borderRadius: 8 }}>
-            <div className="bar-sum"><span>{mostradas.length} novilha(s)</span><span>{escolhidas.length} marcada(s)</span></div>
+            <div className="bar-sum"><span>{mostradas.length} novilha(s)</span><span>{escolhidas.length} marcada(s){escolhidas.length ? ` · ${fmtKg(marc.kg)}` : ''}</span></div>
             {mostradas.length === 0 && <div className="empty">Nenhuma novilha neste filtro.</div>}
             {mostradas.map((n) => {
               const status = n.pesoAtual === null ? 'sem pesagem' : n.apta ? 'apta para matriz' : `faltam ${fmtNum(n.faltam, 1)} kg${n.diasParaApta ? ` · ~${n.diasParaApta} dias` : ''}`;
@@ -124,6 +145,7 @@ export default function Novilhas({ dados, hoje, onSalvarMatriz, onVender }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
             <button type="button" className="btn quiet sm" onClick={marcarAptas} disabled={!aptas.length}>Marcar as aptas</button>
             <button type="button" className="btn quiet sm" onClick={() => setMarcadas(new Set())} disabled={!marcadas.size}>Limpar</button>
+            <button type="button" className="btn quiet sm" onClick={gerarPDF} disabled={gerando || !mostradas.length} data-testid="pdf-novilhas">{gerando ? <Loader2 size={16} className="spin" /> : <FileDown size={16} />} PDF{escolhidas.length ? ' (com as marcadas)' : ''}</button>
           </div>
 
           <div className="rapido" style={{ marginTop: 12 }}>

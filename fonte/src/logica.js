@@ -2,7 +2,7 @@
 // É usado por dois lados: o app (app.jsx) e a integração por foto (lançamentos em lote feitos pelo Claude).
 // Mexeu aqui = mudou nos dois, de propósito: uma única fonte da verdade para status, previsão e relatórios.
 
-export const VERSAO_APP = '11.9 (29/11/26)';
+export const VERSAO_APP = '11.10 (29/11/26)';
 export const VERSAO_MINIMA_SCRIPT = 12; // v12 = protocolos, manejos, touros completos (v11 = não duplica reenvio; v10 = aba Mortes)
 export const PERIODO_GESTACAO_DIAS = 285; // mesmo período usado na planilha original da fazenda
 
@@ -1027,6 +1027,12 @@ function indicesDeEventos(eventos) {
 }
 
 // Pontos de peso (ordenados por data) de um animal. fonte: Nascimento | Pesagem | Recria | Desmama
+// v11.10: último peso de uma matriz pelo id dela (não pelo brinco, que pode repetir com uma cria). idx = indicesDeEventos(eventos)
+export const indicePesos = (eventos) => indicesDeEventos(eventos);
+export function ultimoPesoDaMatriz(idx, matriz) {
+  const pts = pontosDePeso(idx, { nasc: null, matriz });
+  return pts.length ? pts[pts.length - 1] : null;
+}
 function pontosDePeso(idx, { nasc, matriz }) {
   const vistos = new Set(); const pts = [];
   const add = (id, data, peso, fonte) => {
@@ -1129,6 +1135,7 @@ export function listarNovilhas(estado, cfg, hoje) {
   const { matrizes, eventos } = estado;
   const idx = indicesDeEventos(eventos);
   const nascPorId = new Map(eventos.filter((e) => e.tipo === 'nascimento').map((e) => [idNovilha(e.id), e]));
+  const brincoDeMatriz = new Map(matrizes.map((x) => [x.id, x.brinco]));
   return matrizes
     .filter((m) => m.categoria === 'Novilha' && DESTINOS_NOVILHA.includes(m.destino) && m.status !== 'Vendida' && m.status !== 'Morta' && m.status !== 'Descarte')
     .map((m) => {
@@ -1142,6 +1149,7 @@ export function listarNovilhas(estado, cfg, hoje) {
       const faltam = peso !== null && !apta ? arred(c.pesoMatriz - peso) : null;
       return {
         matriz: m, brinco: m.brinco, nascData, idadeDias: nascData ? diasEntre(nascData, hoje) : null,
+        maeBrinco: (nasc && nasc.matrizId && brincoDeMatriz.get(nasc.matrizId)) || '',
         destino: m.destino, pontos, pesoAtual: peso, pesoData: ultimo ? ultimo.data : '', gmd, apta, faltam,
         diasParaApta: faltam !== null && gmd > 0 ? Math.ceil(faltam / gmd) : null,
         diasDesdePeso: ultimo ? diasEntre(ultimo.data, hoje) : null,

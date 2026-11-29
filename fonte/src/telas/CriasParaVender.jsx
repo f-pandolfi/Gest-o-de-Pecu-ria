@@ -1,8 +1,10 @@
 // Crias > Para vender (proprietário): metas de venda dos machos, quem já está no peso, projeção e atalho para vender.
 import React, { useMemo, useState } from 'react';
-import { ShoppingCart, Save } from 'lucide-react';
+import { ShoppingCart, Save, FileDown, Loader2 } from 'lucide-react';
 import { analiseMachos, configCompleta, addDias, formatarDataBR, numPeso } from '../logica.js';
 import { Kpis, Aviso } from '../ui.jsx';
+import { baixarPDF } from '../pdfloader.js';
+import { resumoMarcados, relatorioParaVender } from '../relatoriosCrias.js';
 import { fmtKg, fmtIdade, fmtGmd, fmtBRL, fmtNum } from '../util.js';
 
 const txt = (v) => (v === null || v === undefined ? '' : String(v));
@@ -17,6 +19,7 @@ export default function ParaVender({ crias, dados, onSalvarConfig, onVender, mod
   const [valorKg, setValorKg] = useState('');
   const [filtro, setFiltro] = useState(cfg.metaPesoMacho ? 'prontos' : 'todos');
   const [marcados, setMarcados] = useState(() => new Set());
+  const [gerando, setGerando] = useState(false);
 
   const an = useMemo(() => analiseMachos(crias, dados.config), [crias, dados.config]);
 
@@ -41,6 +44,17 @@ export default function ParaVender({ crias, dados, onSalvarConfig, onVender, mod
   function marcarProntos() { setMarcados(new Set(prontos.map((l) => l.cria.id))); }
   const escolhidos = an.linhas.filter((l) => marcados.has(l.cria.id));
   const semNumero = escolhidos.filter((l) => !l.cria.brinco).length;
+  const marc = useMemo(() => resumoMarcados(escolhidos, an.cfg), [escolhidos, an.cfg]); // v11.10: quantidade e peso do que está marcado
+  const ROTULO_FILTRO = { prontos: 'prontos', todos: 'todos', semPeso: 'sem peso' };
+
+  async function gerarPDF() {
+    if (gerando) return;
+    setGerando(true);
+    try {
+      await baixarPDF(relatorioParaVender({ linhas, escolhidos, cfg: an.cfg, filtroRotulo: ROTULO_FILTRO[filtro], valorKg: vkg > 0 ? vkg : 0, hoje }), { paisagem: true, arquivo: `machos-para-vender-${hoje}.pdf` });
+    } catch (e) { console.error(e); setErro('Não consegui gerar o PDF agora. Abra o app uma vez com internet e tente de novo.'); }
+    setGerando(false);
+  }
 
   let projecao = null;
   if (an.cfg.metaPesoMacho && an.cfg.metaQtdMacho) {
@@ -74,7 +88,7 @@ export default function ParaVender({ crias, dados, onSalvarConfig, onVender, mod
       {!an.cfg.metaPesoMacho && <Aviso tipo="info">Digite o peso alvo acima e salve para ver quais machos já estão prontos.</Aviso>}
       {projecao && <p className="sub" style={{ marginTop: 10 }}>{projecao}</p>}
 
-      {an.prontos > 0 && (
+      {(an.prontos > 0 || escolhidos.length > 0) && (
         <div className="rapido" style={{ marginTop: 12 }}>
           <div className="grid2">
             <div className="fld"><label htmlFor="vkg-est">Valor do kg para uma estimativa (R$)</label><input id="vkg-est" type="text" inputMode="decimal" value={valorKg} onChange={(e) => setValorKg(e.target.value)} placeholder="ex.: 12,50" /></div>
@@ -91,10 +105,24 @@ export default function ParaVender({ crias, dados, onSalvarConfig, onVender, mod
         <button aria-pressed={filtro === 'semPeso'} onClick={() => setFiltro('semPeso')}>Sem peso {an.semPeso}</button>
       </div>
 
+      {escolhidos.length > 0 && (
+        <div className="sel-resumo" data-testid="vender-resumo" role="status" aria-live="polite">
+          <span className="gr"><small>Marcados</small><b data-testid="vender-qtd">{marc.n}</b></span>
+          <span className="gr"><small>Peso total</small><b data-testid="vender-kg">{fmtKg(marc.kg)}</b></span>
+          <span className="gr"><small>Peso médio</small><b data-testid="vender-media">{marc.media === null ? '—' : fmtKg(marc.media)}</b></span>
+          {vkg > 0 && <span className="gr"><small>Estimativa</small><b data-testid="vender-valor">{fmtBRL(marc.kg * vkg)}</b></span>}
+          <span className="meta" data-testid="vender-meta">
+            {marc.metaQtd ? (marc.faltamQtd > 0 ? <span className="al">Faltam {marc.faltamQtd} para a meta de {marc.metaQtd} animais.</span> : <span className="ok">Meta de {marc.metaQtd} animais {marc.passouQtd ? `passada em ${marc.passouQtd}` : 'atingida'}.</span>) : 'Sem meta de quantidade (defina acima em "Quantidade para negociar").'}
+            {marc.semPeso > 0 && <> {marc.semPeso} sem peso fora da soma.</>}
+            {marc.abaixoAlvo > 0 && <> {marc.abaixoAlvo} abaixo do peso alvo de {fmtKg(marc.metaPeso)}.</>}
+          </span>
+        </div>
+      )}
+
       <div className="sheet" style={{ boxShadow: 'none', borderRadius: 8 }}>
         <div className="bar-sum">
           <span>{linhas.length} macho(s)</span>
-          <span>{escolhidos.length} marcado(s)</span>
+          <span>{escolhidos.length} marcado(s){escolhidos.length ? ` · ${fmtKg(marc.kg)}` : ''}</span>
         </div>
         {linhas.length === 0 && <div className="empty">{filtro === 'prontos' ? 'Nenhum macho no peso alvo ainda.' : 'Nenhum macho neste filtro.'}</div>}
         {linhas.map((l) => {
@@ -120,6 +148,7 @@ export default function ParaVender({ crias, dados, onSalvarConfig, onVender, mod
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         <button className="btn quiet sm" onClick={marcarProntos} disabled={!prontos.length}>Marcar todos os prontos</button>
         <button className="btn quiet sm" onClick={() => setMarcados(new Set())} disabled={!marcados.size}>Limpar</button>
+        <button className="btn quiet sm" onClick={gerarPDF} disabled={gerando || !linhas.length} data-testid="pdf-vender">{gerando ? <Loader2 size={16} className="spin" /> : <FileDown size={16} />} PDF{escolhidos.length ? ' (com os marcados)' : ''}</button>
         <button className="btn" style={{ marginLeft: 'auto' }} disabled={!escolhidos.length} onClick={() => onVender(escolhidos.filter((l) => l.cria.brinco).map((l) => l.cria.brinco))}>
           <ShoppingCart size={18} /> Vender {escolhidos.length ? `os ${escolhidos.length} marcados` : 'marcados'}
         </button>

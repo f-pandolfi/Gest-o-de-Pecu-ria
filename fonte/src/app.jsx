@@ -10,7 +10,7 @@ import {
 import {
   VERSAO_APP, VERSAO_MINIMA_SCRIPT, todayISO, anoDe, anosDisponiveis, filtrarPorAno,
   aplicarLancamento, aplicarVenda, calcularKPIs, buildResumoRows, validarMorte, listarCrias,
-  editarNascimento, editarMorte, anularMorte, postsDeMudancas, aplicarMudancasNoEstado, formatarDataBR,
+  editarNascimento, editarMorte, anularMorte, postsDeMudancas, aplicarMudancasNoEstado, formatarDataBR, numPeso,
 } from './logica.js';
 import { normalizarTudo, aplicarPendentesTudo, protocoloParaPlanilha } from './manejo.js';
 import { decidirLote, efetivarNotas, excluirManejoGeral } from './manejoGeral.js';
@@ -293,6 +293,7 @@ function GestaoPecuaria() {
   const MSG_SCRIPT_12 = 'O script da planilha está desatualizado e não aceita protocolos, manejos e touros. Avise o responsável pelo sistema.';
   const MSG_SCRIPT_13 = 'A planilha ainda não aceita o manejo geral (precisa do script 13). Avise o proprietário.';
   const MSG_SCRIPT_14 = 'Para excluir manejo a planilha precisa do script 14. Implante a versão nova do script e tente de novo.';
+  const MSG_SCRIPT_17 = 'Para excluir pesagem a planilha precisa do script 17 (arquivo Code_v17.gs). Implante a versão nova do script e tente de novo. Nada foi excluído.';
   const MSG_SCRIPT_16 = 'A planilha ainda não aceita sociedade (precisa do script 16). Implante a versão nova do script (Code_v16.gs) e tente de novo. Nada foi lançado.';
 
   // Protocolo (IATF ou monta): grava ou atualiza pelo id
@@ -442,6 +443,30 @@ function GestaoPecuaria() {
     return null;
   }
 
+  // v11.10: o dono corrige ou exclui uma pesagem pela ficha do animal. Corrigir usa atualizarCampos (script que já existe);
+  // excluir usa excluirEventos (script 17), que guarda a cópia na aba Excluidos.
+  async function editarPesagemFicha(id, campos) {
+    if (!ownerMode) return { ok: false, msg: 'Só o proprietário corrige pesagem.' };
+    const e = dadosRef.current.eventos.find((x) => x.id === id && x.tipo === 'pesagem');
+    if (!e) return { ok: false, msg: 'Não achei essa pesagem.' };
+    const peso = numPeso(campos.peso);
+    if (!(peso > 0 && peso <= 1500)) return { ok: false, msg: 'Peso inválido. Use só números, por exemplo 245 ou 245,5.' };
+    const data = String(campos.data || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { ok: false, msg: 'Data inválida.' };
+    if (data > hoje) return { ok: false, msg: 'A data não pode ser depois de hoje.' };
+    if (String(e.data).slice(0, 10) === data && numPeso(e.peso) === peso) return { ok: false, msg: 'Nada foi alterado.' };
+    gravarCorrecao({ mudancas: { eventos: [{ tipo: 'pesagem', id, campos: { peso, data } }], matrizes: [] } }, 'pesagem corrigida');
+    return { ok: true, msg: `Pesagem corrigida: ${peso} kg em ${formatarDataBR(data)} (antes ${numPeso(e.peso)} kg em ${formatarDataBR(String(e.data).slice(0, 10))}).${MODO_TESTE ? ' (modo teste: só na tela)' : ''}${notaFila()}` };
+  }
+  async function excluirPesagemFicha(id) {
+    if (!ownerMode) return { ok: false, msg: 'Só o proprietário exclui pesagem.' };
+    if (scriptAntes(17)) return { ok: false, msg: MSG_SCRIPT_17 };
+    const e = dadosRef.current.eventos.find((x) => x.id === id && x.tipo === 'pesagem');
+    if (!e) return { ok: false, msg: 'Não achei essa pesagem.' };
+    gravarCorrecao({ mudancas: { eventos: [], matrizes: [], excluir: [{ tipo: 'pesagem', id }] } }, 'pesagem excluída');
+    return { ok: true, msg: `Pesagem excluída (${numPeso(e.peso)} kg em ${formatarDataBR(String(e.data).slice(0, 10))}).${MODO_TESTE ? ' (modo teste: só na tela)' : ' A planilha guarda uma cópia na aba Excluidos.'}${notaFila()}` };
+  }
+
   async function corrigirNascimento(id, campos) {
     const r = editarNascimento(dadosRef.current, id, campos);
     if (r.erro) return { ok: false, msg: r.erro };
@@ -542,7 +567,7 @@ function GestaoPecuaria() {
 
   definirDadosCadastro(dados);
   return (
-    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
+    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarPesagem={editarPesagemFicha} onExcluirPesagem={excluirPesagemFicha} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
       onSalvarMatriz={salvarMatriz} onCorrigirNascimento={corrigirNascimento} onSalvarTouro={salvarTouro} onAlterarSituacao={alterarSituacaoCria} onReativar={reativarAnimal}>
     <div className="app">
       <style>{CSS}</style>

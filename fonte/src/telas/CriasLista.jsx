@@ -1,11 +1,13 @@
 // Crias > lista: todas as crias com sexo, idade, mãe, origem (IATF ou monta), peso e ganho. Toque na cria abre a ficha.
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { Search, Scale, ShoppingCart } from 'lucide-react';
+import { Search, Scale, ShoppingCart, FileDown, Loader2 } from 'lucide-react';
 import {
   rotuloSituacao, formatarDataBR, numPeso, avisoDePeso, jaExiste, definirDestinoNovilha, DESTINOS_NOVILHA, listarMortes,
 } from '../logica.js';
 import { Modal, Lead, Aviso } from '../ui.jsx';
 import { fmtKg, fmtIdade, fmtGmd } from '../util.js';
+import { baixarPDF } from '../pdfloader.js';
+import { relatorioCrias, totaisPeso } from '../relatoriosCrias.js';
 import { FormMorte, ModalMorte } from './Morte.jsx';
 import { ModalNascimento } from './Nascimentos.jsx';
 
@@ -16,6 +18,7 @@ const FILTROS_SIT = [
 ];
 const ORDENS = [['nova', 'Mais novas primeiro'], ['velha', 'Mais velhas primeiro'], ['peso', 'Mais pesadas'], ['ganho', 'Maior ganho por dia'], ['brinco', 'Número do brinco']];
 
+const noFiltroSit = (c, id) => (id === 'todas' ? true : id === 'rebanho' ? NO_REBANHO.includes(c.situacao) : id === 'orfa' ? !!c.orfa : c.situacao === id);
 const corSituacao = (s) => (s === 'vendido' || s === 'morto' ? 'fora' : s === 'mamando' || s === 'confirmar' ? 'falta' : 'pronto');
 
 function CriaFicha({
@@ -198,8 +201,10 @@ export default function ListaCrias({
   const [busca, setBusca] = useState('');
   const [ordem, setOrdem] = useState('nova');
   const [aberta, setAberta] = useState(null);
+  const [gerando, setGerando] = useState(false);
 
-  const porSituacao = useMemo(() => crias.filter((c) => (sit === 'todas' ? true : sit === 'rebanho' ? NO_REBANHO.includes(c.situacao) : sit === 'orfa' ? c.orfa : c.situacao === sit)), [crias, sit]);
+  const porSituacao = useMemo(() => crias.filter((c) => noFiltroSit(c, sit)), [crias, sit]);
+  const contaSit = useMemo(() => Object.fromEntries(FILTROS_SIT.map(([id]) => [id, crias.filter((c) => noFiltroSit(c, id)).length])), [crias]); // v11.10: total de cada situação
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
     const l = porSituacao
@@ -219,6 +224,19 @@ export default function ListaCrias({
   const conta = (sx) => porSituacao.filter((c) => sx === 'todos' || c.sexo === sx).length;
   const ficha = aberta ? crias.find((c) => c.id === aberta) : null;
   const semPeso = lista.filter((c) => c.ativa && c.pesoAtual === null).length;
+  const tot = useMemo(() => totaisPeso(lista), [lista]);
+  async function gerarPDF() {
+    if (gerando) return;
+    setGerando(true);
+    const rotSit = (FILTROS_SIT.find((f) => f[0] === sit) || [])[1] || '';
+    const rotOrd = (ORDENS.find((o) => o[0] === ordem) || [])[1] || '';
+    try {
+      await baixarPDF(relatorioCrias(lista, {
+        titulo: 'Crias', subtitulo: `Fazenda Ibiraçu · ${formatarDataBR(hoje)} · ${rotSit}${sexo === 'todos' ? '' : ` · ${sexo === 'Macho' ? 'machos' : 'fêmeas'}`}${busca.trim() ? ` · busca "${busca.trim()}"` : ''} · ordem: ${rotOrd.toLowerCase()}`, secaoTitulo: `Crias (${rotSit.toLowerCase()})`,
+      }), { paisagem: true, arquivo: `crias-${hoje}.pdf` });
+    } catch (e) { console.error(e); }
+    setGerando(false);
+  }
 
   return (
     <section className="sheet">
@@ -235,23 +253,27 @@ export default function ListaCrias({
       </div>
       <div className="filtros">
         <select aria-label="Situação" value={sit} onChange={(e) => setSit(e.target.value)}>
-          {FILTROS_SIT.map(([id, rot]) => <option key={id} value={id}>{rot}</option>)}
+          {FILTROS_SIT.map(([id, rot]) => <option key={id} value={id}>{rot} ({contaSit[id]})</option>)}
         </select>
         <select aria-label="Ordem" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
           {ORDENS.map(([id, rot]) => <option key={id} value={id}>{rot}</option>)}
         </select>
       </div>
-      <div className="bar-sum">
+      <div className="bar-sum" data-testid="crias-totais">
         <span>{lista.length} cria(s)</span>
+        <span>{lista.filter((c) => c.sexo === 'Macho').length} machos · {lista.filter((c) => c.sexo === 'Fêmea').length} fêmeas</span>
         <span>{semPeso} sem pesagem</span>
+        <span>{tot.comPeso ? `${fmtKg(tot.kg)} · média ${fmtKg(tot.media)}` : 'sem peso'}</span>
+        <button className="btn quiet sm" onClick={gerarPDF} disabled={gerando || !lista.length} data-testid="pdf-crias" style={{ minHeight: 30, padding: '0 10px' }}>{gerando ? <Loader2 size={15} className="spin" /> : <FileDown size={15} />} PDF</button>
       </div>
-      <div className="led-h cols-cria">
-        <span>Brinco</span><span>Cria · mãe · origem</span><span className="r">Peso</span>
+      <div className="led-h cols-cria com-n">
+        <span className="led-n">Nº</span><span>Brinco</span><span>Cria · mãe · origem</span><span className="r">Peso</span>
         <span className="hide-s">Situação</span><span className="hide-s">Pesada em</span>
       </div>
       {lista.length === 0 && <div className="empty">Nenhuma cria neste filtro.</div>}
-      {lista.map((c) => (
-        <button key={c.id} className="led-r cols-cria" onClick={() => setAberta(c.id)} aria-label={`Abrir cria ${c.brinco || 'sem número'}`}>
+      {lista.map((c, n) => (
+        <button key={c.id} className="led-r cols-cria com-n" onClick={() => setAberta(c.id)} aria-label={`Abrir cria ${c.brinco || 'sem número'}`}>
+          <span className="led-n">{n + 1}</span>
           <span className="b">{c.brinco || '—'}</span>
           <span className="two">
             <b>{c.sexo || 'Sexo ?'} · {fmtIdade(c.idadeDias)}{c.orfa ? ' · órfã' : ''}</b>

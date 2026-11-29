@@ -2,12 +2,15 @@
 // (número, tipo de animal e peso). Serve para bezerros, novilhas e também para vacas de descarte ou vacas velhas.
 // Ao confirmar, cada animal vendido sai do rebanho (baixa).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, ShoppingCart, Loader2, ChevronDown, ChevronUp, Scale } from 'lucide-react';
+import { Plus, Trash2, ShoppingCart, Loader2, ChevronDown, ChevronUp, Scale, FileDown } from 'lucide-react';
 import {
   TIPOS_ANIMAL_VENDA, infoAnimalVenda, validarVenda, totaisVenda, listarVendas, numPeso, formatarDataBR,
 } from '../logica.js';
 import { Aviso, Modal } from '../ui.jsx';
 import { fmtKg, fmtBRL } from '../util.js';
+import { baixarPDF } from '../pdfloader.js';
+import SugestoesBrinco from './SugestoesBrinco.jsx';
+import { relatorioVendaPorPeso, relatorioVendasLista } from '../relatoriosCrias.js';
 
 let contador = 0;
 const novaLinha = (extra) => ({ k: `l${Date.now()}-${++contador}`, brinco: '', tipoAnimal: '', peso: '', tipoManual: false, ...extra });
@@ -37,6 +40,7 @@ function LinhaVenda({ n, linha, dados, hoje, crias, onMudar, onTirar, onEnterPes
             id={`v-b-${linha.k}`} type="text" inputMode="numeric" autoComplete="off" autoFocus={!!linha.auto} value={linha.brinco}
             onChange={(e) => onMudar(linha.k, 'brinco', e.target.value)}
           />
+          <SugestoesBrinco valor={linha.brinco} onEscolher={(b) => onMudar(linha.k, 'brinco', b)} />
         </div>
         <div className="fld f-p">
           <label htmlFor={`v-p-${linha.k}`}>Peso (kg) {n}</label>
@@ -63,13 +67,25 @@ function LinhaVenda({ n, linha, dados, hoje, crias, onMudar, onTirar, onEnterPes
   );
 }
 
-function Historico({ dados }) {
+function Historico({ dados, crias }) {
   const vendas = useMemo(() => listarVendas(dados), [dados]);
   const [abertas, setAbertas] = useState(() => new Set());
+  const [gerando, setGerando] = useState('');
+  const criasPorId = useMemo(() => new Map((crias || []).map((c) => [c.id, c])), [crias]);
+  const matrizPorId = useMemo(() => new Map(dados.matrizes.map((m) => [m.id, m])), [dados.matrizes]);
+  async function pdf(chave, rel, arquivo) { // v11.10: PDF da venda (dados da cria e peso) ou da lista de vendas
+    if (gerando) return;
+    setGerando(chave);
+    try { await baixarPDF(rel, { paisagem: true, arquivo }); } catch (e) { console.error(e); }
+    setGerando('');
+  }
   const alternar = (id) => setAbertas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   if (!vendas.length) return <div className="empty">Nenhuma venda registrada ainda.</div>;
   return (
     <div className="sheet" data-testid="historico-vendas">
+      <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 10px 0' }}>
+        <button type="button" className="btn quiet sm" onClick={() => pdf('todas', relatorioVendasLista({ vendas }), 'vendas.pdf')} disabled={!!gerando} data-testid="pdf-vendas">{gerando === 'todas' ? <Loader2 size={15} className="spin" /> : <FileDown size={15} />} PDF das vendas</button>
+      </div>
       {vendas.map(({ venda, itens }) => {
         const aberta = abertas.has(venda.id);
         const Seta = aberta ? ChevronUp : ChevronDown;
@@ -93,6 +109,7 @@ function Historico({ dados }) {
                     <div className="p">{fmtKg(Number(i.peso))}</div>
                   </div>
                 ))}
+                <button type="button" className="btn quiet sm" style={{ marginTop: 8 }} onClick={() => pdf(venda.id, relatorioVendaPorPeso({ venda, itens, criasPorId, matrizPorId }), `venda-${venda.data || venda.id}.pdf`)} disabled={!!gerando} data-testid={`pdf-venda-${venda.id}`}>{gerando === venda.id ? <Loader2 size={15} className="spin" /> : <FileDown size={15} />} PDF desta venda</button>
                 {venda.valorKg ? <p className="sub" style={{ margin: '8px 0 0' }}>Valor do kg: {fmtBRL(Number(venda.valorKg))}{venda.frete ? ` · frete ${fmtBRL(Number(venda.frete))}` : ''}</p> : null}
               </div>
             )}
@@ -238,7 +255,7 @@ export default function Vendas({ dados, hoje, crias, preset, onVender, modoTeste
       </button>
 
       <h3 className="h2" style={{ fontSize: 18, marginTop: 28 }}>Vendas anteriores</h3>
-      <Historico dados={dados} />
+      <Historico dados={dados} crias={crias} />
 
       {confirmando && (
         <Modal titulo="Confirmar a venda" onClose={() => { if (!gravando) { setConfirmando(null); setErroGravar(''); } }}>

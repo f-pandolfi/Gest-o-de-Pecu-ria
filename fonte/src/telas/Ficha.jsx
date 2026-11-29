@@ -1,46 +1,80 @@
 // v11: busca geral (lupa no topo) e ficha completa de qualquer animal: matriz, novilha, cria, touro ou boi.
 // Todos veem a ficha; alterar cadastro só com a senha. Qualquer tela abre a ficha com useFicha().abrir(chave).
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Search, X, ChevronLeft, Lock } from 'lucide-react';
+import { Search, X, ChevronLeft, Lock, FileDown, Loader2, Pencil, Trash2 } from 'lucide-react';
 import { formatarDataBR } from '../logica.js';
 import {
-  indiceRebanho, buscarAnimais, resumoAnimal, reproducaoDaMatriz, manejosDoAnimal, eventosDoAnimal, categoriaCria, racaDoHistorico,
+  indiceRebanho, buscarAnimais, MIN_DIGITOS_BUSCA, resumoAnimal, reproducaoDaMatriz, manejosDoAnimal, eventosDoAnimal, categoriaCria, racaDoHistorico,
   idadeTexto, idadeCurta, rotuloSit, corSituacao, corStatus, chaveDaCria, ehBoi, pesagensBoi, boiAtivo, situacaoHistorica, nomeTouroEvento, infoAnimalVenda, categoriaBoi,
 } from '../ficha.js';
 import { vistoNoCurral } from '../conferencia.js';
+import { baixarPDF } from '../pdfloader.js';
+import { fmtKg } from '../util.js';
+import { totaisAnimais, ordenarAnimais, ORDENS_ANIMAIS, relatorioAnimais } from '../relatoriosCrias.js';
 import { sociedadesDoAnimal, SIT_COM_SOCIO } from '../sociedade.js';
 import { ESCOLHAS_SITUACAO, planoSituacaoCria, planoReativar, STATUS_REATIVAR } from '../situacao.js';
 import EditorCadastro from './EditorCadastro.jsx';
 
 const br = (d) => (d ? formatarDataBR(d) : '—');
-const Ctx = createContext({ abrir: () => {}, buscar: () => {}, ix: null });
+const Ctx = createContext({ abrir: () => {}, buscar: () => {}, ix: null, ownerMode: false });
 export const useFicha = () => useContext(Ctx);
 
 export function Pill({ t, cor }) { return <span className={`fx-pill p-${cor || 'gray'}`}>{t}</span>; }
 
-// Linha de lista usada no Rebanho, na busca e no Diagnóstico
-export function LinhaAnimal({ k, extra }) {
+// Linha de lista usada no Rebanho, na busca e no Diagnóstico. v11.10: n = número da linha; mostra o último peso
+export function LinhaAnimal({ k, extra, n }) {
   const { abrir, ix } = useFicha();
   const r = ix && resumoAnimal(ix, k, br);
   if (!r) return null;
+  const temPeso = r.peso !== null && r.peso !== undefined;
   return (
-    <button className="fx-li" onClick={() => abrir(k)} data-testid={`animal-${r.brinco}`} aria-label={`Abrir ficha do ${r.rot} ${r.brinco}`}>
+    <button className={`fx-li${n ? ' fx-li-n' : ''}`} onClick={() => abrir(k)} data-testid={`animal-${r.brinco}`} aria-label={`Abrir ficha do ${r.rot} ${r.brinco}`}>
+      {n ? <span className="fx-n">{n}</span> : null}
       <span className="fx-bb">{r.brinco}<small>{r.rot}</small></span>
       <span className="fx-two"><b style={r.cor ? { color: `var(--${r.cor === 'late' ? 'late' : r.cor})` } : undefined}>{r.titulo}</b><span>{r.linha}</span></span>
-      {extra || <Pill t={r.pill.t} cor={r.pill.cor} />}
+      {extra || (
+        <span className="fx-dir">
+          {n ? <b className="fx-pk" data-testid="peso-linha">{temPeso ? fmtKg(r.peso) : 'sem peso'}</b> : null}
+          <Pill t={r.pill.t} cor={r.pill.cor} />
+        </span>
+      )}
     </button>
   );
 }
 
-export function ListaAnimais({ chaves, vazio, passo = 60 }) {
+// v11.10: lista com número da linha, totais por categoria, peso (soma e média), ordem e PDF. Aparece em todas as telas que listam animais.
+export function ListaAnimais({ chaves, vazio, passo = 60, titulo = 'Animais', subtitulo = '', arquivo = 'animais', semPdf = false, hoje }) {
+  const { ix } = useFicha();
   const [lim, setLim] = useState(passo);
-  useEffect(() => setLim(passo), [chaves.length, passo]);
+  const [ordem, setOrdem] = useState('padrao');
+  const [gerando, setGerando] = useState(false);
+  useEffect(() => setLim(passo), [chaves.length, passo, ordem]);
+  const rs = useMemo(() => (ix ? chaves.map((k) => ({ k, r: resumoAnimal(ix, k, br) })).filter((x) => x.r) : []), [ix, chaves]);
+  const ord = useMemo(() => ordenarAnimais(rs, ordem), [rs, ordem]);
+  const t = useMemo(() => totaisAnimais(rs), [rs]);
   if (!chaves.length) return <div className="fx-lista"><div className="empty">{vazio || 'Nenhum animal com esse filtro.'}</div></div>;
+  async function pdf() {
+    if (gerando) return;
+    setGerando(true);
+    try { await baixarPDF(relatorioAnimais(ord, { titulo, subtitulo, ordemRotulo: (ORDENS_ANIMAIS.find((o) => o[0] === ordem) || [])[1] }), { paisagem: true, arquivo: `${arquivo}${hoje ? `-${hoje}` : ''}.pdf` }); } catch (e) { console.error(e); }
+    setGerando(false);
+  }
   return (
-    <div className="fx-lista">
-      {chaves.slice(0, lim).map((k) => <LinhaAnimal key={k} k={k} />)}
-      {chaves.length > lim && <button className="fx-mais" onClick={() => setLim((n) => n + 200)}>Mostrar mais ({chaves.length - lim})</button>}
-    </div>
+    <>
+      <div className="fx-tot" data-testid="lista-totais" role="status">
+        <span className="fx-tot-n"><b data-testid="lista-qtd">{t.n}</b> animal(is)</span>
+        {t.porCat.length > 1 && t.porCat.map(([c, n]) => <span key={c} className="fx-tot-c" data-testid={`tot-${c}`}>{n} {c.toLowerCase()}</span>)}
+        <span className="fx-tot-p" data-testid="lista-peso">{t.comPeso ? `${fmtKg(t.kg)} em ${t.comPeso} com peso · média ${fmtKg(t.media)}` : 'nenhum com peso'}{t.semPeso && t.comPeso ? ` · ${t.semPeso} sem peso` : ''}</span>
+        <span className="fx-tot-a">
+          <label className="fx-ord">Ordem<select value={ordem} onChange={(e) => setOrdem(e.target.value)} aria-label="Ordem da lista" data-testid="lista-ordem">{ORDENS_ANIMAIS.map(([v, rot]) => <option key={v} value={v}>{rot}</option>)}</select></label>
+          {!semPdf && <button className="btn quiet sm" onClick={pdf} disabled={gerando} data-testid="lista-pdf">{gerando ? <Loader2 size={15} className="spin" /> : <FileDown size={15} />} PDF</button>}
+        </span>
+      </div>
+      <div className="fx-lista">
+        {ord.slice(0, lim).map((x, i) => <LinhaAnimal key={x.k} k={x.k} n={i + 1} />)}
+        {ord.length > lim && <button className="fx-mais" onClick={() => setLim((n) => n + 200)}>Mostrar mais ({ord.length - lim})</button>}
+      </div>
+    </>
   );
 }
 
@@ -55,6 +89,61 @@ function Link({ k, children }) {
   return k ? <button className="fx-link" onClick={() => abrir(k)}>{children}</button> : <>{children}</>;
 }
 function Vazio({ children }) { return <div className="fx-vazio">{children}</div>; }
+
+// v11.10: o dono corrige ou exclui cada pesagem direto na ficha (a exclusão guarda cópia na aba Excluidos; precisa do script 17)
+function PesagensDoDono({ pontos }) {
+  const { ownerMode, editarPesagem, excluirPesagem } = useFicha();
+  const [sel, setSel] = useState(null); // { id, modo: 'editar'|'excluir', peso, data }
+  const [msg, setMsg] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  if (!ownerMode || !editarPesagem) return null;
+  const lista = (pontos || []).filter((p) => p.fonte === 'Pesagem' && p.peso > 0).slice().reverse();
+  if (!lista.length) return null;
+  async function salvar() {
+    setOcupado(true);
+    const r = await editarPesagem(sel.id, { peso: sel.peso, data: sel.data });
+    setOcupado(false); setMsg(r.msg || ''); if (r.ok) setSel(null);
+  }
+  async function excluir() {
+    setOcupado(true);
+    const r = await excluirPesagem(sel.id);
+    setOcupado(false); setMsg(r.msg || ''); if (r.ok) setSel(null);
+  }
+  return (
+    <details className="fx-dono" data-testid="pesagens-dono">
+      <summary><Lock size={13} /> Pesagens deste animal (só o dono corrige ou exclui)<b>{lista.length}</b></summary>
+      <ul>
+        {lista.map((p) => (
+          <li key={p.id}>
+            {sel && sel.id === p.id ? (
+              sel.modo === 'editar' ? (
+                <div className="fx-edit">
+                  <label>Data<input type="date" value={sel.data} onChange={(e) => setSel({ ...sel, data: e.target.value })} aria-label="Data da pesagem" /></label>
+                  <label>Peso (kg)<input type="text" inputMode="decimal" value={sel.peso} onChange={(e) => setSel({ ...sel, peso: e.target.value })} aria-label="Peso da pesagem" /></label>
+                  <button className="btn sm" onClick={salvar} disabled={ocupado} data-testid="pesagem-salvar">Salvar</button>
+                  <button className="btn quiet sm" onClick={() => setSel(null)}>Cancelar</button>
+                </div>
+              ) : (
+                <div className="fx-edit">
+                  <span>Excluir a pesagem de <b>{p.peso} kg</b> de {br(p.data)}? Ela sai do histórico do animal. A planilha guarda uma cópia na aba Excluidos.</span>
+                  <button className="btn sm danger" onClick={excluir} disabled={ocupado} data-testid="pesagem-confirmar-excluir">Sim, excluir</button>
+                  <button className="btn quiet sm" onClick={() => setSel(null)}>Não</button>
+                </div>
+              )
+            ) : (
+              <>
+                <span className="fx-pv"><b>{p.peso} kg</b> · {br(p.data)}{p.vezes ? ` · pesado ${p.vezes}x neste dia` : ''}</span>
+                <button className="chip lock" onClick={() => { setMsg(''); setSel({ id: p.id, modo: 'editar', peso: String(p.peso).replace('.', ','), data: p.data }); }} aria-label={`Corrigir pesagem de ${br(p.data)}`} data-testid="pesagem-editar"><Pencil size={14} /></button>
+                <button className="chip lock" onClick={() => { setMsg(''); setSel({ id: p.id, modo: 'excluir' }); }} aria-label={`Excluir pesagem de ${br(p.data)}`} data-testid="pesagem-excluir"><Trash2 size={14} /></button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {msg && <p className="sub" style={{ margin: '6px 0 0' }} data-testid="pesagem-msg">{msg}</p>}
+    </details>
+  );
+}
 
 function Peso({ pontos, gmd }) {
   const pts = (pontos || []).filter((p) => p.peso > 0);
@@ -79,6 +168,7 @@ function Peso({ pontos, gmd }) {
           {pts.map((p, i) => <circle key={i} cx={X(xs[i])} cy={Y(p.peso)} r="3.5" fill="var(--green)" />)}
         </svg>
       )}
+      <PesagensDoDono pontos={pts} />
     </Card>
   );
 }
@@ -420,16 +510,16 @@ function FichaBoi({ ix, t }) {
 }
 
 // ---------------------------------------------------------------- provedor: guarda a pilha de fichas abertas e a busca
-export function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+export function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onExcluirPesagem, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState([]);
   const [busca, setBusca] = useState(null);
   const caixa = useRef(null);
   const valor = useMemo(() => ({
-    ix, ownerMode, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
+    ix, ownerMode, editarPesagem: onEditarPesagem, excluirPesagem: onExcluirPesagem, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
     abrir: (k) => { setBusca(null); setPilha((p) => [...p, k]); setTimeout(() => caixa.current && caixa.current.scrollTo(0, 0), 0); },
     buscar: (q) => { setPilha([]); setBusca(q || ''); },
-  }), [ix, ownerMode, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onEditarPesagem, onExcluirPesagem, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect(() => {
     document.body.style.overflow = aberto ? 'hidden' : '';
@@ -473,7 +563,7 @@ export function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz
                 <Search size={19} />
                 <input autoFocus inputMode="numeric" autoComplete="off" placeholder="Brinco do animal ou nome do touro" aria-label="Brinco do animal"
                   value={busca || ''} onChange={(e) => setBusca(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { const r = buscarAnimais(ix, busca); if (r.length === 1) valor.abrir(r[0].k); } }} />
+                  onKeyDown={(e) => { if (e.key === 'Enter') { const r = buscarAnimais(ix, busca); const ex = r.filter((x) => x.grupo === 'exato'); if (ex.length === 1) valor.abrir(ex[0].k); else if (r.length === 1) valor.abrir(r[0].k); } }} />
               </label>
             )}
             <button className="chip lock" onClick={() => { setPilha([]); setBusca(null); }} aria-label="Fechar"><X size={18} /></button>
@@ -496,15 +586,27 @@ export function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz
 
 function ResultadoBusca({ ix, q }) {
   const r = useMemo(() => buscarAnimais(ix, q), [ix, q]);
-  const repetido = r.length > 1 && r.every((x) => x.exato);
+  const txt = String(q || '').trim();
+  const nExato = r.filter((x) => x.grupo === 'exato').length;
+  const repetido = nExato > 1;
+  const grupos = [['exato', repetido ? 'Número repetido: mais de um animal com esse brinco. Escolha qual.' : 'Brinco exato'], ['comeca', `Começam com ${txt}`], ['contem', `Têm ${txt} no meio do número`]];
   return (
     <>
-      <p className="sub" style={{ margin: '4px 2px 12px' }}>
-        {!String(q || '').trim() ? 'Digite o brinco: vaca, novilha, cria, boi ou touro (ou o nome do touro).'
-          : !r.length ? 'Nenhum animal com esse brinco no banco.'
-            : repetido ? <><b style={{ color: 'var(--amber)' }}>Número repetido:</b> mais de um animal com esse brinco. Escolha qual.</> : `${r.length} encontrado(s)`}
+      <p className="sub" style={{ margin: '4px 2px 12px' }} data-testid="busca-msg">
+        {!txt ? `Digite o brinco: vaca, novilha, cria, boi ou touro (ou o nome do touro). A partir do ${MIN_DIGITOS_BUSCA}º número já aparecem os parecidos.`
+          : !r.length ? (/^\d$/.test(txt) ? 'Digite mais um número para ver os parecidos.' : 'Nenhum animal com esse brinco no banco.')
+            : `${r.total > r.length ? `${r.length} de ${r.total}` : r.length} encontrado(s)${r.total > r.length ? ' (digite mais números para afinar)' : ''}`}
       </p>
-      {r.length > 0 && <div className="fx-lista">{r.map((x) => <LinhaAnimal key={x.k} k={x.k} />)}</div>}
+      {grupos.map(([g, rot]) => {
+        const itens = r.filter((x) => x.grupo === g);
+        if (!itens.length) return null;
+        return (
+          <div key={g} data-testid={`busca-${g}`}>
+            {(g !== 'exato' || repetido || r.length > itens.length) && <p className="fx-gr" style={g === 'exato' && repetido ? { color: 'var(--amber)' } : undefined}>{rot} <b>{itens.length}</b></p>}
+            <div className="fx-lista" style={{ marginBottom: 12 }}>{itens.map((x) => <LinhaAnimal key={x.k} k={x.k} />)}</div>
+          </div>
+        );
+      })}
     </>
   );
 }

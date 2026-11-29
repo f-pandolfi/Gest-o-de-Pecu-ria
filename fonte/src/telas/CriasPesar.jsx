@@ -11,6 +11,7 @@ import {
 import { Aviso } from '../ui.jsx';
 import { fmtKg } from '../util.js';
 import FichaRapida from './FichaRapida.jsx';
+import SugestoesBrinco from './SugestoesBrinco.jsx';
 import { lerLocal, gravarNoCelular, apagarLocal, CHAVE_RASCUNHO_PESAR } from '../fila.js';
 import { baixarPDF } from '../pdfloader.js';
 import { pesagemSemBrinco } from '../pesagemConferencia.js';
@@ -215,6 +216,7 @@ export default function Pesar({ dados, hoje, crias, ownerMode, modoTeste, onGrav
               onChange={(e) => { setBrinco(e.target.value); setErro(null); }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (pesoRef.current) pesoRef.current.focus(); } }}
             />
+            <SugestoesBrinco valor={brinco} onEscolher={(b) => { setBrinco(b); setErro(null); if (pesoRef.current) pesoRef.current.focus(); }} />
           </div>
         )}
         <div className="fld">

@@ -208,6 +208,9 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
     chaves = (verSaiu ? bois : boisAtivos).filter((t) => fb(t.brinco)).sort(ordem).map((t) => `t:${t.id}`);
   }
   const contar = (s) => dados.matrizes.filter((m) => m.status === s).length;
+  const REB_ROT = { todos: 'Todos', vacas: 'Vacas', novilhas: 'Novilhas', bezerros: 'Bezerros(as) na fazenda', bois: 'Bois', touros: 'Touros' };
+  const tituloLista = aba === 'todos' ? `Rebanho · ${REB_ROT[reb]}` : aba === 'matrizes' ? `Matrizes · ${(STATUS_MATRIZ.find((x) => x[0] === stat) || [])[1] || ''}` : aba === 'crias' ? 'Crias' : 'Bois';
+  const contaSexo = (c) => ix.crias.filter((x) => (!x.novilha || fc === 'todas') && (fc === 'fazenda' ? (x.situacao === 'mamando' || x.situacao === 'desmamado') : fc === 'confirmar' ? x.situacao === 'confirmar' : fc === 'vendidas' ? x.situacao === 'vendido' : fc === 'mortas' ? x.situacao === 'morto' : true) && (!ano || fc === 'fazenda' || (x.nascData || '').startsWith(ano)) && (!c || x.sexo === c)).length;
   const Chip = ({ on, onClick, children }) => <button className={`fx-cp${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick}>{children}</button>;
 
   return (
@@ -256,9 +259,9 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
       )}
       {aba === 'crias' && (
         <>
-          <div className="fx-chips">{[['fazenda', 'Na fazenda'], ['confirmar', 'A confirmar'], ['vendidas', 'Vendidas'], ['mortas', 'Mortas'], ['todas', 'Todas']].map(([v, t]) => <Chip key={v} on={fc === v} onClick={() => setFc(v)}>{t}</Chip>)}</div>
+          <div className="fx-chips">{[['fazenda', 'Na fazenda', ix.crias.filter(naFazenda).length], ['confirmar', 'A confirmar', confirmar.length], ['vendidas', 'Vendidas', ix.crias.filter((c) => !c.novilha && c.situacao === 'vendido').length], ['mortas', 'Mortas', ix.crias.filter((c) => !c.novilha && c.situacao === 'morto').length], ['todas', 'Todas', ix.crias.length]].map(([v, t, n]) => <Chip key={v} on={fc === v} onClick={() => setFc(v)}>{t}<b>{n}</b></Chip>)}</div>
           <div className="fx-chips">
-            {[['', 'Machos e fêmeas'], ['Macho', 'Machos'], ['Fêmea', 'Fêmeas']].map(([v, t]) => <Chip key={v} on={sexo === v} onClick={() => setSexo(v)}>{t}</Chip>)}
+            {[['', 'Machos e fêmeas'], ['Macho', 'Machos'], ['Fêmea', 'Fêmeas']].map(([v, t]) => <Chip key={v} on={sexo === v} onClick={() => setSexo(v)}>{t}<b>{contaSexo(v)}</b></Chip>)}
             {fc !== 'fazenda' && anos.map((a) => <Chip key={a} on={ano === a} onClick={() => setAno(ano === a ? '' : a)}>{a}</Chip>)}
           </div>
         </>
@@ -271,7 +274,7 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
       )}
 
       {aba === 'touros' ? <Touros dados={dados} ownerMode={ownerMode} onSalvarTouro={onSalvarTouro} /> : (
-        <ListaAnimais chaves={chaves} vazio={aba === 'bois' ? (ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : 'Nenhum boi cadastrado ainda.') : undefined} />
+        <ListaAnimais chaves={chaves} titulo={tituloLista} subtitulo={`Fazenda Ibiraçu · ${formatarDataBR(hoje)}${q ? ` · brinco começando com ${q}` : ''}`} arquivo={`rebanho-${aba}`} hoje={hoje} vazio={aba === 'bois' ? (ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : 'Nenhum boi cadastrado ainda.') : undefined} />
       )}
 
       {!ownerMode && (

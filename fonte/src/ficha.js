@@ -2,7 +2,7 @@
 // Só regras (sem tela). Um animal é identificado por uma chave: "m:<id da matriz>", "c:<id do nascimento>" ou "t:<id do touro/boi>".
 import {
   listarCrias, partosPorMatriz, previsaoPartoInfo, idadeMesesDias, infoAnimalVenda, noPlantel, situacaoHistorica,
-  nomeTouroEvento, CAUSAS_MORTE, TIPOS_ANIMAL_VENDA, lotesExistentes, diasEntre, configCompleta,
+  nomeTouroEvento, CAUSAS_MORTE, TIPOS_ANIMAL_VENDA, lotesExistentes, diasEntre, configCompleta, indicePesos, ultimoPesoDaMatriz,
 } from './logica.js';
 
 const mesmoNum = (a, b) => {
@@ -54,7 +54,12 @@ export function indiceRebanho(dados, hoje) {
     }
     return pesos.get(k);
   };
-  return { dados, hoje, crias, criaPorId, partos, matPorId, criaDaMatriz, ultimoPeso };
+  let idxPesos = null; const pesosMatriz = new Map();
+  const ultimoPesoMatriz = (m) => { // v11.10: pelo id da matriz (vaca com brinco igual ao de uma cria não pega o peso da cria)
+    if (!pesosMatriz.has(m.id)) { if (!idxPesos) idxPesos = indicePesos(dados.eventos); pesosMatriz.set(m.id, ultimoPesoDaMatriz(idxPesos, m)); }
+    return pesosMatriz.get(m.id);
+  };
+  return { dados, hoje, crias, criaPorId, partos, matPorId, criaDaMatriz, ultimoPeso, ultimoPesoMatriz };
 }
 export const chaveDaCria = (c) => (c.novilha ? `m:${c.novilha.id}` : `c:${c.id}`);
 
@@ -68,25 +73,44 @@ export function categoriaCria(c) {
 export const racaDoHistorico = (n) => { const m = /ra[çc]a\s+([A-Za-zÀ-ú]+)/i.exec((n && n.observacoes) || ''); return m ? m[1] : ''; };
 
 // ---------------------------------------------------------------- busca geral
-// Brinco exato primeiro (pode haver mais de um animal: número repetido); sem exato, os que começam com o texto.
-export function buscarAnimais(ix, q) {
+// v11.10: busca inteligente. A partir do 2º dígito relaciona o que existe no cadastro: primeiro o brinco exato (pode haver mais de um
+// animal: número repetido), depois os que COMEÇAM com o texto e por último os que TÊM o texto no meio. Cada grupo em ordem numérica.
+// Com 1 dígito só traz o exato (o 1º dígito do brinco é o último dígito do ano de nascimento, então 1 dígito não afunila nada).
+export const MIN_DIGITOS_BUSCA = 2;
+export function buscarAnimais(ix, q, limite = 40) {
   q = String(q || '').trim();
   if (!q) return [];
   const ql = q.toLowerCase();
-  const out = [];
-  ix.dados.matrizes.forEach((m) => { if (mesmoNum(m.brinco, q)) out.push({ k: `m:${m.id}`, exato: true }); });
-  ix.crias.forEach((c) => { if (!c.novilha && mesmoNum(c.brinco, q)) out.push({ k: `c:${c.id}`, exato: true }); });
-  (ix.dados.touros || []).forEach((t) => { if (mesmoNum(t.brinco, q) || String(t.nome || '').toLowerCase().includes(ql)) out.push({ k: `t:${t.id}`, exato: true }); });
-  if (out.length) return out;
-  ix.dados.matrizes.forEach((m) => { if (String(m.brinco).startsWith(q)) out.push({ k: `m:${m.id}` }); });
-  ix.crias.forEach((c) => { if (!c.novilha && c.brinco && String(c.brinco).startsWith(q)) out.push({ k: `c:${c.id}` }); });
-  return out.slice(0, 30);
+  const numerica = /^\d+$/.test(q);
+  const itens = []; // { k, brinco, ord }
+  ix.dados.matrizes.forEach((m) => itens.push({ k: `m:${m.id}`, brinco: String(m.brinco ?? ''), ord: 0 }));
+  ix.crias.forEach((c) => { if (!c.novilha && c.brinco) itens.push({ k: `c:${c.id}`, brinco: String(c.brinco), ord: 1 }); });
+  const nomeT = new Map();
+  (ix.dados.touros || []).forEach((t) => { itens.push({ k: `t:${t.id}`, brinco: String(t.brinco ?? ''), ord: 2 }); nomeT.set(`t:${t.id}`, String(t.nome || '').toLowerCase()); });
+  const grupo = (x) => {
+    if (mesmoNum(x.brinco, q)) return 'exato';
+    const nome = nomeT.get(x.k);
+    if (nome && !numerica && nome.includes(ql)) return nome.startsWith(ql) ? 'comeca' : 'contem';
+    if (q.length < MIN_DIGITOS_BUSCA || !x.brinco) return '';
+    if (x.brinco.startsWith(q)) return 'comeca';
+    if (x.brinco.includes(q)) return 'contem';
+    return '';
+  };
+  const peso = { exato: 0, comeca: 1, contem: 2 };
+  const out = itens.map((x) => ({ ...x, g: grupo(x) })).filter((x) => x.g)
+    .sort((a, b) => peso[a.g] - peso[b.g] || String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', { numeric: true }) || a.ord - b.ord);
+  const total = out.length;
+  const lim = out.slice(0, limite).map((x) => ({ k: x.k, exato: x.g === 'exato', grupo: x.g }));
+  lim.total = total; // quantos existem ao todo (a lista mostra no máximo "limite")
+  return lim;
 }
 
 const anosTxt = (d, hoje) => { const x = d && idadeMesesDias(d, hoje); return x ? (x.meses >= 24 ? `${Math.floor(x.meses / 12)} anos` : x.texto) : ''; };
 export const idadeTexto = (d, hoje) => { const x = d && idadeMesesDias(d, hoje); return x ? x.texto : ''; };
 export const idadeCurta = anosTxt;
 
+// v11.10: categoria no plural, para os totais das listas (quantas vacas, bezerros, bois...)
+export const PLURAL_CATEGORIA = { Bezerro: 'Bezerros', Bezerra: 'Bezerras', 'Bezerro desmamado': 'Bezerros desmamados', 'Bezerra desmamada': 'Bezerras desmamadas', Garrote: 'Garrotes', Novilha: 'Novilhas' };
 // Uma linha de lista (Rebanho, busca, Diagnóstico): { brinco, rot, titulo, cor, linha, pill: { t, cor } }
 export function resumoAnimal(ix, k, fmt) {
   const t = k[0]; const id = k.slice(2); const br = fmt;
@@ -98,7 +122,7 @@ export function resumoAnimal(ix, k, fmt) {
       const inds = inducoesDe(ix.dados, m.id); const ind = inds[inds.length - 1]; const u = ix.ultimoPeso(m.brinco); const cria = ix.criaDaMatriz.get(m.id);
       const nasc = m.dataNascimento || (cria && cria.nascData);
       return {
-        brinco: m.brinco, rot: 'Novilha', titulo: ind ? `Induzida em ${br(ind.data)}` : 'Não induzida', cor: ind ? 'green' : 'amber',
+        brinco: m.brinco, rot: 'Novilha', cat: 'Novilhas', peso: u ? u.peso : null, pesoData: u ? u.data : '', titulo: ind ? `Induzida em ${br(ind.data)}` : 'Não induzida', cor: ind ? 'green' : 'amber',
         linha: [u ? `${u.peso} kg em ${br(u.data)}` : 'sem peso', nasc ? anosTxt(nasc, ix.hoje) : '', m.lote].filter(Boolean).join(' · '),
         pill: { t: m.status, cor: corStatus(m.status) },
       };
@@ -106,8 +130,9 @@ export function resumoAnimal(ix, k, fmt) {
     const prev = m.status === 'Cheia' ? previsaoPartoInfo(m.id, ix.dados.eventos) : null;
     const ult = p[0] ? `Últ. cria ${p[0].brincoBezerro || 's/ nº'} · ${br(p[0].data)}` : 'Sem parto registrado';
     const atras = prev && prev.data && prev.data < ix.hoje;
+    const up = ix.ultimoPesoMatriz(m);
     return {
-      brinco: m.brinco, rot: m.categoria || 'Matriz', titulo: prev && prev.data ? `Previsão ${br(prev.data)}` : ult, cor: prev && prev.data ? (atras ? 'late' : 'green') : '',
+      brinco: m.brinco, rot: m.categoria || 'Matriz', cat: 'Vacas', peso: up ? up.peso : null, pesoData: up ? up.data : '', titulo: prev && prev.data ? `Previsão ${br(prev.data)}` : ult, cor: prev && prev.data ? (atras ? 'late' : 'green') : '',
       linha: [prev && prev.data ? ult : '', `${p.length} parto${p.length === 1 ? '' : 's'}`, m.lote].filter(Boolean).join(' · '),
       pill: { t: m.status, cor: corStatus(m.status) },
     };
@@ -117,7 +142,7 @@ export function resumoAnimal(ix, k, fmt) {
     if (!c) return null;
     const pesoOk = c.pesoAtual && c.pesoData && c.pesoData !== c.nascData;
     return {
-      brinco: c.brinco || 's/ nº', rot: categoriaCria(c), titulo: pesoOk ? `${c.pesoAtual} kg em ${br(c.pesoData)}` : 'Ainda não pesado', cor: pesoOk ? 'green' : '',
+      brinco: c.brinco || 's/ nº', rot: categoriaCria(c), cat: PLURAL_CATEGORIA[categoriaCria(c)] || categoriaCria(c), peso: pesoOk ? c.pesoAtual : null, pesoData: pesoOk ? c.pesoData : '', titulo: pesoOk ? `${c.pesoAtual} kg em ${br(c.pesoData)}` : 'Ainda não pesado', cor: pesoOk ? 'green' : '',
       linha: `${idadeTexto(c.nascData, ix.hoje) || `nasc. ${br(c.nascData)}`} · mãe ${c.maeBrinco || '?'}`,
       pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) },
     };
@@ -127,13 +152,13 @@ export function resumoAnimal(ix, k, fmt) {
   if (ehBoi(tt)) {
     const u = ultimoPesoBoi(ix.dados, tt);
     return {
-      brinco: tt.brinco || '—', rot: tt.lote ? 'Boi' : 'Boi', titulo: u ? `${u.peso} kg em ${br(u.data)}` : (tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : 'Sem peso'), cor: u ? 'green' : '',
+      brinco: tt.brinco || '—', rot: 'Boi', cat: 'Bois', peso: u ? u.peso : (Number(tt.pesoAtual) > 0 ? Number(tt.pesoAtual) : null), pesoData: u ? u.data : '', titulo: u ? `${u.peso} kg em ${br(u.data)}` : (tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : 'Sem peso'), cor: u ? 'green' : '',
       linha: [tt.nome && tt.nome !== tt.brinco ? tt.nome : '', tt.raca, tt.origem, tt.lote].filter(Boolean).join(' · ') || 'Boi',
       pill: { t: boiAtivo(tt) ? 'Na fazenda' : 'Saiu', cor: boiAtivo(tt) ? 'green' : 'gray' },
     };
   }
   return {
-    brinco: tt.brinco || '♂', rot: 'Touro', titulo: tt.nome, cor: '',
+    brinco: tt.brinco || '♂', rot: 'Touro', cat: 'Touros', peso: null, pesoData: '', titulo: tt.nome, cor: '',
     linha: [tt.tipo || 'Touro / sêmen', tt.raca].filter(Boolean).join(' · '),
     pill: { t: tt.tipo === 'Touro vivo' ? 'Touro vivo' : 'Sêmen', cor: 'blue' },
   };
