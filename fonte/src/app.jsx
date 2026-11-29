@@ -5,7 +5,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Plus, ClipboardCheck, List, LayoutDashboard, FileText, Lock, Unlock, Loader2, ChevronDown, Baby, CloudOff, AlertTriangle, RefreshCw, Trash2, Syringe, Search, Settings, TrendingUp, ClipboardList,
+  Plus, ClipboardCheck, List, LayoutDashboard, FileText, Lock, Unlock, Loader2, ChevronDown, Baby, CloudOff, AlertTriangle, RefreshCw, Trash2, Syringe, Search, Settings, TrendingUp, ClipboardList, Handshake,
 } from 'lucide-react';
 import {
   VERSAO_APP, VERSAO_MINIMA_SCRIPT, todayISO, anoDe, anosDisponiveis, filtrarPorAno,
@@ -31,6 +31,7 @@ import Painel from './telas/Painel.jsx';
 import Relatorios from './telas/Relatorios.jsx';
 import Cadastros from './telas/Cadastros.jsx';
 import Inventario from './telas/Inventario.jsx';
+import Sociedade from './telas/Sociedade.jsx';
 import Produtividade from './telas/Produtividade.jsx';
 import { FichaProvider, useFicha } from './telas/Ficha.jsx';
 import { ModalMatriz, ModalBoi } from './telas/Rebanho.jsx';
@@ -292,6 +293,7 @@ function GestaoPecuaria() {
   const MSG_SCRIPT_12 = 'O script da planilha está desatualizado e não aceita protocolos, manejos e touros. Avise o responsável pelo sistema.';
   const MSG_SCRIPT_13 = 'A planilha ainda não aceita o manejo geral (precisa do script 13). Avise o proprietário.';
   const MSG_SCRIPT_14 = 'Para excluir manejo a planilha precisa do script 14. Implante a versão nova do script e tente de novo.';
+  const MSG_SCRIPT_16 = 'A planilha ainda não aceita sociedade (precisa do script 16). Implante a versão nova do script (Code_v16.gs) e tente de novo. Nada foi lançado.';
 
   // Protocolo (IATF ou monta): grava ou atualiza pelo id
   function salvarProtocolo(p) {
@@ -411,6 +413,22 @@ function GestaoPecuaria() {
     return { ok: true, msg: partes.join(' ') + notaFila() };
   }
 
+  // v11.8: sociedade (gado a meia), só o proprietário. O plano traz eventos novos (sociedade, sociedadeitem) e correções (itens, nascimento, matrizes).
+  // Sem o script 16 nada é lançado (não deixa só na tela, para não parecer gravado).
+  function gravarSociedade(plano, rotulo) {
+    if (!plano || plano.erro) return { ok: false, msg: (plano && plano.erro) || 'Nada para gravar.' };
+    if (!ownerMode) return { ok: false, msg: 'Só o proprietário lança sociedade.' };
+    if (scriptAntes(16)) return { ok: false, msg: MSG_SCRIPT_16 };
+    const novos = plano.eventosNovos || [];
+    const mud = plano.mudancas || { eventos: [], matrizes: [] };
+    const d = dadosRef.current;
+    commit(aplicarMudancasNoEstado({ ...d, eventos: [...d.eventos, ...novos] }, mud));
+    const posts = [...postsDeLote(novos.map((e) => ({ tipo: e.tipo, evento: e })), []), ...postsDeMudancas(mud)];
+    if (posts.length) enfileirar(posts, rotulo || 'sociedade');
+    const avisos = (plano.avisos || []).length ? ` ${plano.avisos.join(' ')}` : '';
+    return { ok: true, msg: `${plano.resumo || 'Sociedade gravada.'}${avisos}${MODO_TESTE ? ' (modo teste: só na tela)' : ''}${notaFila()}`, id: novos.length ? novos[0].id : undefined };
+  }
+
   function gravarCorrecao(r, rotulo) {
     commit(aplicarMudancasNoEstado(dadosRef.current, r.mudancas));
     enfileirar(postsDeMudancas(r.mudancas), rotulo);
@@ -483,7 +501,7 @@ function GestaoPecuaria() {
   }
   function sairDoModoDono() {
     setOwnerMode(false);
-    if (tab === 'painel' || tab === 'cadastros') setTab('lancar');
+    if (tab === 'painel' || tab === 'cadastros' || tab === 'sociedade') setTab('lancar');
   }
 
   function mudarTab(t) { setPreset(null); setNovoProt(null); setTab(t); }
@@ -499,6 +517,7 @@ function GestaoPecuaria() {
     { id: 'crias', label: 'Nascimentos', curto: 'Nascim.', Icon: Baby },
     { id: 'rebanho', label: 'Rebanho', Icon: List },
     { id: 'inventario', label: 'Inventário', curto: 'Invent.', micro: 'Invent.', Icon: ClipboardList },
+    ownerMode && { id: 'sociedade', label: 'Sociedade', curto: 'Socied.', micro: 'Socied.', Icon: Handshake },
     { id: 'produtividade', label: 'Produtividade', curto: 'Produtiv.', micro: 'Produt.', Icon: TrendingUp },
     { id: 'relatorios', label: 'Relatórios', curto: 'Relatór.', micro: 'Relat.', Icon: FileText },
   ].filter(Boolean);
@@ -580,6 +599,7 @@ function GestaoPecuaria() {
         )}
         {tab === 'inventario' && <Inventario hoje={hoje} ownerMode={ownerMode} onDecidirLote={decidirMudancaLote} onConfirmarNovilhas={salvarNovasMatrizes} />}
         {tab === 'produtividade' && <Produtividade dados={dados} hoje={hoje} filtroInicial={prodFiltro} />}
+        {tab === 'sociedade' && ownerMode && <Sociedade dados={dados} hoje={hoje} ownerMode={ownerMode} scriptAntigo={scriptAntes(16)} onGravar={gravarSociedade} />}
         {tab === 'cadastros' && ownerMode && <Cadastros dados={dados} onSalvarCadastros={salvarCadastros} scriptAntigo={scriptAntes(15)} />}
         {tab === 'crias' && (
           <Crias

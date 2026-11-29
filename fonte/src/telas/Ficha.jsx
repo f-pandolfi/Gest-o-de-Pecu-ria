@@ -8,6 +8,7 @@ import {
   idadeTexto, idadeCurta, rotuloSit, corSituacao, corStatus, chaveDaCria, ehBoi, pesagensBoi, boiAtivo, situacaoHistorica, nomeTouroEvento, infoAnimalVenda, categoriaBoi,
 } from '../ficha.js';
 import { vistoNoCurral } from '../conferencia.js';
+import { sociedadesDoAnimal, SIT_COM_SOCIO } from '../sociedade.js';
 import { ESCOLHAS_SITUACAO, planoSituacaoCria, planoReativar, STATUS_REATIVAR } from '../situacao.js';
 import EditorCadastro from './EditorCadastro.jsx';
 
@@ -128,6 +129,19 @@ function Cabecalho({ tipo, brinco, pills, linha, grande = true }) {
   );
 }
 
+// v11.8: sociedade a meia em que o animal está ou esteve (só aparece quando existe)
+function SociedadeDoAnimal({ ix, matrizId, criaId }) {
+  const ls = sociedadesDoAnimal(ix.dados, { matrizId, criaId });
+  if (!ls.length) return null;
+  return ls.map((x) => (
+    <div key={x.id} className={`fx-alerta${x.situacao === SIT_COM_SOCIO ? '' : ' ok'}`} data-testid="ficha-sociedade">
+      {x.situacao === SIT_COM_SOCIO
+        ? `Em sociedade com ${x.socio} desde ${br(x.dataSaida)}: saiu com ${x.pesoSaida ? `${x.pesoSaida} kg` : 'peso não informado'}. Não está na fazenda.`
+        : `Esteve em sociedade com ${x.socio} (saiu em ${br(x.dataSaida)} com ${x.pesoSaida ? `${x.pesoSaida} kg` : 'peso não informado'}): ${x.situacao.toLowerCase()} em ${br(x.dataFim)}${x.pesoFinal ? `, ${x.pesoFinal} kg, rendimento de ${x.ganho} kg` : ''}.`}
+    </div>
+  ));
+}
+
 function FichaMatriz({ ix, m }) {
   const r = reproducaoDaMatriz(ix, m);
   const info = infoAnimalVenda(ix.dados, m.brinco, ix.hoje, ix.crias);
@@ -153,6 +167,7 @@ function FichaMatriz({ ix, m }) {
         linha={r.nasc ? `Nascida em ${br(r.nasc)} · ${idadeCurta(r.nasc, ix.hoje)}` : 'Nascimento não informado'}
       />
       <EditorCadastro key={`m:${m.id}`} k={`m:${m.id}`} />
+      <SociedadeDoAnimal ix={ix} matrizId={m.id} criaId={(ix.criaDaMatriz.get(m.id) || {}).id || ''} />
       {m.status === 'Vendida' && <ReativarAnimal key={`r:${m.id}`} ix={ix} tipo="m" id={m.id} />}
       {r.alertas.map((a, i) => <div key={i} className={`fx-alerta${a.ruim ? ' ruim' : ''}`}>{a.t}</div>)}
       {m.status !== 'Vendida' && m.status !== 'Morta' && <NoCurral ix={ix} k={`m:${m.id}`} />}
@@ -305,6 +320,7 @@ function FichaCria({ ix, c }) {
         linha={`Nasceu em ${br(c.nascData)} · ${idadeTexto(c.nascData, ix.hoje)}`}
       />
       <EditorCadastro key={`c:${c.id}`} k={`c:${c.id}`} />
+      <SociedadeDoAnimal ix={ix} matrizId={c.novilha ? c.novilha.id : ''} criaId={c.id} />
       {c.situacao === 'confirmar' && <div className="fx-alerta">Situação a confirmar: não se sabe se virou novilha, foi apartada, vendida ou está a meia.</div>}
       {c.situacaoDono && <div className="fx-alerta ok">Situação definida pelo dono{c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : ''}.</div>}
       <AlterarSituacao ix={ix} c={c} />

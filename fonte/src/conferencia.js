@@ -6,6 +6,7 @@
 import { formatarDataBR, idNovilha, padronizarLote } from './logica.js';
 import { analisarMatrizes } from './produtividade.js';
 import { ehBoi, boiAtivo, categoriaCria, racaDoHistorico } from './ficha.js';
+import { animaisComSocio } from './sociedade.js';
 
 export const INICIO_CONFERENCIA = '2026-10-01';
 const MIN_TOQUE_GERAL = 10; // diagnósticos num mesmo toque para ele contar como toque geral (abre rodada)
@@ -45,13 +46,15 @@ const naRodada = (d, r) => d >= r.inicio && (!r.fim || d < r.fim);
 
 // Rebanho que precisa ser conferido (ativo): matrizes no plantel (inclui descarte, que ainda está na fazenda), crias na fazenda,
 // bois na fazenda e touros vivos sem saída. Crias "a confirmar" (histórico) ficam à parte: não entram na conta, mas aparecem se passarem.
+// v11.8: animal "Com o sócio" (sociedade a meia) não está na fazenda: não entra na conta (aparece no quadro Em sociedade).
 export function rebanhoAtivo(ix) {
   const d = ix.dados;
+  const soc = animaisComSocio(d);
   const out = [];
-  d.matrizes.filter((m) => m.status !== 'Vendida' && m.status !== 'Morta').forEach((m) => out.push({
+  d.matrizes.filter((m) => m.status !== 'Vendida' && m.status !== 'Morta' && !soc.has(`m:${m.id}`)).forEach((m) => out.push({
     k: `m:${m.id}`, brinco: String(m.brinco), cat: m.categoria === 'Novilha' ? 'novilhas' : 'vacas', rot: m.categoria || 'Matriz', lote: m.lote || '', status: m.status, matriz: m,
   }));
-  ix.crias.filter((c) => !c.novilha && (c.situacao === 'mamando' || c.situacao === 'desmamado')).forEach((c) => {
+  ix.crias.filter((c) => !c.novilha && (c.situacao === 'mamando' || c.situacao === 'desmamado') && !soc.has(`c:${c.id}`)).forEach((c) => {
     const mae = ix.matPorId.get(c.matrizId);
     out.push({ k: `c:${c.id}`, brinco: c.brinco ? String(c.brinco) : 's/ nº', cat: 'bezerros', rot: categoriaCria(c), lote: c.situacao === 'mamando' && mae && mae.lote ? `${mae.lote} (ao pé)` : '', status: c.situacao === 'mamando' ? 'Mamando' : 'Desmamado', cria: c, mae: c.maeBrinco || '' });
   });
@@ -127,8 +130,9 @@ export function analisarConferencia(ix, opcoes) {
   const ativos = rebanhoAtivo(ix);
   // Crias do histórico "a confirmar" que passaram no curral: estão na fazenda, entram na conferência
   const confirmadas = [];
+  const soc = animaisComSocio(ix.dados);
   ix.crias.forEach((c) => {
-    if (c.novilha || c.situacao !== 'confirmar') return;
+    if (c.novilha || c.situacao !== 'confirmar' || soc.has(`c:${c.id}`)) return;
     const v = (vistos.get(`c:${c.id}`) || []).filter((x) => x.data >= inicio);
     if (!v.length) return;
     const rot = categoriaCria(c);
@@ -137,7 +141,7 @@ export function analisarConferencia(ix, opcoes) {
     const ev = (ix.dados.eventos || []).find((e) => e.id === v[0].id);
     confirmadas.push({ k: a.k, id: c.id, brinco: a.brinco, rot, sexo: c.sexo || '', data: v[0].data, manejo: v[0].fonte, lote: (ev && ev.lote) || '', mae: a.mae, nasc: c.nascData || '' });
   });
-  const aConfirmar = ix.crias.filter((c) => !c.novilha && c.situacao === 'confirmar').length - confirmadas.length;
+  const aConfirmar = ix.crias.filter((c) => !c.novilha && c.situacao === 'confirmar' && !soc.has(`c:${c.id}`)).length - confirmadas.length;
   const ativosK = new Set(ativos.map((a) => a.k));
 
   const linhas = ativos.map((a) => {
@@ -178,7 +182,18 @@ export function analisarConferencia(ix, opcoes) {
     const v = vistoDepois(k); if (v.length) fora.push({ k, brinco: String(t.brinco || t.nome || ''), rot: ehBoi(t) ? 'Boi' : 'Touro', situacao: 'Está como saído do rebanho', data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || '' });
   });
 
-  return { rodadas, atual, inicio, linhas, vistos, aConfirmar, confirmadas: confirmadas.sort((a, b) => ordemBrinco(a.brinco, b.brinco)), semCadastro: semCadastro.sort((a, b) => b.data.localeCompare(a.data) || ordemBrinco(a.brinco, b.brinco)), fora: fora.sort((a, b) => ordemBrinco(a.brinco, b.brinco)) };
+  // v11.8: animais com o sócio (sociedade a meia): fora da conta; se aparecerem no curral, vão para "fora do rebanho" como divergência
+  const emSociedade = [];
+  const feitosSoc = new Set();
+  soc.forEach((info) => {
+    const it = info.item; if (feitosSoc.has(it.id)) return; feitosSoc.add(it.id);
+    const ks = [it.matrizId && `m:${it.matrizId}`, it.criaId && `c:${it.criaId}`].filter(Boolean);
+    const v = ks.flatMap((x) => vistoDepois(x)).sort((a, b) => b.data.localeCompare(a.data))[0] || null;
+    emSociedade.push({ k: ks[0], brinco: String(it.brinco), socio: info.socio, sociedadeId: info.sociedadeId, item: it, visto: v });
+    if (v) fora.push({ k: ks[0], brinco: String(it.brinco), rot: it.tipoAnimal || 'Novilha', situacao: `Está em sociedade com ${info.socio}`, data: v.data, manejo: v.fonte, lote: v.lote || '' });
+  });
+
+  return { rodadas, atual, inicio, linhas, vistos, aConfirmar, emSociedade: emSociedade.sort((a, b) => ordemBrinco(a.brinco, b.brinco)), confirmadas: confirmadas.sort((a, b) => ordemBrinco(a.brinco, b.brinco)), semCadastro: semCadastro.sort((a, b) => b.data.localeCompare(a.data) || ordemBrinco(a.brinco, b.brinco)), fora: fora.sort((a, b) => ordemBrinco(a.brinco, b.brinco)) };
 }
 
 // Números de uma rodada, no total e por categoria
@@ -191,7 +206,7 @@ export function resumoConferencia(an, iRodada) {
     total, passaram, faltam: total - passaram, pct: total ? passaram / total : 0,
     suspeitas: an.linhas.filter((l) => !passou(l) && l.motivos.length).length,
     faltouTodas: an.rodadas.length > 1 ? an.linhas.filter((l) => l.faltouTodas).length : null,
-    anotacoes: an.semCadastro.length + an.fora.length + an.confirmadas.length,
+    anotacoes: an.semCadastro.length + an.fora.length + an.confirmadas.length, emSociedade: an.emSociedade.length,
     porCat: CATEGORIAS_CONF.map((c) => {
       const ls = an.linhas.filter((l) => l.cat === c.id);
       return { ...c, total: ls.length, passaram: ls.filter(passou).length };

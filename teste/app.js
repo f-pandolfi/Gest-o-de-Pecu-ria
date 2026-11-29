@@ -1,15 +1,15 @@
 // src/app.jsx
-import React34, { useState as useState33, useEffect as useEffect14, useMemo as useMemo29, useRef as useRef11 } from "react";
+import React35, { useState as useState34, useEffect as useEffect14, useMemo as useMemo30, useRef as useRef11 } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Plus as Plus12,
+  Plus as Plus13,
   ClipboardCheck as ClipboardCheck2,
   List,
   LayoutDashboard,
   FileText,
-  Lock as Lock3,
+  Lock as Lock4,
   Unlock,
-  Loader2 as Loader216,
+  Loader2 as Loader217,
   ChevronDown as ChevronDown2,
   Baby,
   CloudOff,
@@ -20,11 +20,12 @@ import {
   Search as Search12,
   Settings,
   TrendingUp,
-  ClipboardList as ClipboardList2
+  ClipboardList as ClipboardList2,
+  Handshake
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.7 (29/11/26)";
+var VERSAO_APP = "11.8 (29/11/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -188,8 +189,8 @@ function formatarDataBR(iso) {
   if (!iso || typeof iso !== "string") return iso || "";
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return iso;
-  const [, ano, mes, dia2] = m;
-  return `${dia2}/${mes}/${ano.slice(2)}`;
+  const [, ano, mes, dia3] = m;
+  return `${dia3}/${mes}/${ano.slice(2)}`;
 }
 var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 function mesCurto(aaaamm) {
@@ -204,26 +205,26 @@ function parseDataFlex(txt2, hoje) {
   let m = s2.match(/^(\d{4})-(\d{2})-(\d{2})/);
   let ano;
   let mes;
-  let dia2;
+  let dia3;
   if (m) {
     ano = +m[1];
     mes = +m[2];
-    dia2 = +m[3];
+    dia3 = +m[3];
   } else {
     m = s2.match(/^(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2}|\d{4}))?$/);
     if (!m) return "";
-    dia2 = +m[1];
+    dia3 = +m[1];
     mes = +m[2];
     if (m[3]) ano = m[3].length === 2 ? 2e3 + +m[3] : +m[3];
     else {
       ano = parseInt(hoje.slice(0, 4), 10);
-      const cand = `${ano}-${p2(mes)}-${p2(dia2)}`;
+      const cand = `${ano}-${p2(mes)}-${p2(dia3)}`;
       if (!isNaN(paraUTC(cand)) && diasEntre(hoje, cand) > 60) ano -= 1;
     }
   }
-  const iso = `${ano}-${p2(mes)}-${p2(dia2)}`;
-  const d = new Date(Date.UTC(ano, mes - 1, dia2));
-  if (d.getUTCFullYear() !== ano || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia2) return "";
+  const iso = `${ano}-${p2(mes)}-${p2(dia3)}`;
+  const d = new Date(Date.UTC(ano, mes - 1, dia3));
+  if (d.getUTCFullYear() !== ano || d.getUTCMonth() !== mes - 1 || d.getUTCDate() !== dia3) return "";
   return iso;
 }
 function anoDe(iso) {
@@ -1282,9 +1283,9 @@ function infoAnimalVenda(estado, brinco, hoje, crias) {
 }
 function totaisVenda(itens2, valorKg, frete) {
   const validos = (itens2 || []).filter((i) => numPeso(i.peso) > 0);
-  const kg = validos.reduce((s2, i) => s2 + numPeso(i.peso), 0);
+  const kg2 = validos.reduce((s2, i) => s2 + numPeso(i.peso), 0);
   const vkg = numPeso(valorKg);
-  const valor = vkg > 0 ? arred(kg * vkg, 2) : 0;
+  const valor = vkg > 0 ? arred(kg2 * vkg, 2) : 0;
   const fr = numPeso(frete) > 0 ? numPeso(frete) : 0;
   const porTipo = /* @__PURE__ */ new Map();
   validos.forEach((i) => {
@@ -1296,8 +1297,8 @@ function totaisVenda(itens2, valorKg, frete) {
   });
   return {
     qtd: validos.length,
-    kg: arred(kg),
-    kgMedio: validos.length ? arred(kg / validos.length) : 0,
+    kg: arred(kg2),
+    kgMedio: validos.length ? arred(kg2 / validos.length) : 0,
     valor,
     frete: fr,
     liquido: arred(valor - fr, 2),
@@ -1937,10 +1938,10 @@ function relatorioSituacaoVacas(todasMatrizes, eventos, hoje) {
   hoje = hoje || todayISO();
   const matrizes = todasMatrizes.filter(noPlantel);
   const brincosDe = (arr) => listaBrincos(arr.map((m) => m.brinco));
-  const contarPor = (campo, vazioRotulo) => {
+  const contarPor = (campo2, vazioRotulo) => {
     const mapa = /* @__PURE__ */ new Map();
     matrizes.forEach((m) => {
-      const k = m[campo] || vazioRotulo;
+      const k = m[campo2] || vazioRotulo;
       if (!mapa.has(k)) mapa.set(k, []);
       mapa.get(k).push(m);
     });
@@ -2367,9 +2368,9 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
       };
     });
   }
-  const evs = eventos.filter((e) => e.tipo === tipo);
+  const evs2 = eventos.filter((e) => e.tipo === tipo);
   if (tipo === "nascimento") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Matriz": brincoMap[e.matrizId] || "",
       "Resultado": e.resultadoParto || "",
@@ -2383,13 +2384,13 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
     }));
   }
   if (tipo === "desmama") {
-    return evs.map((e) => ({ "Data": formatarDataBR(e.data), "Brinco Bezerro": e.brincoBezerro || "", "Peso (kg)": e.pesoDesmama || "", "Idade (dias)": e.idadeDias || "" }));
+    return evs2.map((e) => ({ "Data": formatarDataBR(e.data), "Brinco Bezerro": e.brincoBezerro || "", "Peso (kg)": e.pesoDesmama || "", "Idade (dias)": e.idadeDias || "" }));
   }
   if (tipo === "recria") {
-    return evs.map((e) => ({ "Data": formatarDataBR(e.data), "Novilha": brincoMap[e.matrizId] || "", "Peso Atual (kg)": e.pesoAtual || "", "Apta Reprodu\xE7\xE3o": e.aptaReproducao || "", "Observa\xE7\xF5es": e.observacoes || "" }));
+    return evs2.map((e) => ({ "Data": formatarDataBR(e.data), "Novilha": brincoMap[e.matrizId] || "", "Peso Atual (kg)": e.pesoAtual || "", "Apta Reprodu\xE7\xE3o": e.aptaReproducao || "", "Observa\xE7\xF5es": e.observacoes || "" }));
   }
   if (tipo === "iatf") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Matriz": brincoMap[e.matrizId] || "",
       "Tipo": e.tipoServico || "",
@@ -2402,7 +2403,7 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
     }));
   }
   if (tipo === "diagnostico") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Matriz": brincoMap[e.matrizId] || "",
       "Resultado": e.resultado || "",
@@ -2414,7 +2415,7 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
     }));
   }
   if (tipo === "venda") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Categoria": e.categoria || "",
       "Animais": e.animais || "",
@@ -2428,10 +2429,10 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
     }));
   }
   if (tipo === "insumo") {
-    return evs.map((e) => ({ "Data": formatarDataBR(e.data), "Produto": e.produto || "", "Quantidade": e.quantidade || "", "Unidade": e.unidade || "", "Custo (R$)": e.custo || "", "Categoria Animal": e.categoriaAnimal || "" }));
+    return evs2.map((e) => ({ "Data": formatarDataBR(e.data), "Produto": e.produto || "", "Quantidade": e.quantidade || "", "Unidade": e.unidade || "", "Custo (R$)": e.custo || "", "Categoria Animal": e.categoriaAnimal || "" }));
   }
   if (tipo === "morte") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Animal": e.tipoAnimal || "",
       "Brinco": e.brinco || "",
@@ -2442,7 +2443,7 @@ function linhasPlanilha(tipo, { matrizes, touros, eventos, config, todosEventos 
     }));
   }
   if (tipo === "descarte") {
-    return evs.map((e) => ({
+    return evs2.map((e) => ({
       "Data": formatarDataBR(e.data),
       "Matriz": brincoMap[e.matrizId] || "",
       "Motivo": e.motivo || "",
@@ -2532,9 +2533,9 @@ var sinalSemBrinco = (e) => String(e && e.observacoes || "").replace(/^\s*sem br
 var chavePesagem = (e) => ehSemBrinco(e) ? `sb:${e.id}` : e.criaId || e.matrizId || String(e.brinco ?? "").trim();
 function relatorioPesagemDia(estado, data, hoje) {
   const crias = listarCrias(estado, hoje);
-  const evs = estado.eventos.filter((e) => (e.tipo === "pesagem" || e.tipo === "desmama" && numPeso(e.pesoDesmama) > 0) && e.data === data);
+  const evs2 = estado.eventos.filter((e) => (e.tipo === "pesagem" || e.tipo === "desmama" && numPeso(e.pesoDesmama) > 0) && e.data === data);
   const porAnimal = /* @__PURE__ */ new Map();
-  evs.forEach((e) => {
+  evs2.forEach((e) => {
     const sb = ehSemBrinco(e);
     const brinco = sb ? "" : String(e.tipo === "desmama" ? e.brincoBezerro : e.brinco || "").trim();
     const k = e.tipo === "desmama" ? `d:${brinco}` : chavePesagem(e);
@@ -4233,7 +4234,7 @@ var idadeCurta = anosTxt;
 function resumoAnimal(ix, k, fmt) {
   const t = k[0];
   const id = k.slice(2);
-  const br6 = fmt;
+  const br7 = fmt;
   if (t === "m") {
     const m = ix.matPorId.get(id);
     if (!m) return null;
@@ -4247,19 +4248,19 @@ function resumoAnimal(ix, k, fmt) {
       return {
         brinco: m.brinco,
         rot: "Novilha",
-        titulo: ind ? `Induzida em ${br6(ind.data)}` : "N\xE3o induzida",
+        titulo: ind ? `Induzida em ${br7(ind.data)}` : "N\xE3o induzida",
         cor: ind ? "green" : "amber",
-        linha: [u ? `${u.peso} kg em ${br6(u.data)}` : "sem peso", nasc ? anosTxt(nasc, ix.hoje) : "", m.lote].filter(Boolean).join(" \xB7 "),
+        linha: [u ? `${u.peso} kg em ${br7(u.data)}` : "sem peso", nasc ? anosTxt(nasc, ix.hoje) : "", m.lote].filter(Boolean).join(" \xB7 "),
         pill: { t: m.status, cor: corStatus(m.status) }
       };
     }
     const prev = m.status === "Cheia" ? previsaoPartoInfo(m.id, ix.dados.eventos) : null;
-    const ult = p[0] ? `\xDAlt. cria ${p[0].brincoBezerro || "s/ n\xBA"} \xB7 ${br6(p[0].data)}` : "Sem parto registrado";
+    const ult = p[0] ? `\xDAlt. cria ${p[0].brincoBezerro || "s/ n\xBA"} \xB7 ${br7(p[0].data)}` : "Sem parto registrado";
     const atras = prev && prev.data && prev.data < ix.hoje;
     return {
       brinco: m.brinco,
       rot: m.categoria || "Matriz",
-      titulo: prev && prev.data ? `Previs\xE3o ${br6(prev.data)}` : ult,
+      titulo: prev && prev.data ? `Previs\xE3o ${br7(prev.data)}` : ult,
       cor: prev && prev.data ? atras ? "late" : "green" : "",
       linha: [prev && prev.data ? ult : "", `${p.length} parto${p.length === 1 ? "" : "s"}`, m.lote].filter(Boolean).join(" \xB7 "),
       pill: { t: m.status, cor: corStatus(m.status) }
@@ -4272,9 +4273,9 @@ function resumoAnimal(ix, k, fmt) {
     return {
       brinco: c.brinco || "s/ n\xBA",
       rot: categoriaCria(c),
-      titulo: pesoOk ? `${c.pesoAtual} kg em ${br6(c.pesoData)}` : "Ainda n\xE3o pesado",
+      titulo: pesoOk ? `${c.pesoAtual} kg em ${br7(c.pesoData)}` : "Ainda n\xE3o pesado",
       cor: pesoOk ? "green" : "",
-      linha: `${idadeTexto(c.nascData, ix.hoje) || `nasc. ${br6(c.nascData)}`} \xB7 m\xE3e ${c.maeBrinco || "?"}`,
+      linha: `${idadeTexto(c.nascData, ix.hoje) || `nasc. ${br7(c.nascData)}`} \xB7 m\xE3e ${c.maeBrinco || "?"}`,
       pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) }
     };
   }
@@ -4285,7 +4286,7 @@ function resumoAnimal(ix, k, fmt) {
     return {
       brinco: tt.brinco || "\u2014",
       rot: tt.lote ? "Boi" : "Boi",
-      titulo: u ? `${u.peso} kg em ${br6(u.data)}` : tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : "Sem peso",
+      titulo: u ? `${u.peso} kg em ${br7(u.data)}` : tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : "Sem peso",
       cor: u ? "green" : "",
       linha: [tt.nome && tt.nome !== tt.brinco ? tt.nome : "", tt.raca, tt.origem, tt.lote].filter(Boolean).join(" \xB7 ") || "Boi",
       pill: { t: boiAtivo(tt) ? "Na fazenda" : "Saiu", cor: boiAtivo(tt) ? "green" : "gray" }
@@ -4334,9 +4335,9 @@ function manejosDoAnimal(dados, idsAnimal, brinco) {
 }
 function reproducaoDaMatriz(ix, m) {
   const ps = ix.partos.get(m.id) || [];
-  const evs = (ix.dados.eventos || []).filter((e) => e.matrizId === m.id);
-  const diags = evs.filter((e) => e.tipo === "diagnostico").sort((a, b) => b.data.localeCompare(a.data));
-  const iatfs = evs.filter((e) => e.tipo === "iatf").sort((a, b) => b.data.localeCompare(a.data));
+  const evs2 = (ix.dados.eventos || []).filter((e) => e.matrizId === m.id);
+  const diags = evs2.filter((e) => e.tipo === "diagnostico").sort((a, b) => b.data.localeCompare(a.data));
+  const iatfs = evs2.filter((e) => e.tipo === "iatf").sort((a, b) => b.data.localeCompare(a.data));
   const prev = m.status === "Cheia" ? previsaoPartoInfo(m.id, ix.dados.eventos) : null;
   const inter = [];
   for (let i = 0; i < ps.length - 1; i++) inter.push(diasEntre(ps[i + 1].data, ps[i].data));
@@ -4558,22 +4559,22 @@ function MatrizPicker({ value, onChange, matrizes, filtro, rotulo }) {
   } }, /* @__PURE__ */ React.createElement("span", { style: { display: "flex", alignItems: "baseline", gap: 10, minWidth: 0 } }, /* @__PURE__ */ React.createElement("b", { className: "num", style: { fontSize: 18 } }, m.brinco), /* @__PURE__ */ React.createElement("span", { className: "mut", style: { fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, [m.categoria, m.raca].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ React.createElement(Tag, { status: m.status })))));
 }
 function Campo({ campo: campoOrig, value, onChange, matrizes, touros: tourosOrig }) {
-  const campo = campoOrig.cadastro && campoOrig.type === "select" ? { ...campoOrig, options: opcoesAtuais(campoOrig.cadastro, value, campoOrig.options) } : campoOrig;
+  const campo2 = campoOrig.cadastro && campoOrig.type === "select" ? { ...campoOrig, options: opcoesAtuais(campoOrig.cadastro, value, campoOrig.options) } : campoOrig;
   const sugestoes = campoOrig.cadastro && campoOrig.type === "text" ? opcoesAtuais(campoOrig.cadastro, "") : null;
   const touros = (tourosOrig || []).filter((t) => !ehBoi(t));
-  const id = `f-${campo.key}`;
-  const rotulo = /* @__PURE__ */ React.createElement(React.Fragment, null, campo.label, campo.required ? /* @__PURE__ */ React.createElement("span", { className: "req" }, " *") : null);
-  if (campo.type === "select" && campo.options.length <= 3) {
-    return /* @__PURE__ */ React.createElement("div", { className: "fld", role: "group", "aria-label": campo.label }, /* @__PURE__ */ React.createElement("span", { className: "lbl", style: { display: "block", font: "600 11.5px var(--mono)", letterSpacing: ".07em", textTransform: "uppercase", color: "var(--mut)", marginBottom: 6 } }, rotulo), /* @__PURE__ */ React.createElement("div", { className: "seg" }, campo.options.map((o) => /* @__PURE__ */ React.createElement("button", { key: o, type: "button", "aria-pressed": value === o, onClick: () => onChange(campo.key, value === o && !campo.required ? "" : o) }, o))));
+  const id = `f-${campo2.key}`;
+  const rotulo = /* @__PURE__ */ React.createElement(React.Fragment, null, campo2.label, campo2.required ? /* @__PURE__ */ React.createElement("span", { className: "req" }, " *") : null);
+  if (campo2.type === "select" && campo2.options.length <= 3) {
+    return /* @__PURE__ */ React.createElement("div", { className: "fld", role: "group", "aria-label": campo2.label }, /* @__PURE__ */ React.createElement("span", { className: "lbl", style: { display: "block", font: "600 11.5px var(--mono)", letterSpacing: ".07em", textTransform: "uppercase", color: "var(--mut)", marginBottom: 6 } }, rotulo), /* @__PURE__ */ React.createElement("div", { className: "seg" }, campo2.options.map((o) => /* @__PURE__ */ React.createElement("button", { key: o, type: "button", "aria-pressed": value === o, onClick: () => onChange(campo2.key, value === o && !campo2.required ? "" : o) }, o))));
   }
-  return /* @__PURE__ */ React.createElement("div", { className: "fld" }, /* @__PURE__ */ React.createElement("label", { htmlFor: id }, rotulo), campo.type === "select" && /* @__PURE__ */ React.createElement("select", { id, value: value || "", onChange: (e) => onChange(campo.key, e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Selecione"), campo.options.map((o) => /* @__PURE__ */ React.createElement("option", { key: o, value: o }, o))), campo.type === "matriz" && /* @__PURE__ */ React.createElement(MatrizPicker, { value, onChange: (v) => onChange(campo.key, v), matrizes, rotulo: campo.label }), campo.type === "touro" && /* @__PURE__ */ React.createElement("select", { id, value: value || "", onChange: (e) => onChange(campo.key, e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Selecione"), touros.map((t) => /* @__PURE__ */ React.createElement("option", { key: t.id, value: t.id }, t.nome, t.raca ? ` \u2014 ${t.raca}` : "")), /* @__PURE__ */ React.createElement("option", { value: "__outro__" }, "Outro / n\xE3o cadastrado")), (campo.type === "text" || campo.type === "number" || campo.type === "date") && /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { className: "fld" }, /* @__PURE__ */ React.createElement("label", { htmlFor: id }, rotulo), campo2.type === "select" && /* @__PURE__ */ React.createElement("select", { id, value: value || "", onChange: (e) => onChange(campo2.key, e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Selecione"), campo2.options.map((o) => /* @__PURE__ */ React.createElement("option", { key: o, value: o }, o))), campo2.type === "matriz" && /* @__PURE__ */ React.createElement(MatrizPicker, { value, onChange: (v) => onChange(campo2.key, v), matrizes, rotulo: campo2.label }), campo2.type === "touro" && /* @__PURE__ */ React.createElement("select", { id, value: value || "", onChange: (e) => onChange(campo2.key, e.target.value) }, /* @__PURE__ */ React.createElement("option", { value: "" }, "Selecione"), touros.map((t) => /* @__PURE__ */ React.createElement("option", { key: t.id, value: t.id }, t.nome, t.raca ? ` \u2014 ${t.raca}` : "")), /* @__PURE__ */ React.createElement("option", { value: "__outro__" }, "Outro / n\xE3o cadastrado")), (campo2.type === "text" || campo2.type === "number" || campo2.type === "date") && /* @__PURE__ */ React.createElement(
     "input",
     {
       id,
-      type: campo.type,
-      inputMode: campo.type === "number" ? "decimal" : void 0,
+      type: campo2.type,
+      inputMode: campo2.type === "number" ? "decimal" : void 0,
       value: value || "",
-      onChange: (e) => onChange(campo.key, e.target.value),
+      onChange: (e) => onChange(campo2.key, e.target.value),
       list: sugestoes && sugestoes.length ? `${id}-lista` : void 0
     }
   ), sugestoes && sugestoes.length > 0 && /* @__PURE__ */ React.createElement("datalist", { id: `${id}-lista` }, sugestoes.map((o) => /* @__PURE__ */ React.createElement("option", { key: o, value: o }))));
@@ -4626,7 +4627,7 @@ function AplicacoesEditor({ valor, onChange, extras }) {
   const TIPOS_APLICACAO2 = opcoesAtuais("aplicacoes", "", TIPOS_APLICACAO);
   const produtos = opcoesAtuais("produtos", "");
   const tipos = [...TIPOS_APLICACAO2.filter((t) => t !== "Outra"), ...(extras || []).filter((t) => !TIPOS_APLICACAO2.includes(t)), "Outra"];
-  const mudar = (i, campo, v) => onChange(itens2.map((x, j) => j === i ? { ...x, [campo]: v } : x));
+  const mudar = (i, campo2, v) => onChange(itens2.map((x, j) => j === i ? { ...x, [campo2]: v } : x));
   return /* @__PURE__ */ React2.createElement("div", { className: "fld", "data-testid": "aplicacoes" }, /* @__PURE__ */ React2.createElement(Rotulo, null, "Vacinas e medicamentos aplicados"), itens2.length === 0 && /* @__PURE__ */ React2.createElement("p", { className: "sub", style: { margin: "0 0 8px" } }, "Nenhum. Se vai aplicar vacina, verm\xEDfugo ou outro produto em todos, coloque aqui."), itens2.map((a, i) => /* @__PURE__ */ React2.createElement("div", { key: i, className: "apl-lin" }, /* @__PURE__ */ React2.createElement("select", { "aria-label": "Tipo de aplica\xE7\xE3o", value: a.tipo || "", onChange: (e) => mudar(i, "tipo", e.target.value) }, /* @__PURE__ */ React2.createElement("option", { value: "" }, "Escolha"), tipos.map((t) => /* @__PURE__ */ React2.createElement("option", { key: t, value: t }, t))), /* @__PURE__ */ React2.createElement("input", { "aria-label": "Produto", placeholder: "Produto (opcional)", list: "lista-produtos", value: a.produto || "", onChange: (e) => mudar(i, "produto", e.target.value) }), /* @__PURE__ */ React2.createElement("button", { type: "button", className: "x-peq", "aria-label": "Tirar esta aplica\xE7\xE3o", onClick: () => onChange(itens2.filter((_, j) => j !== i)) }, /* @__PURE__ */ React2.createElement(Trash2, { size: 16 })))), /* @__PURE__ */ React2.createElement("datalist", { id: "lista-produtos" }, produtos.map((o) => /* @__PURE__ */ React2.createElement("option", { key: o, value: o }))), /* @__PURE__ */ React2.createElement("button", { type: "button", className: "btn quiet sm", onClick: () => onChange([...itens2, { tipo: "", produto: "" }]) }, /* @__PURE__ */ React2.createElement(Plus, { size: 15 }), " Aplica\xE7\xE3o"));
 }
 function ListaMarcar({ itens: itens2, marcados, onToggle, onDigitarFora, extraDaLinha, rotuloContador }) {
@@ -5292,262 +5293,6 @@ function resumoProdutividade(linhas) {
   };
 }
 
-// src/conferencia.js
-var INICIO_CONFERENCIA = "2026-10-01";
-var MIN_TOQUE_GERAL = 10;
-var DIAS_MIN_RODADA = 30;
-var lista4 = (v) => {
-  try {
-    const x = typeof v === "string" ? JSON.parse(v) : v;
-    return Array.isArray(x) ? x : [];
-  } catch (e) {
-    return [];
-  }
-};
-var ids2 = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
-var dia = (d) => String(d || "").slice(0, 10);
-var num2 = (b) => {
-  const s2 = String(b ?? "").trim();
-  return /^\d+$/.test(s2) ? String(Number(s2)) : s2.toLowerCase();
-};
-var diasEntre2 = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
-var ordemBrinco3 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
-var GRUPOS_SUSPEITOS = { nunca: "nunca pariu", improdutiva: "vazia h\xE1 mais de 2 anos", atrasada: "vazia h\xE1 13 a 24 meses", novilhaVelha: "novilha com 30 meses ou mais sem parir" };
-function rodadasConferencia(dados, inicio = INICIO_CONFERENCIA) {
-  const toques = /* @__PURE__ */ new Map();
-  (dados.eventos || []).forEach((e) => {
-    if (e.tipo !== "diagnostico" || e.anulada || dia(e.data) <= inicio) return;
-    const k = e.toqueId || `d:${dia(e.data)}`;
-    const t = toques.get(k) || { data: dia(e.data), n: 0 };
-    t.n++;
-    if (dia(e.data) < t.data) t.data = dia(e.data);
-    toques.set(k, t);
-  });
-  const inicios = [{ data: inicio, origem: "in\xEDcio da confer\xEAncia" }];
-  [...toques.values()].filter((t) => t.n >= MIN_TOQUE_GERAL).sort((a, b) => a.data.localeCompare(b.data)).forEach((t) => {
-    if (diasEntre2(inicios[inicios.length - 1].data, t.data) >= DIAS_MIN_RODADA) inicios.push({ data: t.data, origem: `toque geral (${t.n} matrizes)` });
-  });
-  return inicios.map((r, i) => ({ n: i + 1, nome: `Rodada ${i + 1}`, inicio: r.data, fim: inicios[i + 1] ? inicios[i + 1].data : "", origem: r.origem }));
-}
-var naRodada = (d, r) => d >= r.inicio && (!r.fim || d < r.fim);
-function rebanhoAtivo(ix) {
-  const d = ix.dados;
-  const out = [];
-  d.matrizes.filter((m) => m.status !== "Vendida" && m.status !== "Morta").forEach((m) => out.push({
-    k: `m:${m.id}`,
-    brinco: String(m.brinco),
-    cat: m.categoria === "Novilha" ? "novilhas" : "vacas",
-    rot: m.categoria || "Matriz",
-    lote: m.lote || "",
-    status: m.status,
-    matriz: m
-  }));
-  ix.crias.filter((c) => !c.novilha && (c.situacao === "mamando" || c.situacao === "desmamado")).forEach((c) => {
-    const mae = ix.matPorId.get(c.matrizId);
-    out.push({ k: `c:${c.id}`, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", cat: "bezerros", rot: categoriaCria(c), lote: c.situacao === "mamando" && mae && mae.lote ? `${mae.lote} (ao p\xE9)` : "", status: c.situacao === "mamando" ? "Mamando" : "Desmamado", cria: c, mae: c.maeBrinco || "" });
-  });
-  (d.touros || []).forEach((t) => {
-    if (ehBoi(t)) {
-      if (boiAtivo(t)) out.push({ k: `t:${t.id}`, brinco: String(t.brinco || "\u2014"), cat: "bois", rot: "Boi", lote: t.lote || "", status: "Na fazenda" });
-      return;
-    }
-    if (t.tipo === "Touro vivo" && !t.dataSaida && !/vendid|mort/i.test(String(t.situacao || ""))) out.push({ k: `t:${t.id}`, brinco: String(t.brinco || t.nome || "\u2642"), cat: "touros", rot: "Touro", lote: t.lote || "", status: "Touro vivo", nome: t.nome || "" });
-  });
-  return out;
-}
-function avistamentos(ix, desde) {
-  const d = ix.dados;
-  const vistos = /* @__PURE__ */ new Map();
-  const add = (k, data, fonte, id, extra) => {
-    if (!k || !data) return;
-    if (!vistos.has(k)) vistos.set(k, []);
-    vistos.get(k).push({ data, fonte, id, ...extra || {} });
-  };
-  const chave2 = (cru) => {
-    const s2 = String(cru || "").trim();
-    if (!s2) return "";
-    if (s2.startsWith("t:")) return s2;
-    if (s2.startsWith("c:")) {
-      const c = ix.criaPorId.get(s2.slice(2));
-      if (c && c.novilha) return `m:${c.novilha.id}`;
-      if (c && (c.situacao === "touro" || c.situacao === "boi")) {
-        const t = touroDaCria(c);
-        if (t) return `t:${t.id}`;
-      }
-      return s2;
-    }
-    return `m:${s2}`;
-  };
-  const touroDaCria = (c) => (d.touros || []).find((t) => c.brinco && String(t.brinco || "").trim() === String(c.brinco).trim());
-  const criaK = (id) => id ? chave2(`c:${id}`) : "";
-  const porBrinco = /* @__PURE__ */ new Map();
-  const addB = (b, k) => {
-    const n = num2(b);
-    if (!n) return;
-    if (!porBrinco.has(n)) porBrinco.set(n, []);
-    porBrinco.get(n).push(k);
-  };
-  d.matrizes.forEach((m) => addB(m.brinco, `m:${m.id}`));
-  ix.crias.forEach((c) => {
-    if (!c.novilha && c.brinco && c.situacao !== "touro" && c.situacao !== "boi") addB(c.brinco, `c:${c.id}`);
-  });
-  (d.touros || []).forEach((t) => addB(t.brinco, `t:${t.id}`));
-  const semCadastro = [];
-  (d.eventos || []).forEach((e) => {
-    if (e.anulada) return;
-    const data = dia(e.data);
-    if (e.tipo === "manejo") {
-      const nome = e.descricao || e.etapa || "Manejo";
-      const fl = lista4(e.foraDoLote);
-      const porAnimal = new Map(fl.filter((f) => f.animal).map((f) => [f.animal, f]));
-      ids2(e.presentes).forEach((x) => {
-        const f = porAnimal.get(x);
-        add(chave2(x), data, nome, e.id, { manejo: true, lote: e.lote || "", nota: f && f.nota || "", mudar: f && f.mudar || "", animalCru: x });
-      });
-      fl.forEach((f) => {
-        if (f.animal) return;
-        const achados = porBrinco.get(num2(f.brinco)) || [];
-        if (achados.length === 1) add(achados[0], data, `${nome} (anotado sem cadastro)`, e.id, { manejo: true, lote: e.lote || "", nota: f.nota || "", semCadastro: true });
-        else if (!desde || data >= desde) semCadastro.push({ brinco: String(f.brinco ?? "").trim(), data, manejo: nome, lote: e.lote || "", nota: f.nota || f.obs || "", manejoId: e.id, repetido: achados.length > 1 });
-      });
-    } else if (e.tipo === "diagnostico") add(chave2(e.matrizId), data, `Toque (${e.resultado || "diagn\xF3stico"})`, e.id);
-    else if (e.tipo === "iatf") add(chave2(e.matrizId), data, e.tipoServico || "IATF", e.id);
-    else if (e.tipo === "pesagem") {
-      if (e.criaId) add(criaK(e.criaId), data, "Pesagem", e.id);
-      else if (e.matrizId) add(chave2(e.matrizId), data, "Pesagem", e.id);
-    } else if (e.tipo === "desmama") add(criaK(e.criaId), data, "Desmama", e.id);
-    else if (e.tipo === "nascimento") {
-      add(chave2(e.matrizId), data, "Pariu", e.id);
-      if (e.resultadoParto !== "Natimorto") add(criaK(e.id), data, "Nasceu", e.id);
-    }
-  });
-  vistos.forEach((l) => l.sort((a, b) => b.data.localeCompare(a.data)));
-  return { vistos, semCadastro };
-}
-function analisarConferencia(ix, opcoes2) {
-  const op = opcoes2 || {};
-  const hoje = ix.hoje;
-  const rodadas = rodadasConferencia(ix.dados, op.inicio);
-  const inicio = rodadas[0].inicio;
-  const { vistos, semCadastro } = avistamentos(ix, inicio);
-  const prod = new Map(analisarMatrizes(ix.dados, hoje, ix.criaDaMatriz).map((l) => [`m:${l.id}`, l]));
-  const ativos2 = rebanhoAtivo(ix);
-  const confirmadas = [];
-  ix.crias.forEach((c) => {
-    if (c.novilha || c.situacao !== "confirmar") return;
-    const v = (vistos.get(`c:${c.id}`) || []).filter((x) => x.data >= inicio);
-    if (!v.length) return;
-    const rot = categoriaCria(c);
-    const a = { k: `c:${c.id}`, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", cat: rot === "Novilha" ? "novilhas" : rot === "Garrote" ? "bois" : "bezerros", rot, lote: "", status: "A confirmar", cria: c, mae: c.maeBrinco || "", confirmada: true };
-    ativos2.push(a);
-    const ev = (ix.dados.eventos || []).find((e) => e.id === v[0].id);
-    confirmadas.push({ k: a.k, id: c.id, brinco: a.brinco, rot, sexo: c.sexo || "", data: v[0].data, manejo: v[0].fonte, lote: ev && ev.lote || "", mae: a.mae, nasc: c.nascData || "" });
-  });
-  const aConfirmar = ix.crias.filter((c) => !c.novilha && c.situacao === "confirmar").length - confirmadas.length;
-  const ativosK = new Set(ativos2.map((a) => a.k));
-  const linhas = ativos2.map((a) => {
-    const vs = vistos.get(a.k) || [];
-    const porRodada = rodadas.map((r) => vs.filter((v) => naRodada(v.data, r)));
-    const p = prod.get(a.k);
-    const motivos = [];
-    if (p && GRUPOS_SUSPEITOS[p.grupo]) motivos.push(GRUPOS_SUSPEITOS[p.grupo]);
-    else if (p && p.semEmprenhar) motivos.push(`${p.mesesSemParir} meses sem emprenhar`);
-    if (p && p.previsaoVencida) motivos.push(`previs\xE3o de parto venceu h\xE1 ${p.previsaoVencida} dias`);
-    return {
-      ...a,
-      ultimo: vs[0] || null,
-      diasSemVer: vs[0] ? diasEntre2(vs[0].data, hoje) : null,
-      rodadas: porRodada.map((l) => l.length ? l[0] : null),
-      vezes: vs.filter((v) => v.data >= inicio).length,
-      mesesSemParir: p ? p.mesesSemParir : null,
-      nPartos: p ? p.nPartos : null,
-      grupoProd: p ? p.grupo : "",
-      motivos
-    };
-  });
-  const atual = rodadas.length - 1;
-  linhas.forEach((l) => {
-    l.faltou = !l.rodadas[atual];
-    l.faltouTodas = l.rodadas.every((x) => !x);
-    l.suspeita = l.faltou && l.motivos.length > 0;
-  });
-  const fora = [];
-  const vistoDepois = (k) => (vistos.get(k) || []).filter((v) => v.data >= inicio && v.fonte !== "Pariu" && v.fonte !== "Nasceu");
-  ix.dados.matrizes.forEach((m) => {
-    const k = `m:${m.id}`;
-    if (ativosK.has(k)) return;
-    const v = vistoDepois(k);
-    if (v.length) fora.push({ k, brinco: String(m.brinco), rot: m.categoria || "Matriz", situacao: m.status === "Morta" ? "Est\xE1 como morta" : "Est\xE1 como vendida", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
-  });
-  ix.crias.forEach((c) => {
-    const k = `c:${c.id}`;
-    if (c.novilha || ativosK.has(k) || c.situacao === "touro" || c.situacao === "boi") return;
-    const v = vistoDepois(k);
-    if (!v.length) return;
-    fora.push({ k, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", rot: categoriaCria(c), situacao: c.situacao === "morto" ? "Est\xE1 como morta" : "Est\xE1 como vendida", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
-  });
-  (ix.dados.touros || []).forEach((t) => {
-    const k = `t:${t.id}`;
-    if (ativosK.has(k)) return;
-    const v = vistoDepois(k);
-    if (v.length) fora.push({ k, brinco: String(t.brinco || t.nome || ""), rot: ehBoi(t) ? "Boi" : "Touro", situacao: "Est\xE1 como sa\xEDdo do rebanho", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
-  });
-  return { rodadas, atual, inicio, linhas, vistos, aConfirmar, confirmadas: confirmadas.sort((a, b) => ordemBrinco3(a.brinco, b.brinco)), semCadastro: semCadastro.sort((a, b) => b.data.localeCompare(a.data) || ordemBrinco3(a.brinco, b.brinco)), fora: fora.sort((a, b) => ordemBrinco3(a.brinco, b.brinco)) };
-}
-var cacheVistos = /* @__PURE__ */ new WeakMap();
-function vistoNoCurral(ix, k) {
-  let c = cacheVistos.get(ix);
-  if (!c) {
-    const rods = rodadasConferencia(ix.dados);
-    c = { vistos: avistamentos(ix).vistos, rod: rods[rods.length - 1] };
-    cacheVistos.set(ix, c);
-  }
-  const l = c.vistos.get(k) || [];
-  return { ultimo: l[0] || null, naRodada: l.find((x) => naRodada(x.data, c.rod)) || null, rodada: c.rod };
-}
-function confirmarNaFazenda(ix, idsNasc, lote, agora) {
-  const d = ix.dados;
-  const now = agora || (/* @__PURE__ */ new Date()).toISOString();
-  const out = { matrizes: [], pulados: [] };
-  const loteOk = padronizarLote(String(lote || "").trim(), d.matrizes);
-  (idsNasc || []).forEach((id) => {
-    const c = ix.criaPorId.get(id);
-    if (!c) return;
-    const brinco = String(c.brinco || "").trim();
-    if (c.novilha || c.situacao !== "confirmar") {
-      out.pulados.push({ brinco, motivo: "j\xE1 confirmada" });
-      return;
-    }
-    if (c.sexo !== "F\xEAmea") {
-      out.pulados.push({ brinco, motivo: "macho: cadastre em Rebanho > Bois" });
-      return;
-    }
-    if (!brinco) {
-      out.pulados.push({ brinco: "s/ n\xBA", motivo: "sem n\xFAmero" });
-      return;
-    }
-    if (d.matrizes.some((m) => m.id === idNovilha(id) || String(m.brinco).trim() === brinco && m.status !== "Vendida" && m.status !== "Morta")) {
-      out.pulados.push({ brinco, motivo: "j\xE1 existe matriz com esse brinco" });
-      return;
-    }
-    out.matrizes.push({
-      id: idNovilha(id),
-      brinco: /^\d+$/.test(brinco) ? Number(brinco) : brinco,
-      categoria: "Novilha",
-      raca: racaDoHistorico(c.nasc) || "",
-      lote: loteOk,
-      dataNascimento: c.nascData || "",
-      partosAnteriores: 0,
-      status: "Vazia",
-      destino: "",
-      dataBaixa: "",
-      motivoBaixa: "",
-      createdAt: now
-    });
-  });
-  return out;
-}
-
 // src/situacao.js
 var ESCOLHAS_SITUACAO = [
   { id: "mamando", nome: "Na fazenda, mamando", sit: "MAMANDO" },
@@ -5667,6 +5412,650 @@ function planoReativar(ix, tipo, id, op) {
   return out;
 }
 
+// src/sociedade.js
+var SIT_COM_SOCIO = "Com o s\xF3cio";
+var SITUACOES_ITEM = ["Com o s\xF3cio", "Voltou", "Vendido", "Morto"];
+var PERC_SOCIO_PADRAO = 70;
+var num2 = (v) => {
+  if (v === null || v === void 0) return null;
+  let t = String(v).trim();
+  if (!t) return null;
+  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+};
+var arred2 = (n, c = 2) => {
+  const f = 10 ** c;
+  return Math.round((n + Number.EPSILON) * f) / f;
+};
+var norm2 = (b) => {
+  const s2 = String(b ?? "").trim();
+  return /^\d+$/.test(s2) ? String(Number(s2)) : s2.toLowerCase();
+};
+var dia = (d) => String(d || "").slice(0, 10);
+var ordemBrinco3 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+var evs = (dados, tipo) => (dados.eventos || []).filter((e) => e.tipo === tipo);
+function calcularItem(i, perc) {
+  const p = num2(perc) ?? PERC_SOCIO_PADRAO;
+  const pesoSaida = num2(i.pesoSaida);
+  const pesoFinal = num2(i.pesoFinal);
+  const situacao = i.situacao || SIT_COM_SOCIO;
+  const valorKg = num2(i.valorKg);
+  const ganho = pesoSaida !== null && pesoFinal !== null ? arred2(pesoFinal - pesoSaida, 2) : null;
+  let valor = num2(i.valor);
+  if (valor === null && situacao === "Vendido" && valorKg !== null && pesoFinal !== null) valor = arred2(pesoFinal * valorKg, 2);
+  const socioKg = ganho !== null ? arred2(ganho * p / 100, 2) : null;
+  const fazendaKg = ganho !== null ? arred2(ganho - socioKg, 2) : null;
+  const socioValor = socioKg !== null && valorKg !== null ? arred2(socioKg * valorKg, 2) : null;
+  const fazendaValor = situacao === "Vendido" && valor !== null && socioValor !== null ? arred2(valor - socioValor, 2) : null;
+  return {
+    id: i.id,
+    sociedadeId: i.sociedadeId,
+    brinco: String(i.brinco ?? "").trim(),
+    tipoAnimal: i.tipoAnimal || "",
+    situacao,
+    dataSaida: dia(i.data),
+    dataFim: dia(i.dataFim),
+    pesoSaida,
+    pesoFinal,
+    ganho,
+    ganhoArrobas: ganho !== null ? arred2(ganho / KG_POR_ARROBA, 2) : null,
+    socioKg,
+    fazendaKg,
+    valorKg,
+    valor,
+    socioValor,
+    fazendaValor,
+    comprador: i.comprador || "",
+    criaId: i.criaId || "",
+    matrizId: i.matrizId || "",
+    ligado: !!(i.criaId || i.matrizId),
+    obs: i.observacoes || "",
+    perdeu: ganho !== null && ganho < 0
+  };
+}
+function totaisSociedade(itens2, perc) {
+  const soma = (ls, f) => arred2(ls.reduce((a, x) => a + (f(x) || 0), 0), 2);
+  const fin = itens2.filter((x) => x.ganho !== null);
+  const vend = itens2.filter((x) => x.situacao === "Vendido");
+  const porSituacao = {};
+  SITUACOES_ITEM.forEach((s2) => {
+    porSituacao[s2] = itens2.filter((x) => x.situacao === s2).length;
+  });
+  const ganho = soma(fin, (x) => x.ganho);
+  const socioKg = arred2(ganho * (num2(perc) ?? PERC_SOCIO_PADRAO) / 100, 2);
+  return {
+    qtd: itens2.length,
+    ligados: itens2.filter((x) => x.ligado).length,
+    semLigacao: itens2.filter((x) => !x.ligado).length,
+    porSituacao,
+    comSocio: porSituacao[SIT_COM_SOCIO] || 0,
+    pesoSaida: soma(itens2, (x) => x.pesoSaida),
+    comPesoFinal: fin.length,
+    pesoSaidaFin: soma(fin, (x) => x.pesoSaida),
+    pesoFinal: soma(fin, (x) => x.pesoFinal),
+    ganho,
+    ganhoArrobas: arred2(ganho / KG_POR_ARROBA, 2),
+    socioKg,
+    fazendaKg: arred2(ganho - socioKg, 2),
+    vendidos: vend.length,
+    valorVendido: soma(vend, (x) => x.valor),
+    socioValor: soma(vend, (x) => x.socioValor),
+    fazendaValor: soma(vend, (x) => x.fazendaValor)
+  };
+}
+function listarSociedades(dados) {
+  const itens2 = evs(dados, "sociedadeitem");
+  return evs(dados, "sociedade").filter((s2) => s2.status !== "Cancelada").map((s2) => {
+    const perc = num2(s2.percSocio) ?? PERC_SOCIO_PADRAO;
+    const meus = itens2.filter((i) => i.sociedadeId === s2.id && i.situacao !== "Cancelado").map((i) => calcularItem(i, perc)).sort((a, b) => ordemBrinco3(a.brinco, b.brinco));
+    return {
+      id: s2.id,
+      socio: s2.socio || "",
+      data: dia(s2.data),
+      dataFim: dia(s2.dataFim),
+      percSocio: perc,
+      percFazenda: arred2(100 - perc, 2),
+      status: s2.status || (dia(s2.dataFim) ? "Encerrada" : "Em andamento"),
+      regra: s2.regra || "",
+      obs: s2.observacoes || "",
+      itens: meus,
+      totais: totaisSociedade(meus, perc)
+    };
+  }).sort((a, b) => b.data.localeCompare(a.data));
+}
+var textoDivisao = (s2) => `${arred2(s2.percSocio, 1).toLocaleString("pt-BR")}% ${s2.socio || "s\xF3cio"} / ${arred2(s2.percFazenda, 1).toLocaleString("pt-BR")}% fazenda`;
+function animaisComSocio(dados) {
+  const out = /* @__PURE__ */ new Map();
+  const socs = new Map(evs(dados, "sociedade").filter((s2) => s2.status !== "Cancelada").map((s2) => [s2.id, s2]));
+  if (!socs.size) return out;
+  evs(dados, "sociedadeitem").forEach((i) => {
+    const s2 = socs.get(i.sociedadeId);
+    if (!s2 || (i.situacao || SIT_COM_SOCIO) !== SIT_COM_SOCIO) return;
+    const info = { sociedadeId: s2.id, socio: s2.socio || "", item: i };
+    if (i.matrizId) out.set(`m:${i.matrizId}`, info);
+    if (i.criaId) out.set(`c:${i.criaId}`, info);
+  });
+  return out;
+}
+function sociedadesDoAnimal(dados, ids4) {
+  const socs = new Map(evs(dados, "sociedade").map((s2) => [s2.id, s2]));
+  return evs(dados, "sociedadeitem").filter((i) => i.situacao !== "Cancelado" && (ids4.matrizId && i.matrizId === ids4.matrizId || ids4.criaId && i.criaId === ids4.criaId)).map((i) => {
+    const s2 = socs.get(i.sociedadeId) || {};
+    return { ...calcularItem(i, s2.percSocio), socio: s2.socio || "", percSocio: num2(s2.percSocio) ?? PERC_SOCIO_PADRAO };
+  }).sort((a, b) => b.dataSaida.localeCompare(a.dataSaida));
+}
+function candidatosPorBrinco(ix, brinco, vistos, inicio) {
+  const n = norm2(brinco);
+  if (!n) return [];
+  const passou = (k) => {
+    const v = vistos && vistos.get(k);
+    const x = v && v.find((a) => a.data >= (inicio || "") && a.fonte !== "Pariu" && a.fonte !== "Nasceu");
+    return x ? x.data : "";
+  };
+  const out = [];
+  ix.dados.matrizes.forEach((m) => {
+    if (norm2(m.brinco) !== n || m.status === "Vendida" || m.status === "Morta") return;
+    const cr = ix.criaDaMatriz.get(m.id);
+    out.push({ k: `m:${m.id}`, tipo: "matriz", matrizId: m.id, criaId: cr ? cr.id : "", rot: m.categoria || "Matriz", situacao: m.status || "", lote: m.lote || "", nasc: m.dataNascimento || cr && cr.nascData || "", sexo: "F\xEAmea", passou: passou(`m:${m.id}`) });
+  });
+  ix.crias.forEach((c) => {
+    if (c.novilha || norm2(c.brinco) !== n || !c.ativa) return;
+    out.push({ k: `c:${c.id}`, tipo: "cria", matrizId: "", criaId: c.id, rot: categoriaCria(c), situacao: c.situacao === "confirmar" ? "a confirmar" : c.situacao, lote: "", nasc: c.nascData || "", sexo: c.sexo || "", mae: c.maeBrinco || "", passou: passou(`c:${c.id}`) });
+  });
+  return out;
+}
+function ligacaoAutomatica(cands) {
+  if (cands.length !== 1) return null;
+  const c = cands[0];
+  if (c.passou || c.rot === "Vaca" || c.rot === "Matriz") return null;
+  return c;
+}
+function motivoSemLigacao(cands) {
+  if (!cands.length) return "n\xE3o existe no sistema";
+  if (cands.length > 1) return "mais de um animal com este n\xFAmero";
+  const c = cands[0];
+  if (c.passou) return `${c.rot} do sistema passou no curral em ${formatarDataBR(c.passou)}: provavelmente \xE9 outro animal`;
+  if (c.rot === "Vaca" || c.rot === "Matriz") return `s\xF3 existe a vaca ${c.situacao ? `(${c.situacao})` : ""} com este n\xFAmero: provavelmente \xE9 outro animal`;
+  return "";
+}
+var campo = (v) => v === void 0 || v === null ? "" : v;
+function planoNovaSociedade(form, op) {
+  const o = op || {};
+  const socio = String(form.socio || "").trim();
+  const data = dia(form.data);
+  const perc = num2(form.percSocio);
+  if (!socio) return { erro: "Informe o s\xF3cio." };
+  if (!data) return { erro: "Informe a data de in\xEDcio." };
+  if (perc === null) return { erro: "Digite a % do s\xF3cio (as porcentagens variam de uma sociedade para outra, por isso n\xE3o h\xE1 valor pronto)." };
+  if (perc < 0 || perc > 100) return { erro: "O % do s\xF3cio precisa estar entre 0 e 100." };
+  const e = {
+    id: o.id || novoId(),
+    tipo: "sociedade",
+    data,
+    socio,
+    percSocio: perc,
+    dataFim: "",
+    status: "Em andamento",
+    regra: String(form.regra || `Rendimento = peso final menos peso de sa\xEDda, dividido ${arred2(perc, 1)}% ${socio} e ${arred2(100 - perc, 1)}% fazenda. Sem data final: fecha quando combinar a venda e o peso.`).trim(),
+    observacoes: String(form.observacoes || "").trim(),
+    createdAt: o.agora || (/* @__PURE__ */ new Date()).toISOString()
+  };
+  return { eventosNovos: [e], mudancas: { eventos: [], matrizes: [] }, resumo: `Sociedade com ${socio} criada (in\xEDcio em ${formatarDataBR(data)}).`, avisos: [] };
+}
+function planoAdicionarAnimais(dados, sociedadeId, linhas, op) {
+  const o = op || {};
+  const s2 = evs(dados, "sociedade").find((x) => x.id === sociedadeId);
+  if (!s2) return { erro: "Sociedade n\xE3o encontrada." };
+  const lista5 = (linhas || []).filter((l) => String(l.brinco ?? "").trim() || num2(l.peso) !== null);
+  if (!lista5.length) return { erro: "Nenhum animal para incluir." };
+  const ja = evs(dados, "sociedadeitem").filter((i) => i.sociedadeId === sociedadeId && i.situacao !== "Cancelado");
+  const jaBrinco = new Set(ja.map((i) => norm2(i.brinco)));
+  const jaLigado = new Set(ja.flatMap((i) => [i.matrizId && `m:${i.matrizId}`, i.criaId && `c:${i.criaId}`]).filter(Boolean));
+  const erros = [];
+  const vistos = /* @__PURE__ */ new Set();
+  const vistosLig = /* @__PURE__ */ new Set();
+  lista5.forEach((l, n) => {
+    const b = norm2(l.brinco);
+    const rot = `Linha ${n + 1}`;
+    if (!b) {
+      erros.push(`${rot}: falta o brinco.`);
+      return;
+    }
+    if (!(num2(l.peso) > 0)) erros.push(`${rot} (${l.brinco}): peso de sa\xEDda inv\xE1lido.`);
+    if (vistos.has(b) || jaBrinco.has(b)) erros.push(`${rot}: o brinco ${l.brinco} aparece duas vezes nesta sociedade.`);
+    vistos.add(b);
+    const ks = l.cand ? [l.cand.matrizId && `m:${l.cand.matrizId}`, l.cand.criaId && `c:${l.cand.criaId}`].filter(Boolean) : [];
+    if (ks.some((k) => jaLigado.has(k) || vistosLig.has(k))) erros.push(`${rot}: o animal do cadastro ligado ao ${l.brinco} j\xE1 est\xE1 nesta sociedade.`);
+    ks.forEach((k) => vistosLig.add(k));
+  });
+  if (erros.length) return { erro: erros.join(" ") };
+  const seq0 = ja.reduce((m, i) => {
+    const x = /-(\d+)$/.exec(String(i.id));
+    return x ? Math.max(m, Number(x[1])) : m;
+  }, 0);
+  const agora = o.agora || (/* @__PURE__ */ new Date()).toISOString();
+  const eventosNovos = lista5.map((l, n) => ({
+    id: `${sociedadeId}-${seq0 + n + 1}`,
+    tipo: "sociedadeitem",
+    sociedadeId,
+    data: dia(o.data || s2.data),
+    brinco: String(l.brinco).trim(),
+    tipoAnimal: l.tipo || o.tipoPadrao || "Novilha",
+    pesoSaida: num2(l.peso),
+    criaId: campo(l.cand && l.cand.criaId),
+    matrizId: campo(l.cand && l.cand.matrizId),
+    situacao: SIT_COM_SOCIO,
+    dataFim: "",
+    pesoFinal: "",
+    comprador: "",
+    valorKg: "",
+    valor: "",
+    observacoes: String(l.obs || "").trim(),
+    createdAt: agora
+  }));
+  const kg2 = eventosNovos.reduce((a, e) => a + e.pesoSaida, 0);
+  const lig = eventosNovos.filter((e) => e.criaId || e.matrizId).length;
+  return {
+    eventosNovos,
+    mudancas: { eventos: [], matrizes: [] },
+    avisos: [],
+    resumo: `${eventosNovos.length} animal(is) na sociedade com ${s2.socio} (${arred2(kg2, 1).toLocaleString("pt-BR")} kg de sa\xEDda), ${lig} ligado(s) ao cadastro e ${eventosNovos.length - lig} sem liga\xE7\xE3o.`
+  };
+}
+var CAMPOS_ITEM = ["brinco", "tipoAnimal", "pesoSaida", "criaId", "matrizId", "situacao", "dataFim", "pesoFinal", "comprador", "valorKg", "valor", "observacoes", "data"];
+function planoAtualizarItem(dados, itemId, campos) {
+  const i = evs(dados, "sociedadeitem").find((x) => x.id === itemId);
+  if (!i) return { erro: "Animal da sociedade n\xE3o encontrado." };
+  const c = {};
+  Object.keys(campos || {}).forEach((k) => {
+    if (CAMPOS_ITEM.includes(k)) c[k] = campos[k];
+  });
+  if ("pesoSaida" in c) {
+    const n = num2(c.pesoSaida);
+    if (!(n > 0)) return { erro: "Peso de sa\xEDda inv\xE1lido." };
+    c.pesoSaida = n;
+  }
+  ["pesoFinal", "valorKg", "valor"].forEach((k) => {
+    if (k in c) {
+      const n = num2(c[k]);
+      c[k] = n === null ? "" : n;
+    }
+  });
+  if (c.situacao && !SITUACOES_ITEM.includes(c.situacao) && c.situacao !== "Cancelado") return { erro: "Situa\xE7\xE3o desconhecida." };
+  if (!Object.keys(c).length) return { erro: "Nada para alterar." };
+  return { eventosNovos: [], mudancas: { eventos: [{ tipo: "sociedadeitem", id: itemId, campos: c }], matrizes: [] }, resumo: `Animal ${i.brinco} atualizado.`, avisos: [] };
+}
+function planoAtualizarSociedade(dados, sociedadeId, campos) {
+  const s2 = evs(dados, "sociedade").find((x) => x.id === sociedadeId);
+  if (!s2) return { erro: "Sociedade n\xE3o encontrada." };
+  const c = {};
+  ["socio", "data", "percSocio", "dataFim", "status", "regra", "observacoes"].forEach((k) => {
+    if (k in (campos || {})) c[k] = campos[k];
+  });
+  if ("percSocio" in c) {
+    const n = num2(c.percSocio);
+    if (n === null || n < 0 || n > 100) return { erro: "O % do s\xF3cio precisa estar entre 0 e 100." };
+    c.percSocio = n;
+  }
+  if ("socio" in c && !String(c.socio).trim()) return { erro: "Informe o s\xF3cio." };
+  if (!Object.keys(c).length) return { erro: "Nada para alterar." };
+  return { eventosNovos: [], mudancas: { eventos: [{ tipo: "sociedade", id: sociedadeId, campos: c }], matrizes: [] }, resumo: "Sociedade atualizada.", avisos: [] };
+}
+function planoDarSaida(ix, sociedadeId, form, linhas) {
+  const dados = ix.dados;
+  const s2 = evs(dados, "sociedade").find((x) => x.id === sociedadeId);
+  if (!s2) return { erro: "Sociedade n\xE3o encontrada." };
+  const sit = form.situacao;
+  if (!["Voltou", "Vendido", "Morto"].includes(sit)) return { erro: "Escolha: voltou para a fazenda, vendido ou morto." };
+  const data = dia(form.data);
+  if (!data) return { erro: "Informe a data." };
+  const vkg = num2(form.valorKg);
+  if (sit === "Vendido" && !(vkg > 0)) return { erro: "Informe o valor por kg da venda." };
+  const lista5 = (linhas || []).filter((l) => String(l.brinco ?? "").trim());
+  if (!lista5.length) return { erro: "Nenhum animal informado." };
+  const abertos = evs(dados, "sociedadeitem").filter((i) => i.sociedadeId === sociedadeId && (i.situacao || SIT_COM_SOCIO) === SIT_COM_SOCIO);
+  const erros = [];
+  const feitos = /* @__PURE__ */ new Set();
+  const out = { eventosNovos: [], mudancas: { eventos: [], matrizes: [] }, avisos: [], resumo: "" };
+  let kgTot = 0;
+  let valTot = 0;
+  lista5.forEach((l, n) => {
+    const rot = `Linha ${n + 1} (${l.brinco})`;
+    const achados = abertos.filter((i2) => norm2(i2.brinco) === norm2(l.brinco));
+    if (!achados.length) {
+      erros.push(`${rot}: n\xE3o est\xE1 com o s\xF3cio nesta sociedade.`);
+      return;
+    }
+    if (achados.length > 1) {
+      erros.push(`${rot}: aparece mais de uma vez na sociedade.`);
+      return;
+    }
+    const i = achados[0];
+    if (feitos.has(i.id)) {
+      erros.push(`${rot}: informado duas vezes.`);
+      return;
+    }
+    feitos.add(i.id);
+    const pf = num2(l.pesoFinal);
+    if (sit !== "Morto" && !(pf > 0)) {
+      erros.push(`${rot}: informe o peso final.`);
+      return;
+    }
+    const campos = { situacao: sit, dataFim: data, pesoFinal: pf === null ? "" : pf, comprador: String(form.comprador || "").trim(), valorKg: vkg === null ? "" : vkg, valor: sit === "Vendido" ? arred2(pf * vkg, 2) : "" };
+    out.mudancas.eventos.push({ tipo: "sociedadeitem", id: i.id, campos });
+    if (pf > 0) kgTot += pf;
+    if (sit === "Vendido") valTot += pf * vkg;
+    if (sit === "Vendido" && i.matrizId) {
+      const m = dados.matrizes.find((x) => x.id === i.matrizId);
+      if (m && m.status !== "Vendida") out.mudancas.matrizes.push({ ...m, status: "Vendida", destino: "Venda", dataBaixa: data, motivoBaixa: "Venda" });
+    } else if (sit === "Vendido" && i.criaId) {
+      const p = planoSituacaoCria(ix, i.criaId, "vendido", { data, hoje: form.hoje });
+      if (p.erro) out.avisos.push(`${i.brinco}: a baixa da cria n\xE3o foi feita (${p.erro})`);
+      else {
+        out.mudancas.eventos.push(...p.mudancas.eventos);
+        out.mudancas.matrizes.push(...p.mudancas.matrizes);
+      }
+    } else if (sit === "Morto" && (i.matrizId || i.criaId)) out.avisos.push(`${i.brinco}: lance tamb\xE9m a morte em Lan\xE7ar > Morte para dar baixa no cadastro.`);
+  });
+  if (erros.length) return { erro: erros.join(" ") };
+  const nome = sit === "Voltou" ? "voltaram para a fazenda" : sit === "Vendido" ? "vendidos" : "mortos";
+  out.resumo = `${feitos.size} animal(is) ${nome} em ${formatarDataBR(data)}${kgTot ? `, ${arred2(kgTot, 1).toLocaleString("pt-BR")} kg` : ""}${sit === "Vendido" ? `, ${arred2(valTot, 2).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}` : ""}.`;
+  return out;
+}
+function planoEncerrar(dados, sociedadeId, dataFim) {
+  const s2 = evs(dados, "sociedade").find((x) => x.id === sociedadeId);
+  if (!s2) return { erro: "Sociedade n\xE3o encontrada." };
+  const d = dia(dataFim);
+  if (!d) return { erro: "Informe a data de encerramento." };
+  const abertos = evs(dados, "sociedadeitem").filter((i) => i.sociedadeId === sociedadeId && (i.situacao || SIT_COM_SOCIO) === SIT_COM_SOCIO).length;
+  return {
+    eventosNovos: [],
+    mudancas: { eventos: [{ tipo: "sociedade", id: sociedadeId, campos: { dataFim: d, status: "Encerrada" } }], matrizes: [] },
+    resumo: `Sociedade com ${s2.socio} encerrada em ${formatarDataBR(d)}.`,
+    avisos: abertos ? [`Ainda h\xE1 ${abertos} animal(is) marcado(s) como "Com o s\xF3cio". D\xEA sa\xEDda neles (voltou, vendido ou morto).`] : []
+  };
+}
+function lerListaAnimais(texto) {
+  return String(texto || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    let partes = l.split(/\s+[-–:;]\s+|\t|;/).map((x) => x.trim()).filter(Boolean);
+    if (partes.length < 2) partes = l.split(/\s+/);
+    const [b, p, ...resto] = partes;
+    const brinco = /^[\d\s-]+$/.test(b || "") ? b.replace(/\D/g, "") : b || "";
+    const peso = p ? String(p).replace(/kg$/i, "") : "";
+    return { brinco, peso, obs: resto.join(" "), erro: !brinco || num2(peso) === null };
+  });
+}
+
+// src/conferencia.js
+var INICIO_CONFERENCIA = "2026-10-01";
+var MIN_TOQUE_GERAL = 10;
+var DIAS_MIN_RODADA = 30;
+var lista4 = (v) => {
+  try {
+    const x = typeof v === "string" ? JSON.parse(v) : v;
+    return Array.isArray(x) ? x : [];
+  } catch (e) {
+    return [];
+  }
+};
+var ids2 = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+var dia2 = (d) => String(d || "").slice(0, 10);
+var num3 = (b) => {
+  const s2 = String(b ?? "").trim();
+  return /^\d+$/.test(s2) ? String(Number(s2)) : s2.toLowerCase();
+};
+var diasEntre2 = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+var ordemBrinco4 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+var GRUPOS_SUSPEITOS = { nunca: "nunca pariu", improdutiva: "vazia h\xE1 mais de 2 anos", atrasada: "vazia h\xE1 13 a 24 meses", novilhaVelha: "novilha com 30 meses ou mais sem parir" };
+function rodadasConferencia(dados, inicio = INICIO_CONFERENCIA) {
+  const toques = /* @__PURE__ */ new Map();
+  (dados.eventos || []).forEach((e) => {
+    if (e.tipo !== "diagnostico" || e.anulada || dia2(e.data) <= inicio) return;
+    const k = e.toqueId || `d:${dia2(e.data)}`;
+    const t = toques.get(k) || { data: dia2(e.data), n: 0 };
+    t.n++;
+    if (dia2(e.data) < t.data) t.data = dia2(e.data);
+    toques.set(k, t);
+  });
+  const inicios = [{ data: inicio, origem: "in\xEDcio da confer\xEAncia" }];
+  [...toques.values()].filter((t) => t.n >= MIN_TOQUE_GERAL).sort((a, b) => a.data.localeCompare(b.data)).forEach((t) => {
+    if (diasEntre2(inicios[inicios.length - 1].data, t.data) >= DIAS_MIN_RODADA) inicios.push({ data: t.data, origem: `toque geral (${t.n} matrizes)` });
+  });
+  return inicios.map((r, i) => ({ n: i + 1, nome: `Rodada ${i + 1}`, inicio: r.data, fim: inicios[i + 1] ? inicios[i + 1].data : "", origem: r.origem }));
+}
+var naRodada = (d, r) => d >= r.inicio && (!r.fim || d < r.fim);
+function rebanhoAtivo(ix) {
+  const d = ix.dados;
+  const soc = animaisComSocio(d);
+  const out = [];
+  d.matrizes.filter((m) => m.status !== "Vendida" && m.status !== "Morta" && !soc.has(`m:${m.id}`)).forEach((m) => out.push({
+    k: `m:${m.id}`,
+    brinco: String(m.brinco),
+    cat: m.categoria === "Novilha" ? "novilhas" : "vacas",
+    rot: m.categoria || "Matriz",
+    lote: m.lote || "",
+    status: m.status,
+    matriz: m
+  }));
+  ix.crias.filter((c) => !c.novilha && (c.situacao === "mamando" || c.situacao === "desmamado") && !soc.has(`c:${c.id}`)).forEach((c) => {
+    const mae = ix.matPorId.get(c.matrizId);
+    out.push({ k: `c:${c.id}`, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", cat: "bezerros", rot: categoriaCria(c), lote: c.situacao === "mamando" && mae && mae.lote ? `${mae.lote} (ao p\xE9)` : "", status: c.situacao === "mamando" ? "Mamando" : "Desmamado", cria: c, mae: c.maeBrinco || "" });
+  });
+  (d.touros || []).forEach((t) => {
+    if (ehBoi(t)) {
+      if (boiAtivo(t)) out.push({ k: `t:${t.id}`, brinco: String(t.brinco || "\u2014"), cat: "bois", rot: "Boi", lote: t.lote || "", status: "Na fazenda" });
+      return;
+    }
+    if (t.tipo === "Touro vivo" && !t.dataSaida && !/vendid|mort/i.test(String(t.situacao || ""))) out.push({ k: `t:${t.id}`, brinco: String(t.brinco || t.nome || "\u2642"), cat: "touros", rot: "Touro", lote: t.lote || "", status: "Touro vivo", nome: t.nome || "" });
+  });
+  return out;
+}
+function avistamentos(ix, desde) {
+  const d = ix.dados;
+  const vistos = /* @__PURE__ */ new Map();
+  const add = (k, data, fonte, id, extra) => {
+    if (!k || !data) return;
+    if (!vistos.has(k)) vistos.set(k, []);
+    vistos.get(k).push({ data, fonte, id, ...extra || {} });
+  };
+  const chave2 = (cru) => {
+    const s2 = String(cru || "").trim();
+    if (!s2) return "";
+    if (s2.startsWith("t:")) return s2;
+    if (s2.startsWith("c:")) {
+      const c = ix.criaPorId.get(s2.slice(2));
+      if (c && c.novilha) return `m:${c.novilha.id}`;
+      if (c && (c.situacao === "touro" || c.situacao === "boi")) {
+        const t = touroDaCria(c);
+        if (t) return `t:${t.id}`;
+      }
+      return s2;
+    }
+    return `m:${s2}`;
+  };
+  const touroDaCria = (c) => (d.touros || []).find((t) => c.brinco && String(t.brinco || "").trim() === String(c.brinco).trim());
+  const criaK = (id) => id ? chave2(`c:${id}`) : "";
+  const porBrinco = /* @__PURE__ */ new Map();
+  const addB = (b, k) => {
+    const n = num3(b);
+    if (!n) return;
+    if (!porBrinco.has(n)) porBrinco.set(n, []);
+    porBrinco.get(n).push(k);
+  };
+  d.matrizes.forEach((m) => addB(m.brinco, `m:${m.id}`));
+  ix.crias.forEach((c) => {
+    if (!c.novilha && c.brinco && c.situacao !== "touro" && c.situacao !== "boi") addB(c.brinco, `c:${c.id}`);
+  });
+  (d.touros || []).forEach((t) => addB(t.brinco, `t:${t.id}`));
+  const semCadastro = [];
+  (d.eventos || []).forEach((e) => {
+    if (e.anulada) return;
+    const data = dia2(e.data);
+    if (e.tipo === "manejo") {
+      const nome = e.descricao || e.etapa || "Manejo";
+      const fl = lista4(e.foraDoLote);
+      const porAnimal = new Map(fl.filter((f) => f.animal).map((f) => [f.animal, f]));
+      ids2(e.presentes).forEach((x) => {
+        const f = porAnimal.get(x);
+        add(chave2(x), data, nome, e.id, { manejo: true, lote: e.lote || "", nota: f && f.nota || "", mudar: f && f.mudar || "", animalCru: x });
+      });
+      fl.forEach((f) => {
+        if (f.animal) return;
+        const achados = porBrinco.get(num3(f.brinco)) || [];
+        if (achados.length === 1) add(achados[0], data, `${nome} (anotado sem cadastro)`, e.id, { manejo: true, lote: e.lote || "", nota: f.nota || "", semCadastro: true });
+        else if (!desde || data >= desde) semCadastro.push({ brinco: String(f.brinco ?? "").trim(), data, manejo: nome, lote: e.lote || "", nota: f.nota || f.obs || "", manejoId: e.id, repetido: achados.length > 1 });
+      });
+    } else if (e.tipo === "diagnostico") add(chave2(e.matrizId), data, `Toque (${e.resultado || "diagn\xF3stico"})`, e.id);
+    else if (e.tipo === "iatf") add(chave2(e.matrizId), data, e.tipoServico || "IATF", e.id);
+    else if (e.tipo === "pesagem") {
+      if (e.criaId) add(criaK(e.criaId), data, "Pesagem", e.id);
+      else if (e.matrizId) add(chave2(e.matrizId), data, "Pesagem", e.id);
+    } else if (e.tipo === "desmama") add(criaK(e.criaId), data, "Desmama", e.id);
+    else if (e.tipo === "nascimento") {
+      add(chave2(e.matrizId), data, "Pariu", e.id);
+      if (e.resultadoParto !== "Natimorto") add(criaK(e.id), data, "Nasceu", e.id);
+    }
+  });
+  vistos.forEach((l) => l.sort((a, b) => b.data.localeCompare(a.data)));
+  return { vistos, semCadastro };
+}
+function analisarConferencia(ix, opcoes2) {
+  const op = opcoes2 || {};
+  const hoje = ix.hoje;
+  const rodadas = rodadasConferencia(ix.dados, op.inicio);
+  const inicio = rodadas[0].inicio;
+  const { vistos, semCadastro } = avistamentos(ix, inicio);
+  const prod = new Map(analisarMatrizes(ix.dados, hoje, ix.criaDaMatriz).map((l) => [`m:${l.id}`, l]));
+  const ativos2 = rebanhoAtivo(ix);
+  const confirmadas = [];
+  const soc = animaisComSocio(ix.dados);
+  ix.crias.forEach((c) => {
+    if (c.novilha || c.situacao !== "confirmar" || soc.has(`c:${c.id}`)) return;
+    const v = (vistos.get(`c:${c.id}`) || []).filter((x) => x.data >= inicio);
+    if (!v.length) return;
+    const rot = categoriaCria(c);
+    const a = { k: `c:${c.id}`, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", cat: rot === "Novilha" ? "novilhas" : rot === "Garrote" ? "bois" : "bezerros", rot, lote: "", status: "A confirmar", cria: c, mae: c.maeBrinco || "", confirmada: true };
+    ativos2.push(a);
+    const ev = (ix.dados.eventos || []).find((e) => e.id === v[0].id);
+    confirmadas.push({ k: a.k, id: c.id, brinco: a.brinco, rot, sexo: c.sexo || "", data: v[0].data, manejo: v[0].fonte, lote: ev && ev.lote || "", mae: a.mae, nasc: c.nascData || "" });
+  });
+  const aConfirmar = ix.crias.filter((c) => !c.novilha && c.situacao === "confirmar" && !soc.has(`c:${c.id}`)).length - confirmadas.length;
+  const ativosK = new Set(ativos2.map((a) => a.k));
+  const linhas = ativos2.map((a) => {
+    const vs = vistos.get(a.k) || [];
+    const porRodada = rodadas.map((r) => vs.filter((v) => naRodada(v.data, r)));
+    const p = prod.get(a.k);
+    const motivos = [];
+    if (p && GRUPOS_SUSPEITOS[p.grupo]) motivos.push(GRUPOS_SUSPEITOS[p.grupo]);
+    else if (p && p.semEmprenhar) motivos.push(`${p.mesesSemParir} meses sem emprenhar`);
+    if (p && p.previsaoVencida) motivos.push(`previs\xE3o de parto venceu h\xE1 ${p.previsaoVencida} dias`);
+    return {
+      ...a,
+      ultimo: vs[0] || null,
+      diasSemVer: vs[0] ? diasEntre2(vs[0].data, hoje) : null,
+      rodadas: porRodada.map((l) => l.length ? l[0] : null),
+      vezes: vs.filter((v) => v.data >= inicio).length,
+      mesesSemParir: p ? p.mesesSemParir : null,
+      nPartos: p ? p.nPartos : null,
+      grupoProd: p ? p.grupo : "",
+      motivos
+    };
+  });
+  const atual = rodadas.length - 1;
+  linhas.forEach((l) => {
+    l.faltou = !l.rodadas[atual];
+    l.faltouTodas = l.rodadas.every((x) => !x);
+    l.suspeita = l.faltou && l.motivos.length > 0;
+  });
+  const fora = [];
+  const vistoDepois = (k) => (vistos.get(k) || []).filter((v) => v.data >= inicio && v.fonte !== "Pariu" && v.fonte !== "Nasceu");
+  ix.dados.matrizes.forEach((m) => {
+    const k = `m:${m.id}`;
+    if (ativosK.has(k)) return;
+    const v = vistoDepois(k);
+    if (v.length) fora.push({ k, brinco: String(m.brinco), rot: m.categoria || "Matriz", situacao: m.status === "Morta" ? "Est\xE1 como morta" : "Est\xE1 como vendida", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
+  });
+  ix.crias.forEach((c) => {
+    const k = `c:${c.id}`;
+    if (c.novilha || ativosK.has(k) || c.situacao === "touro" || c.situacao === "boi") return;
+    const v = vistoDepois(k);
+    if (!v.length) return;
+    fora.push({ k, brinco: c.brinco ? String(c.brinco) : "s/ n\xBA", rot: categoriaCria(c), situacao: c.situacao === "morto" ? "Est\xE1 como morta" : "Est\xE1 como vendida", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
+  });
+  (ix.dados.touros || []).forEach((t) => {
+    const k = `t:${t.id}`;
+    if (ativosK.has(k)) return;
+    const v = vistoDepois(k);
+    if (v.length) fora.push({ k, brinco: String(t.brinco || t.nome || ""), rot: ehBoi(t) ? "Boi" : "Touro", situacao: "Est\xE1 como sa\xEDdo do rebanho", data: v[0].data, manejo: v[0].fonte, lote: v[0].lote || "" });
+  });
+  const emSociedade = [];
+  const feitosSoc = /* @__PURE__ */ new Set();
+  soc.forEach((info) => {
+    const it = info.item;
+    if (feitosSoc.has(it.id)) return;
+    feitosSoc.add(it.id);
+    const ks = [it.matrizId && `m:${it.matrizId}`, it.criaId && `c:${it.criaId}`].filter(Boolean);
+    const v = ks.flatMap((x) => vistoDepois(x)).sort((a, b) => b.data.localeCompare(a.data))[0] || null;
+    emSociedade.push({ k: ks[0], brinco: String(it.brinco), socio: info.socio, sociedadeId: info.sociedadeId, item: it, visto: v });
+    if (v) fora.push({ k: ks[0], brinco: String(it.brinco), rot: it.tipoAnimal || "Novilha", situacao: `Est\xE1 em sociedade com ${info.socio}`, data: v.data, manejo: v.fonte, lote: v.lote || "" });
+  });
+  return { rodadas, atual, inicio, linhas, vistos, aConfirmar, emSociedade: emSociedade.sort((a, b) => ordemBrinco4(a.brinco, b.brinco)), confirmadas: confirmadas.sort((a, b) => ordemBrinco4(a.brinco, b.brinco)), semCadastro: semCadastro.sort((a, b) => b.data.localeCompare(a.data) || ordemBrinco4(a.brinco, b.brinco)), fora: fora.sort((a, b) => ordemBrinco4(a.brinco, b.brinco)) };
+}
+var cacheVistos = /* @__PURE__ */ new WeakMap();
+function vistoNoCurral(ix, k) {
+  let c = cacheVistos.get(ix);
+  if (!c) {
+    const rods = rodadasConferencia(ix.dados);
+    c = { vistos: avistamentos(ix).vistos, rod: rods[rods.length - 1] };
+    cacheVistos.set(ix, c);
+  }
+  const l = c.vistos.get(k) || [];
+  return { ultimo: l[0] || null, naRodada: l.find((x) => naRodada(x.data, c.rod)) || null, rodada: c.rod };
+}
+function confirmarNaFazenda(ix, idsNasc, lote, agora) {
+  const d = ix.dados;
+  const now = agora || (/* @__PURE__ */ new Date()).toISOString();
+  const out = { matrizes: [], pulados: [] };
+  const loteOk = padronizarLote(String(lote || "").trim(), d.matrizes);
+  (idsNasc || []).forEach((id) => {
+    const c = ix.criaPorId.get(id);
+    if (!c) return;
+    const brinco = String(c.brinco || "").trim();
+    if (c.novilha || c.situacao !== "confirmar") {
+      out.pulados.push({ brinco, motivo: "j\xE1 confirmada" });
+      return;
+    }
+    if (c.sexo !== "F\xEAmea") {
+      out.pulados.push({ brinco, motivo: "macho: cadastre em Rebanho > Bois" });
+      return;
+    }
+    if (!brinco) {
+      out.pulados.push({ brinco: "s/ n\xBA", motivo: "sem n\xFAmero" });
+      return;
+    }
+    if (d.matrizes.some((m) => m.id === idNovilha(id) || String(m.brinco).trim() === brinco && m.status !== "Vendida" && m.status !== "Morta")) {
+      out.pulados.push({ brinco, motivo: "j\xE1 existe matriz com esse brinco" });
+      return;
+    }
+    out.matrizes.push({
+      id: idNovilha(id),
+      brinco: /^\d+$/.test(brinco) ? Number(brinco) : brinco,
+      categoria: "Novilha",
+      raca: racaDoHistorico(c.nasc) || "",
+      lote: loteOk,
+      dataNascimento: c.nascData || "",
+      partosAnteriores: 0,
+      status: "Vazia",
+      destino: "",
+      dataBaixa: "",
+      motivoBaixa: "",
+      createdAt: now
+    });
+  });
+  return out;
+}
+
 // src/telas/EditorCadastro.jsx
 import React5, { useMemo as useMemo5, useState as useState5 } from "react";
 import { Save as Save3 } from "lucide-react";
@@ -5701,8 +6090,8 @@ function EditorCadastro({ k }) {
     };
   }, [ix]);
   if (!ownerMode || !orig || !salvarMatriz && !corrigirNascimento && !salvarTouro) return null;
-  const set = (campo) => (v) => {
-    setF((x) => ({ ...x, [campo]: v }));
+  const set = (campo2) => (v) => {
+    setF((x) => ({ ...x, [campo2]: v }));
     setMsg(null);
   };
   let campos;
@@ -5869,10 +6258,15 @@ function NoCurral({ ix, k }) {
 function Cabecalho({ tipo, brinco, pills, linha, grande = true }) {
   return /* @__PURE__ */ React6.createElement("div", { className: "fx-head" }, /* @__PURE__ */ React6.createElement("div", { className: "tipo" }, tipo), /* @__PURE__ */ React6.createElement("div", { className: "brinco", style: grande ? void 0 : { fontSize: 34 } }, brinco), /* @__PURE__ */ React6.createElement("div", { className: "pills" }, pills), linha && /* @__PURE__ */ React6.createElement("div", { className: "linha" }, linha));
 }
+function SociedadeDoAnimal({ ix, matrizId, criaId }) {
+  const ls = sociedadesDoAnimal(ix.dados, { matrizId, criaId });
+  if (!ls.length) return null;
+  return ls.map((x) => /* @__PURE__ */ React6.createElement("div", { key: x.id, className: `fx-alerta${x.situacao === SIT_COM_SOCIO ? "" : " ok"}`, "data-testid": "ficha-sociedade" }, x.situacao === SIT_COM_SOCIO ? `Em sociedade com ${x.socio} desde ${br(x.dataSaida)}: saiu com ${x.pesoSaida ? `${x.pesoSaida} kg` : "peso n\xE3o informado"}. N\xE3o est\xE1 na fazenda.` : `Esteve em sociedade com ${x.socio} (saiu em ${br(x.dataSaida)} com ${x.pesoSaida ? `${x.pesoSaida} kg` : "peso n\xE3o informado"}): ${x.situacao.toLowerCase()} em ${br(x.dataFim)}${x.pesoFinal ? `, ${x.pesoFinal} kg, rendimento de ${x.ganho} kg` : ""}.`));
+}
 function FichaMatriz({ ix, m }) {
   const r = reproducaoDaMatriz(ix, m);
   const info = infoAnimalVenda(ix.dados, m.brinco, ix.hoje, ix.crias);
-  const evs = eventosDoAnimal(ix.dados, [m.id], m.brinco);
+  const evs2 = eventosDoAnimal(ix.dados, [m.id], m.brinco);
   const ult = r.diags[0];
   const cria = r.cria;
   const tl = [
@@ -5881,9 +6275,9 @@ function FichaMatriz({ ix, m }) {
     ...r.iatfs.map((e) => ({ data: e.data, t: e.tipoServico || "IATF", s: nomeTouroEvento(e, ix.dados.touros), c: "blue" })),
     ...r.diags.map((e) => ({ data: e.data, t: `Toque: ${e.resultado}`, s: [e.dg ? `${e.dg} dias` : "", e.veterinario].filter(Boolean).join(" \xB7 "), c: e.resultado === "Prenhe" ? "green" : e.resultado === "Vazia" ? "amber" : "late" })),
     ...manejosDoAnimal(ix.dados, [m.id], m.brinco).map((x) => ({ data: x.data, t: x.titulo, s: x.lote, c: /indu/i.test(x.titulo) ? "amber" : "mut" })),
-    ...evs.filter((e) => e.tipo === "pesagem").map((e) => ({ data: e.data, t: `Pesagem ${e.peso} kg`, c: "mut" })),
-    ...evs.filter((e) => e.tipo === "morte").map((e) => ({ data: e.data, t: "Morte", s: e.causa, c: "late" })),
-    ...evs.filter((e) => e.tipo === "descarte").map((e) => ({ data: e.data, t: "Descarte", s: e.motivo, c: "late" })),
+    ...evs2.filter((e) => e.tipo === "pesagem").map((e) => ({ data: e.data, t: `Pesagem ${e.peso} kg`, c: "mut" })),
+    ...evs2.filter((e) => e.tipo === "morte").map((e) => ({ data: e.data, t: "Morte", s: e.causa, c: "late" })),
+    ...evs2.filter((e) => e.tipo === "descarte").map((e) => ({ data: e.data, t: "Descarte", s: e.motivo, c: "late" })),
     ...m.status === "Vendida" && m.dataBaixa ? [{ data: m.dataBaixa, t: "Vendida", c: "mut" }] : []
   ];
   return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(
@@ -5894,7 +6288,7 @@ function FichaMatriz({ ix, m }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: m.status, cor: corStatus(m.status) }), m.lote && /* @__PURE__ */ React6.createElement(Pill, { t: m.lote }), r.ps.length > 0 && /* @__PURE__ */ React6.createElement(Pill, { t: `${r.ps.length} parto${r.ps.length > 1 ? "s" : ""}`, cor: "blue" }), m.destino && /* @__PURE__ */ React6.createElement(Pill, { t: `recria: ${m.destino}`, cor: "amber" })),
       linha: r.nasc ? `Nascida em ${br(r.nasc)} \xB7 ${idadeCurta(r.nasc, ix.hoje)}` : "Nascimento n\xE3o informado"
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), m.status === "Vendida" && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${m.id}`, ix, tipo: "m", id: m.id }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: m.id, criaId: (ix.criaDaMatriz.get(m.id) || {}).id || "" }), m.status === "Vendida" && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${m.id}`, ix, tipo: "m", id: m.id }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(r.nasc)],
     ["Idade", idadeCurta(r.nasc, ix.hoje) || "\u2014"],
     ["Ra\xE7a", m.raca || cria && racaDoHistorico(cria.nasc) || "\u2014"],
@@ -5976,14 +6370,14 @@ function ReativarAnimal({ ix, tipo, id }) {
 function FichaCria({ ix, c }) {
   const n = c.nasc;
   const irmaos = c.matrizId ? (ix.partos.get(c.matrizId) || []).filter((p) => p.id !== c.id) : [];
-  const evs = eventosDoAnimal(ix.dados, [c.id], c.brinco);
+  const evs2 = eventosDoAnimal(ix.dados, [c.id], c.brinco);
   const tl = [
     { data: c.nascData, t: "Nasceu", s: `m\xE3e ${c.maeBrinco || "?"}`, c: "blue" },
     ...c.pontos.filter((p) => p.fonte !== "Nascimento").map((p) => ({ data: p.data, t: `${p.fonte || "Pesagem"} ${p.peso} kg`, c: "mut" })),
     ...c.desmamaData ? [{ data: c.desmamaData, t: "Desmama", c: "green" }] : [],
     ...c.situacao === "vendido" && c.vendaData ? [{ data: c.vendaData, t: "Vendido", c: "mut" }] : [],
     ...c.mortoData ? [{ data: c.mortoData, t: "Morte", s: c.causaMorte, c: "late" }] : [],
-    ...evs.filter((e) => e.tipo === "manejo").map((e) => ({ data: e.data, t: e.descricao || e.etapa || "Manejo", s: e.lote, c: "mut" }))
+    ...evs2.filter((e) => e.tipo === "manejo").map((e) => ({ data: e.data, t: e.descricao || e.etapa || "Manejo", s: e.lote, c: "mut" }))
   ];
   const raca = racaDoHistorico(n);
   return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(
@@ -5994,7 +6388,7 @@ function FichaCria({ ix, c }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: rotuloSit(c), cor: corSituacao(c.situacao) }), /* @__PURE__ */ React6.createElement(Pill, { t: c.sexo || "sexo?", cor: c.sexo === "F\xEAmea" ? "amber" : "blue" }), c.orfa && /* @__PURE__ */ React6.createElement(Pill, { t: "\xD3rf\xE3", cor: "late" }), c.historico && /* @__PURE__ */ React6.createElement(Pill, { t: "Hist\xF3rico" })),
       linha: `Nasceu em ${br(c.nascData)} \xB7 ${idadeTexto(c.nascData, ix.hoje)}`
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.situacao === "vendido" && !c.novilha && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${c.id}`, ix, tipo: "c", id: c.id }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: c.novilha ? c.novilha.id : "", criaId: c.id }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.situacao === "vendido" && !c.novilha && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${c.id}`, ix, tipo: "c", id: c.id }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(c.nascData)],
     ["Idade", idadeTexto(c.nascData, ix.hoje) || "\u2014"],
     ["Sexo", c.sexo || "\u2014"],
@@ -6030,7 +6424,7 @@ function FichaTouro({ ix, t }) {
 function FichaBoi({ ix, t }) {
   const pts = pesagensBoi(ix.dados, t);
   const ativo = boiAtivo(t);
-  const evs = (ix.dados.eventos || []).filter((e) => e.tipo === "manejo" && String(e.presentes || "").split(",").includes(t.id));
+  const evs2 = (ix.dados.eventos || []).filter((e) => e.tipo === "manejo" && String(e.presentes || "").split(",").includes(t.id));
   return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(
     Cabecalho,
     {
@@ -6048,7 +6442,7 @@ function FichaBoi({ ix, t }) {
     ["Vendedor", t.vendedor || "\u2014"],
     ["Lote", t.lote || "\u2014"],
     !ativo && ["Sa\xEDda", `${br(t.dataSaida)} ${t.motivoSaida || ""}`]
-  ] }), t.observacoes && /* @__PURE__ */ React6.createElement("p", { className: "fx-obs" }, t.observacoes)), /* @__PURE__ */ React6.createElement(Peso, { pontos: pts }), /* @__PURE__ */ React6.createElement(Card, { titulo: "Manejos", n: evs.length }, !evs.length ? /* @__PURE__ */ React6.createElement(Vazio, null, "Nenhum manejo registrado.") : evs.map((e) => /* @__PURE__ */ React6.createElement("div", { className: "fx-row", key: e.id }, /* @__PURE__ */ React6.createElement("span", { className: "d" }, br(e.data)), /* @__PURE__ */ React6.createElement("span", null, e.descricao || e.etapa), /* @__PURE__ */ React6.createElement("span", null))))));
+  ] }), t.observacoes && /* @__PURE__ */ React6.createElement("p", { className: "fx-obs" }, t.observacoes)), /* @__PURE__ */ React6.createElement(Peso, { pontos: pts }), /* @__PURE__ */ React6.createElement(Card, { titulo: "Manejos", n: evs2.length }, !evs2.length ? /* @__PURE__ */ React6.createElement(Vazio, null, "Nenhum manejo registrado.") : evs2.map((e) => /* @__PURE__ */ React6.createElement("div", { className: "fx-row", key: e.id }, /* @__PURE__ */ React6.createElement("span", { className: "d" }, br(e.data)), /* @__PURE__ */ React6.createElement("span", null, e.descricao || e.etapa), /* @__PURE__ */ React6.createElement("span", null))))));
 }
 function FichaProvider({ dados, hoje, ownerMode, children, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo6(() => indiceRebanho(dados, hoje), [dados, hoje]);
@@ -6279,12 +6673,12 @@ function Calendario({ dados, onSalvarConfig, onFechar }) {
   const [regras, setRegras] = useState8(() => calendarioVacinas(dados.config));
   const [diasMin, setDiasMin] = useState8(String((dados.config || {}).diasMinPosParto || DIAS_MIN_POS_PARTO_PADRAO));
   const [ok, setOk] = useState8("");
-  const mudar = (i, k, v) => setRegras((rs) => rs.map((r, j) => j === i ? { ...r, [k]: v } : r));
+  const mudar = (i, k, v) => setRegras((rs2) => rs2.map((r, j) => j === i ? { ...r, [k]: v } : r));
   function salvar2() {
     onSalvarConfig({ calendarioVacinas: JSON.stringify(regras.filter((r) => String(r.nome || "").trim())), diasMinPosParto: parseInt(diasMin, 10) || DIAS_MIN_POS_PARTO_PADRAO });
     setOk("Calend\xE1rio salvo.");
   }
-  return /* @__PURE__ */ React8.createElement("section", { className: "sheet pad", "data-testid": "calendario-vacinas" }, /* @__PURE__ */ React8.createElement("h2", { className: "h2", style: { marginTop: 0 } }, "Calend\xE1rio de vacinas"), regras.map((r, i) => /* @__PURE__ */ React8.createElement("div", { key: r.id, style: { borderBottom: "1px solid var(--line2)", padding: "10px 0" } }, /* @__PURE__ */ React8.createElement("label", { style: { display: "flex", gap: 8, alignItems: "center", fontWeight: 600 } }, /* @__PURE__ */ React8.createElement("input", { type: "checkbox", checked: r.ativo !== false, onChange: (e) => mudar(i, "ativo", e.target.checked), style: { width: 20, minHeight: 20 } }), r.tipo === "periodo" ? /* @__PURE__ */ React8.createElement("input", { "aria-label": "Nome da vacina", value: r.nome, onChange: (e) => mudar(i, "nome", e.target.value) }) : r.nome), /* @__PURE__ */ React8.createElement("div", { className: "sub", style: { margin: "4px 0 0 28px" } }, r.id === "reprodutiva" && "Matrizes: uma dose por ciclo (depois do parto). Vaca sem registro aparece para confirmar.", r.id === "lepto" && /* @__PURE__ */ React8.createElement(React8.Fragment, null, "Vaca cheia: refor\xE7o aos ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Meses de prenhez", style: { width: 60, minHeight: 34, display: "inline-block" }, value: r.meses, onChange: (e) => mudar(i, "meses", e.target.value) }), " meses de prenhez (obrigat\xF3rio)."), r.tipo === "idade" && /* @__PURE__ */ React8.createElement(React8.Fragment, null, "Bezerras de ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Idade m\xEDnima (meses)", style: { width: 54, minHeight: 34, display: "inline-block" }, value: r.idadeMin, onChange: (e) => mudar(i, "idadeMin", e.target.value) }), " a ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Idade m\xE1xima (meses)", style: { width: 54, minHeight: 34, display: "inline-block" }, value: r.idadeMax, onChange: (e) => mudar(i, "idadeMax", e.target.value) }), " meses, uma vez na vida."), r.tipo === "periodo" && /* @__PURE__ */ React8.createElement("span", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 6 } }, "Para ", /* @__PURE__ */ React8.createElement("select", { "aria-label": "Para quem", value: r.publico, onChange: (e) => mudar(i, "publico", e.target.value), style: { width: "auto", minHeight: 36 } }, /* @__PURE__ */ React8.createElement("option", { value: "matrizes" }, "matrizes"), /* @__PURE__ */ React8.createElement("option", { value: "cheias" }, "vacas cheias"), /* @__PURE__ */ React8.createElement("option", { value: "todos" }, "todas as vacas e novilhas")), "a cada ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Intervalo em meses", style: { width: 60, minHeight: 34 }, value: r.intervaloMeses, onChange: (e) => mudar(i, "intervaloMeses", e.target.value) }), " meses", /* @__PURE__ */ React8.createElement("button", { type: "button", className: "x-peq", "aria-label": "Tirar esta vacina", onClick: () => setRegras((rs) => rs.filter((_, j) => j !== i)) }, /* @__PURE__ */ React8.createElement(Trash23, { size: 16 })))))), /* @__PURE__ */ React8.createElement("button", { type: "button", className: "btn quiet sm", style: { marginTop: 10 }, onClick: () => setRegras((rs) => [...rs, { id: `v${Date.now()}`, nome: "", tipo: "periodo", publico: "matrizes", intervaloMeses: 12, ativo: true }]) }, /* @__PURE__ */ React8.createElement(Plus4, { size: 15 }), " Vacina peri\xF3dica (ex.: clostridioses, raiva)"), /* @__PURE__ */ React8.createElement("div", { className: "fld", style: { marginTop: 14 } }, /* @__PURE__ */ React8.createElement("label", { htmlFor: "dias-min" }, "Dias m\xEDnimos de parida para entrar no protocolo"), /* @__PURE__ */ React8.createElement("input", { id: "dias-min", type: "number", value: diasMin, onChange: (e) => setDiasMin(e.target.value) })), ok && /* @__PURE__ */ React8.createElement(Aviso, { tipo: "ok" }, ok), /* @__PURE__ */ React8.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React8.createElement("button", { className: "btn", onClick: salvar2 }, /* @__PURE__ */ React8.createElement(Save5, { size: 17 }), " Salvar calend\xE1rio"), /* @__PURE__ */ React8.createElement("button", { className: "btn quiet", onClick: onFechar }, "Voltar")));
+  return /* @__PURE__ */ React8.createElement("section", { className: "sheet pad", "data-testid": "calendario-vacinas" }, /* @__PURE__ */ React8.createElement("h2", { className: "h2", style: { marginTop: 0 } }, "Calend\xE1rio de vacinas"), regras.map((r, i) => /* @__PURE__ */ React8.createElement("div", { key: r.id, style: { borderBottom: "1px solid var(--line2)", padding: "10px 0" } }, /* @__PURE__ */ React8.createElement("label", { style: { display: "flex", gap: 8, alignItems: "center", fontWeight: 600 } }, /* @__PURE__ */ React8.createElement("input", { type: "checkbox", checked: r.ativo !== false, onChange: (e) => mudar(i, "ativo", e.target.checked), style: { width: 20, minHeight: 20 } }), r.tipo === "periodo" ? /* @__PURE__ */ React8.createElement("input", { "aria-label": "Nome da vacina", value: r.nome, onChange: (e) => mudar(i, "nome", e.target.value) }) : r.nome), /* @__PURE__ */ React8.createElement("div", { className: "sub", style: { margin: "4px 0 0 28px" } }, r.id === "reprodutiva" && "Matrizes: uma dose por ciclo (depois do parto). Vaca sem registro aparece para confirmar.", r.id === "lepto" && /* @__PURE__ */ React8.createElement(React8.Fragment, null, "Vaca cheia: refor\xE7o aos ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Meses de prenhez", style: { width: 60, minHeight: 34, display: "inline-block" }, value: r.meses, onChange: (e) => mudar(i, "meses", e.target.value) }), " meses de prenhez (obrigat\xF3rio)."), r.tipo === "idade" && /* @__PURE__ */ React8.createElement(React8.Fragment, null, "Bezerras de ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Idade m\xEDnima (meses)", style: { width: 54, minHeight: 34, display: "inline-block" }, value: r.idadeMin, onChange: (e) => mudar(i, "idadeMin", e.target.value) }), " a ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Idade m\xE1xima (meses)", style: { width: 54, minHeight: 34, display: "inline-block" }, value: r.idadeMax, onChange: (e) => mudar(i, "idadeMax", e.target.value) }), " meses, uma vez na vida."), r.tipo === "periodo" && /* @__PURE__ */ React8.createElement("span", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 6 } }, "Para ", /* @__PURE__ */ React8.createElement("select", { "aria-label": "Para quem", value: r.publico, onChange: (e) => mudar(i, "publico", e.target.value), style: { width: "auto", minHeight: 36 } }, /* @__PURE__ */ React8.createElement("option", { value: "matrizes" }, "matrizes"), /* @__PURE__ */ React8.createElement("option", { value: "cheias" }, "vacas cheias"), /* @__PURE__ */ React8.createElement("option", { value: "todos" }, "todas as vacas e novilhas")), "a cada ", /* @__PURE__ */ React8.createElement("input", { "aria-label": "Intervalo em meses", style: { width: 60, minHeight: 34 }, value: r.intervaloMeses, onChange: (e) => mudar(i, "intervaloMeses", e.target.value) }), " meses", /* @__PURE__ */ React8.createElement("button", { type: "button", className: "x-peq", "aria-label": "Tirar esta vacina", onClick: () => setRegras((rs2) => rs2.filter((_, j) => j !== i)) }, /* @__PURE__ */ React8.createElement(Trash23, { size: 16 })))))), /* @__PURE__ */ React8.createElement("button", { type: "button", className: "btn quiet sm", style: { marginTop: 10 }, onClick: () => setRegras((rs2) => [...rs2, { id: `v${Date.now()}`, nome: "", tipo: "periodo", publico: "matrizes", intervaloMeses: 12, ativo: true }]) }, /* @__PURE__ */ React8.createElement(Plus4, { size: 15 }), " Vacina peri\xF3dica (ex.: clostridioses, raiva)"), /* @__PURE__ */ React8.createElement("div", { className: "fld", style: { marginTop: 14 } }, /* @__PURE__ */ React8.createElement("label", { htmlFor: "dias-min" }, "Dias m\xEDnimos de parida para entrar no protocolo"), /* @__PURE__ */ React8.createElement("input", { id: "dias-min", type: "number", value: diasMin, onChange: (e) => setDiasMin(e.target.value) })), ok && /* @__PURE__ */ React8.createElement(Aviso, { tipo: "ok" }, ok), /* @__PURE__ */ React8.createElement("div", { style: { display: "flex", gap: 8 } }, /* @__PURE__ */ React8.createElement("button", { className: "btn", onClick: salvar2 }, /* @__PURE__ */ React8.createElement(Save5, { size: 17 }), " Salvar calend\xE1rio"), /* @__PURE__ */ React8.createElement("button", { className: "btn quiet", onClick: onFechar }, "Voltar")));
 }
 function Vacinas({ dados, hoje, ownerMode, modoTeste, onGravarLote, onSalvarConfig }) {
   const [vacinando, setVacinando] = useState8(null);
@@ -7365,13 +7759,13 @@ import * as XLSX from "xlsx";
 var nomeAba = (s2) => String(s2).replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Aba";
 var semAcento2 = (s2) => String(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9_-]+/g, "_");
 function exportarExcel({ matrizes, touros, eventos }, ano, hoje) {
-  const evs = filtrarPorAno(eventos, ano);
+  const evs2 = filtrarPorAno(eventos, ano);
   const wb = XLSX.utils.book_new();
-  const kpis = calcularKPIs(matrizes, evs);
+  const kpis = calcularKPIs(matrizes, evs2);
   const resumo = [["Relat\xF3rio Fazenda Ibira\xE7u", ""], ["Gerado em", hoje], ...buildResumoRows(kpis, ano)];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(resumo), "Resumo");
   ABAS_EXCEL.forEach(([nome, tipo]) => {
-    const linhas = linhasPlanilha(tipo, { matrizes, touros, eventos: evs, todosEventos: eventos });
+    const linhas = linhasPlanilha(tipo, { matrizes, touros, eventos: evs2, todosEventos: eventos });
     XLSX.utils.book_append_sheet(wb, linhas.length ? XLSX.utils.json_to_sheet(linhas) : XLSX.utils.aoa_to_sheet([["Sem registros"]]), nomeAba(nome));
   });
   const arquivo = `Fazenda_Ibiracu_${ano === "todos" ? "todos_os_anos" : ano}_${hoje}.xlsx`;
@@ -8266,7 +8660,7 @@ import React21, { useMemo as useMemo18, useRef as useRef9, useState as useState2
 import { Plus as Plus7, Trash2 as Trash25, Save as Save11, Loader2 as Loader211, ClipboardPaste as ClipboardPaste2, FileDown as FileDown5, Tag as TagIcon } from "lucide-react";
 
 // src/pesagemConferencia.js
-var ordemBrinco4 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+var ordemBrinco5 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
 function pesagemSemBrinco(data, peso, sinal, opcoes2) {
   const op = opcoes2 || {};
   const p = numPeso(peso);
@@ -8309,14 +8703,14 @@ function conferenciaPesagem(estado, data, hoje, opcoes2) {
     idade: (idadeMesesDias(c.nascData, data) || {}).texto || "",
     ultimoPeso: c.pesoAtual,
     ultimoPesoData: c.pesoData
-  })).sort((a, b) => ordemBrinco4(a.brinco, b.brinco));
+  })).sort((a, b) => ordemBrinco5(a.brinco, b.brinco));
   const grupos = /* @__PURE__ */ new Map();
   pes.filter((e) => !ehSemBrinco(e) && (e.criaId || e.matrizId)).forEach((e) => {
     const k = e.criaId || e.matrizId;
     if (!grupos.has(k)) grupos.set(k, []);
     grupos.get(k).push(e);
   });
-  const repetidos = [...grupos.values()].filter((l) => l.length > 1).map((l) => ({ brinco: String(l[0].brinco || ""), pesagens: l.map((e) => ({ id: e.id, peso: numPeso(e.peso), createdAt: e.createdAt || "" })) })).sort((a, b) => ordemBrinco4(a.brinco, b.brinco));
+  const repetidos = [...grupos.values()].filter((l) => l.length > 1).map((l) => ({ brinco: String(l[0].brinco || ""), pesagens: l.map((e) => ({ id: e.id, peso: numPeso(e.peso), createdAt: e.createdAt || "" })) })).sort((a, b) => ordemBrinco5(a.brinco, b.brinco));
   return { semBrinco, naoPesados, repetidos, pesados: pes.length, sexo, sexosDoDia };
 }
 function identificarSemBrinco(estado, pesagemId, criaId, opcoes2) {
@@ -8812,12 +9206,12 @@ function Vendas({ dados, hoje, crias, preset, onVender, modoTeste }) {
     setErros([]);
     setResultado("");
   }, [preset && preset.n]);
-  function mudarLinha(k, campo, valor) {
+  function mudarLinha(k, campo2, valor) {
     setLinhas((ls) => ls.map((l) => {
       if (l.k !== k) return l;
-      const nova = { ...l, [campo]: valor };
-      if (campo === "tipoAnimal") nova.tipoManual = true;
-      if (campo === "brinco" && !l.tipoManual) {
+      const nova = { ...l, [campo2]: valor };
+      if (campo2 === "tipoAnimal") nova.tipoManual = true;
+      if (campo2 === "brinco" && !l.tipoManual) {
         const info = valor.trim() ? infoAnimalVenda(dados, valor, hoje, crias) : null;
         nova.tipoAnimal = info && info.achado && !info.jaVendido ? info.tipoSugerido : "";
       }
@@ -9379,7 +9773,7 @@ var CATS_INV = [
   { id: "boi", nome: "Bois" }
 ];
 var RESULTADOS = { brinco: "Conferido", mae: "Conferido pela m\xE3e", nao: "N\xE3o conferido" };
-var ordemBrinco5 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+var ordemBrinco6 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
 var semAoPe = (l) => String(l || "").replace(" (ao p\xE9)", "");
 var meses2 = (nasc, hoje) => {
   const x = nasc ? idadeMesesDias(nasc, hoje) : null;
@@ -9495,7 +9889,7 @@ function analisarInventario(ix, opcoes2) {
       novilhaQuePariu: !!(m && m.categoria === "Novilha" && partos.length > 0)
     };
   });
-  out.sort((a, b) => CATS_INV.findIndex((x) => x.id === a.cat) - CATS_INV.findIndex((x) => x.id === b.cat) || ordemBrinco5(a.brinco, b.brinco));
+  out.sort((a, b) => CATS_INV.findIndex((x) => x.id === a.cat) - CATS_INV.findIndex((x) => x.id === b.cat) || ordemBrinco6(a.brinco, b.brinco));
   return { ...an, rodada: rod, iRodada: i, animais: out };
 }
 function resumoInventario(inv) {
@@ -9537,11 +9931,11 @@ function lotesInventario(inv) {
     } else x.igual++;
     x.porCat[l.catNome] = (x.porCat[l.catNome] || 0) + 1;
   });
-  const extra = (lt, campo) => {
+  const extra = (lt, campo2) => {
     if (!lt) return;
     const k = padronizarLote(lt, []);
     if (!conf.has(k)) conf.set(k, { lote: lt, n: 0, igual: 0, dif: 0, porCat: {}, de: {}, semCad: 0, fora: 0 });
-    conf.get(k)[campo]++;
+    conf.get(k)[campo2]++;
   };
   inv.semCadastro.forEach((x) => extra(x.lote, "semCad"));
   inv.fora.forEach((x) => extra(x.lote, "fora"));
@@ -9563,7 +9957,7 @@ function lotesInventario(inv) {
 
 // src/naoPassaram.js
 var br3 = (d) => d ? formatarDataBR(d) : "";
-var ordemBrinco6 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
+var ordemBrinco7 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
 var pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : "\u2014";
 var colunas = (pares) => pares.map(([k, label, extra]) => ({ k, label, ...extra || {} }));
 var txtVisto = (v) => v ? `${br3(v.data)} \xB7 ${String(v.fonte).replace("(Prenhe)", "(Cheia)")}${v.lote ? ` \xB7 lote ${v.lote}` : ""}` : "nunca aparece em registro";
@@ -9678,7 +10072,7 @@ function relatorioNaoPassaram(ix, opcoes2) {
   let faltam = inv.animais.filter((l) => l.resultado === "nao");
   if (op.cat) faltam = faltam.filter((l) => l.cat === op.cat);
   if (op.lote) faltam = faltam.filter((l) => l.loteSistema === op.lote);
-  const linhas = faltam.map((l) => linhaDe(l, ix, toques, hoje)).sort((a, b) => ordemBrinco6(a.brinco, b.brinco));
+  const linhas = faltam.map((l) => linhaDe(l, ix, toques, hoje)).sort((a, b) => ordemBrinco7(a.brinco, b.brinco));
   const nao = noSis.filter((l) => l.resultado === "nao").length;
   const passaram = noSis.length - nao;
   const filtroTxt = [op.cat ? (CATS_INV.find((c) => c.id === op.cat) || {}).nome : "", op.lote ? `lote ${op.lote}` : ""].filter(Boolean).join(" \xB7 ");
@@ -9707,7 +10101,7 @@ function relatorioNaoPassaram(ix, opcoes2) {
       titulo: "Resumo por lote no sistema",
       nota: "Lote do cadastro. Bezerro mamando fica com o lote da m\xE3e.",
       colunas: colunas([["lote", "Lote"], ["total", "No sistema", { align: "right", mono: true }], ["nao", "N\xE3o passaram", { align: "right", mono: true }], ["cats", "Quem faltou", { quebra: true }]]),
-      linhas: [...lotes.values()].sort((a, b) => b.nao - a.nao || ordemBrinco6(a.lote, b.lote)).map((x) => ({ lote: x.lote, total: x.total, nao: x.nao, cats: Object.entries(x.cats).map(([k, n]) => `${k} ${n}`).join(" \xB7 ") }))
+      linhas: [...lotes.values()].sort((a, b) => b.nao - a.nao || ordemBrinco7(a.lote, b.lote)).map((x) => ({ lote: x.lote, total: x.total, nao: x.nao, cats: Object.entries(x.cats).map(([k, n]) => `${k} ${n}`).join(" \xB7 ") }))
     }
   ];
   const sus = linhas.filter((r) => r._l.suspeita);
@@ -9731,7 +10125,7 @@ function relatorioNaoPassaram(ix, opcoes2) {
       linhas: ls
     });
   });
-  const peloMae = op.cat && op.cat !== "mamando" || op.lote ? [] : inv.animais.filter((l) => l.resultado === "mae").sort((a, b) => ordemBrinco6(a.brinco, b.brinco));
+  const peloMae = op.cat && op.cat !== "mamando" || op.lote ? [] : inv.animais.filter((l) => l.resultado === "mae").sort((a, b) => ordemBrinco7(a.brinco, b.brinco));
   if (peloMae.length) {
     secoes.push({
       titulo: "Bezerros contados s\xF3 pela m\xE3e (brinco n\xE3o anotado)",
@@ -9941,6 +10335,8 @@ function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmarNovilhas }) {
   if (!inv) return null;
   const r = resumoInventario(inv);
   const L = lotesInventario(inv);
+  const nSoc = (inv.emSociedade || []).length;
+  const socios = [...new Set((inv.emSociedade || []).map((x) => x.socio).filter(Boolean))].join(", ") || "sociedade";
   const rod = inv.rodada;
   const periodo = `${rod.nome}: desde ${br4(rod.inicio)}${rod.fim ? ` at\xE9 ${br4(rod.fim)}` : ""}`;
   const divTotal = r.loteDif + r.duplos + r.semCadastro + r.fora + inv.confirmadas.length + r.novilhasQuePariram + inv.animais.filter((l) => l.bezerraVelha).length;
@@ -10032,13 +10428,13 @@ function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmarNovilhas }) {
   }
   const BotaoPDF = ({ tipo, children, quiet }) => /* @__PURE__ */ React32.createElement("button", { className: `btn sm${quiet ? " quiet" : ""}`, onClick: () => pdf(tipo), disabled: !!gerando, "data-testid": `inv-pdf-${tipo}` }, gerando === tipo ? /* @__PURE__ */ React32.createElement(Loader214, { size: 16, className: "spin" }) : /* @__PURE__ */ React32.createElement(FileDown7, { size: 16 }), " ", children);
   const Chip2 = ({ on, onClick, children, testid }) => /* @__PURE__ */ React32.createElement("button", { className: `fx-cp${on ? " on" : ""}`, "aria-pressed": on, onClick, "data-testid": testid }, children);
-  return /* @__PURE__ */ React32.createElement("div", { className: "wrap", "data-testid": "inventario" }, /* @__PURE__ */ React32.createElement("div", { className: "head" }, /* @__PURE__ */ React32.createElement("div", null, /* @__PURE__ */ React32.createElement("small", null, "Rebanho vivo x sistema"), /* @__PURE__ */ React32.createElement("h1", null, "Invent\xE1rio"))), /* @__PURE__ */ React32.createElement("p", { className: "sub pd-lead" }, /* @__PURE__ */ React32.createElement("b", null, periodo), ". Dos ", /* @__PURE__ */ React32.createElement("b", null, r.total + r.aConfirmar), " animais (", r.total, " no sistema", r.aConfirmar ? ` + ${r.aConfirmar} a confirmar que passou` : "", "), ", /* @__PURE__ */ React32.createElement("b", null, r.vivos), " foram conferidos vivos (", pct2(r.vivos, r.total + r.aConfirmar), "): ", r.brinco, " pelo brinco e ", r.mae, " bezerros pela m\xE3e.", " ", "Faltam ", /* @__PURE__ */ React32.createElement("b", null, r.nao), ". A data da confer\xEAncia \xE9 a data do manejo."), inv.rodadas.length > 1 && /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, inv.rodadas.map((x, i) => /* @__PURE__ */ React32.createElement(Chip2, { key: x.n, on: inv.iRodada === i, onClick: () => setIR(i), testid: `rodada-${x.n}` }, x.nome, " \xB7 ", br4(x.inicio)))), /* @__PURE__ */ React32.createElement(IndexTabs, { rotulo: "Invent\xE1rio", value: aba, onChange: setAba, tabs: [
+  return /* @__PURE__ */ React32.createElement("div", { className: "wrap", "data-testid": "inventario" }, /* @__PURE__ */ React32.createElement("div", { className: "head" }, /* @__PURE__ */ React32.createElement("div", null, /* @__PURE__ */ React32.createElement("small", null, "Rebanho vivo x sistema"), /* @__PURE__ */ React32.createElement("h1", null, "Invent\xE1rio"))), /* @__PURE__ */ React32.createElement("p", { className: "sub pd-lead" }, /* @__PURE__ */ React32.createElement("b", null, periodo), ". Dos ", /* @__PURE__ */ React32.createElement("b", null, r.total + r.aConfirmar), " animais (", r.total, " no sistema", r.aConfirmar ? ` + ${r.aConfirmar} a confirmar que passou` : "", "), ", /* @__PURE__ */ React32.createElement("b", null, r.vivos), " foram conferidos vivos (", pct2(r.vivos, r.total + r.aConfirmar), "): ", r.brinco, " pelo brinco e ", r.mae, " bezerros pela m\xE3e.", " ", "Faltam ", /* @__PURE__ */ React32.createElement("b", null, r.nao), ". A data da confer\xEAncia \xE9 a data do manejo.", nSoc > 0 && /* @__PURE__ */ React32.createElement(React32.Fragment, null, " ", " ", /* @__PURE__ */ React32.createElement("b", { "data-testid": "inv-em-sociedade" }, nSoc), " animal(is) est\xE3o com o s\xF3cio (", socios, ") e ficam fora desta conta.")), inv.rodadas.length > 1 && /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, inv.rodadas.map((x, i) => /* @__PURE__ */ React32.createElement(Chip2, { key: x.n, on: inv.iRodada === i, onClick: () => setIR(i), testid: `rodada-${x.n}` }, x.nome, " \xB7 ", br4(x.inicio)))), /* @__PURE__ */ React32.createElement(IndexTabs, { rotulo: "Invent\xE1rio", value: aba, onChange: setAba, tabs: [
     { id: "resumo", label: "Resumo" },
     { id: "animais", label: "Animais", count: inv.animais.length },
     { id: "lotes", label: "Lotes", count: L.conferidos.length },
     { id: "faltam", label: "N\xE3o passaram", count: r.nao },
     { id: "divergencias", label: "Diverg\xEAncias", count: divTotal }
-  ] }), aba === "resumo" && /* @__PURE__ */ React32.createElement("div", { style: { marginTop: 14 }, "data-testid": "inv-resumo" }, /* @__PURE__ */ React32.createElement("div", { className: "fx-resumo" }, /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({}) }, /* @__PURE__ */ React32.createElement("small", null, "No sistema"), /* @__PURE__ */ React32.createElement("b", null, r.total), r.aConfirmar ? /* @__PURE__ */ React32.createElement("i", null, "+", r.aConfirmar, " a confirmar") : null), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "brinco" }) }, /* @__PURE__ */ React32.createElement("small", null, "Conferidos pelo brinco"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--green)" } }, r.brinco)), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "mae" }) }, /* @__PURE__ */ React32.createElement("small", null, "Bezerros pela m\xE3e"), /* @__PURE__ */ React32.createElement("b", { style: { color: COR_RES.mae } }, r.mae), /* @__PURE__ */ React32.createElement("i", null, "ao p\xE9, sem brinco anotado")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "nao" }), "data-testid": "kpi-nao" }, /* @__PURE__ */ React32.createElement("small", null, "N\xE3o conferidos"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--amber)" } }, r.nao), /* @__PURE__ */ React32.createElement("i", null, r.suspeitas, " suspeitas")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ extra: "loteDif" }) }, /* @__PURE__ */ React32.createElement("small", null, "Lote diferente"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--late)" } }, r.loteDif), /* @__PURE__ */ React32.createElement("i", null, "sistema x curral")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => setAba("divergencias") }, /* @__PURE__ */ React32.createElement("small", null, "Sem cadastro"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--late)" } }, r.semCadastro), /* @__PURE__ */ React32.createElement("i", null, "brincos anotados"))), /* @__PURE__ */ React32.createElement("div", { className: "pd-tabela-box", style: { maxHeight: "none" } }, /* @__PURE__ */ React32.createElement("table", { className: "pd-tabela", "data-testid": "inv-tabela-cat" }, /* @__PURE__ */ React32.createElement("thead", null, /* @__PURE__ */ React32.createElement("tr", null, /* @__PURE__ */ React32.createElement("th", null, "Categoria"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "No sistema"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Pelo brinco"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Pela m\xE3e"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "N\xE3o conferidos"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "% conferido"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Lote diferente"))), /* @__PURE__ */ React32.createElement("tbody", null, r.porCat.map((c) => /* @__PURE__ */ React32.createElement("tr", { key: c.id, onClick: () => verAnimais({ cat: c.id }), "data-testid": `inv-cat-${c.id}` }, /* @__PURE__ */ React32.createElement("td", null, /* @__PURE__ */ React32.createElement("b", null, c.nome), c.aConfirmar ? /* @__PURE__ */ React32.createElement("small", null, "+", c.aConfirmar, " a confirmar que passaram") : null), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.total), /* @__PURE__ */ React32.createElement("td", { className: "num", style: { color: "var(--green)" } }, c.brinco), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.mae || ""), /* @__PURE__ */ React32.createElement("td", { className: "num", style: { color: c.nao ? "var(--amber)" : void 0 } }, c.nao), /* @__PURE__ */ React32.createElement("td", { className: "num" }, pct2(c.brinco + c.mae, c.total + c.aConfirmar)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.loteDif || ""))), /* @__PURE__ */ React32.createElement("tr", { style: { cursor: "default" } }, /* @__PURE__ */ React32.createElement("td", null, /* @__PURE__ */ React32.createElement("b", null, "Total")), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.total)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.brinco)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.mae)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.nao)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, pct2(r.vivos, r.total + r.aConfirmar))), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.loteDif)))))), /* @__PURE__ */ React32.createElement("div", { className: "pd-pdf", style: { marginTop: 12 } }, /* @__PURE__ */ React32.createElement(BotaoPDF, { tipo: "completo" }, "PDF do invent\xE1rio completo"), /* @__PURE__ */ React32.createElement(BotaoPDF, { tipo: "divergencias", quiet: true }, "PDF das diverg\xEAncias")), /* @__PURE__ */ React32.createElement("details", { className: "pd-defs" }, /* @__PURE__ */ React32.createElement("summary", null, "Como o invent\xE1rio conta"), /* @__PURE__ */ React32.createElement("ul", null, /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "No sistema"), ': matrizes n\xE3o vendidas nem mortas (descarte entra), crias mamando e desmamadas, touros vivos e bois. Crias do hist\xF3rico "a confirmar" s\xF3 entram quando passam no curral.'), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Conferido pelo brinco"), ": o n\xFAmero aparece num manejo, toque, IATF, pesagem, desmama ou parto da rodada."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Pela m\xE3e"), ": bezerro mamando sem o brinco anotado, mas a m\xE3e passou no curral. Conta como vivo, mas vale anotar o brinco no pr\xF3ximo manejo."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Lote conferido"), ": o lote do \xFAltimo manejo da rodada em que o animal passou. O bezerro mamando fica com o lote da m\xE3e."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Rodadas"), ": a primeira come\xE7a em ", br4(inv.inicio), ". Cada toque geral abre a seguinte.")))), aba === "animais" && /* @__PURE__ */ React32.createElement("div", { style: { marginTop: 14 }, "data-testid": "inv-animais" }, /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement(Chip2, { on: !res, onClick: () => setRes("") }, "Todos", /* @__PURE__ */ React32.createElement("b", null, r.total + r.aConfirmar)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "brinco", onClick: () => setRes("brinco"), testid: "inv-f-brinco" }, "Conferidos", /* @__PURE__ */ React32.createElement("b", null, r.brinco)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "mae", onClick: () => setRes("mae"), testid: "inv-f-mae" }, "Pela m\xE3e", /* @__PURE__ */ React32.createElement("b", null, r.mae)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "nao", onClick: () => setRes("nao"), testid: "inv-f-nao" }, "N\xE3o conferidos", /* @__PURE__ */ React32.createElement("b", null, r.nao))), /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement(Chip2, { on: !extra, onClick: () => setExtra("") }, "Sem destaque"), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "loteDif", onClick: () => setExtra("loteDif"), testid: "inv-f-lotedif" }, "Lote diferente", /* @__PURE__ */ React32.createElement("b", null, r.loteDif)), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "suspeita", onClick: () => setExtra("suspeita") }, "Suspeitas", /* @__PURE__ */ React32.createElement("b", null, r.suspeitas)), r.duplos > 0 && /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "duplo", onClick: () => setExtra("duplo") }, "Dois lotes", /* @__PURE__ */ React32.createElement("b", null, r.duplos)), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "obs", onClick: () => setExtra("obs") }, "Com observa\xE7\xE3o"), inv.rodadas.length > 1 && /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "todas", onClick: () => setExtra("todas") }, "Faltaram em todas")), /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement("select", { className: "fx-cp", value: cat, onChange: (e) => setCat(e.target.value), "aria-label": "Categoria", "data-testid": "inv-cat" }, /* @__PURE__ */ React32.createElement("option", { value: "" }, "Todas as categorias"), CATS_INV.map((c) => /* @__PURE__ */ React32.createElement("option", { key: c.id, value: c.id }, c.nome))), /* @__PURE__ */ React32.createElement("select", { className: "fx-cp", value: tipoLote, onChange: (e) => {
+  ] }), aba === "resumo" && /* @__PURE__ */ React32.createElement("div", { style: { marginTop: 14 }, "data-testid": "inv-resumo" }, /* @__PURE__ */ React32.createElement("div", { className: "fx-resumo" }, /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({}) }, /* @__PURE__ */ React32.createElement("small", null, "No sistema"), /* @__PURE__ */ React32.createElement("b", null, r.total), r.aConfirmar ? /* @__PURE__ */ React32.createElement("i", null, "+", r.aConfirmar, " a confirmar") : null), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "brinco" }) }, /* @__PURE__ */ React32.createElement("small", null, "Conferidos pelo brinco"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--green)" } }, r.brinco)), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "mae" }) }, /* @__PURE__ */ React32.createElement("small", null, "Bezerros pela m\xE3e"), /* @__PURE__ */ React32.createElement("b", { style: { color: COR_RES.mae } }, r.mae), /* @__PURE__ */ React32.createElement("i", null, "ao p\xE9, sem brinco anotado")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ res: "nao" }), "data-testid": "kpi-nao" }, /* @__PURE__ */ React32.createElement("small", null, "N\xE3o conferidos"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--amber)" } }, r.nao), /* @__PURE__ */ React32.createElement("i", null, r.suspeitas, " suspeitas")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => verAnimais({ extra: "loteDif" }) }, /* @__PURE__ */ React32.createElement("small", null, "Lote diferente"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--late)" } }, r.loteDif), /* @__PURE__ */ React32.createElement("i", null, "sistema x curral")), /* @__PURE__ */ React32.createElement("button", { className: "fx-kpi", onClick: () => setAba("divergencias") }, /* @__PURE__ */ React32.createElement("small", null, "Sem cadastro"), /* @__PURE__ */ React32.createElement("b", { style: { color: "var(--late)" } }, r.semCadastro), /* @__PURE__ */ React32.createElement("i", null, "brincos anotados")), nSoc > 0 && /* @__PURE__ */ React32.createElement("div", { className: "fx-kpi", "data-testid": "kpi-sociedade", style: { cursor: "default" } }, /* @__PURE__ */ React32.createElement("small", null, "Em sociedade"), /* @__PURE__ */ React32.createElement("b", null, nSoc), /* @__PURE__ */ React32.createElement("i", null, "com o s\xF3cio, fora da conta"))), /* @__PURE__ */ React32.createElement("div", { className: "pd-tabela-box", style: { maxHeight: "none" } }, /* @__PURE__ */ React32.createElement("table", { className: "pd-tabela", "data-testid": "inv-tabela-cat" }, /* @__PURE__ */ React32.createElement("thead", null, /* @__PURE__ */ React32.createElement("tr", null, /* @__PURE__ */ React32.createElement("th", null, "Categoria"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "No sistema"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Pelo brinco"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Pela m\xE3e"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "N\xE3o conferidos"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "% conferido"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Lote diferente"))), /* @__PURE__ */ React32.createElement("tbody", null, r.porCat.map((c) => /* @__PURE__ */ React32.createElement("tr", { key: c.id, onClick: () => verAnimais({ cat: c.id }), "data-testid": `inv-cat-${c.id}` }, /* @__PURE__ */ React32.createElement("td", null, /* @__PURE__ */ React32.createElement("b", null, c.nome), c.aConfirmar ? /* @__PURE__ */ React32.createElement("small", null, "+", c.aConfirmar, " a confirmar que passaram") : null), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.total), /* @__PURE__ */ React32.createElement("td", { className: "num", style: { color: "var(--green)" } }, c.brinco), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.mae || ""), /* @__PURE__ */ React32.createElement("td", { className: "num", style: { color: c.nao ? "var(--amber)" : void 0 } }, c.nao), /* @__PURE__ */ React32.createElement("td", { className: "num" }, pct2(c.brinco + c.mae, c.total + c.aConfirmar)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, c.loteDif || ""))), /* @__PURE__ */ React32.createElement("tr", { style: { cursor: "default" } }, /* @__PURE__ */ React32.createElement("td", null, /* @__PURE__ */ React32.createElement("b", null, "Total")), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.total)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.brinco)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.mae)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.nao)), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, pct2(r.vivos, r.total + r.aConfirmar))), /* @__PURE__ */ React32.createElement("td", { className: "num" }, /* @__PURE__ */ React32.createElement("b", null, r.loteDif)))))), /* @__PURE__ */ React32.createElement("div", { className: "pd-pdf", style: { marginTop: 12 } }, /* @__PURE__ */ React32.createElement(BotaoPDF, { tipo: "completo" }, "PDF do invent\xE1rio completo"), /* @__PURE__ */ React32.createElement(BotaoPDF, { tipo: "divergencias", quiet: true }, "PDF das diverg\xEAncias")), /* @__PURE__ */ React32.createElement("details", { className: "pd-defs" }, /* @__PURE__ */ React32.createElement("summary", null, "Como o invent\xE1rio conta"), /* @__PURE__ */ React32.createElement("ul", null, /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "No sistema"), ': matrizes n\xE3o vendidas nem mortas (descarte entra), crias mamando e desmamadas, touros vivos e bois. Crias do hist\xF3rico "a confirmar" s\xF3 entram quando passam no curral.'), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Conferido pelo brinco"), ": o n\xFAmero aparece num manejo, toque, IATF, pesagem, desmama ou parto da rodada."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Pela m\xE3e"), ": bezerro mamando sem o brinco anotado, mas a m\xE3e passou no curral. Conta como vivo, mas vale anotar o brinco no pr\xF3ximo manejo."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Lote conferido"), ": o lote do \xFAltimo manejo da rodada em que o animal passou. O bezerro mamando fica com o lote da m\xE3e."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Em sociedade"), ": animal que est\xE1 com o s\xF3cio (gado a meia) n\xE3o est\xE1 na fazenda: sai da conta. Quando voltar, entra de novo."), /* @__PURE__ */ React32.createElement("li", null, /* @__PURE__ */ React32.createElement("b", null, "Rodadas"), ": a primeira come\xE7a em ", br4(inv.inicio), ". Cada toque geral abre a seguinte.")))), aba === "animais" && /* @__PURE__ */ React32.createElement("div", { style: { marginTop: 14 }, "data-testid": "inv-animais" }, /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement(Chip2, { on: !res, onClick: () => setRes("") }, "Todos", /* @__PURE__ */ React32.createElement("b", null, r.total + r.aConfirmar)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "brinco", onClick: () => setRes("brinco"), testid: "inv-f-brinco" }, "Conferidos", /* @__PURE__ */ React32.createElement("b", null, r.brinco)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "mae", onClick: () => setRes("mae"), testid: "inv-f-mae" }, "Pela m\xE3e", /* @__PURE__ */ React32.createElement("b", null, r.mae)), /* @__PURE__ */ React32.createElement(Chip2, { on: res === "nao", onClick: () => setRes("nao"), testid: "inv-f-nao" }, "N\xE3o conferidos", /* @__PURE__ */ React32.createElement("b", null, r.nao))), /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement(Chip2, { on: !extra, onClick: () => setExtra("") }, "Sem destaque"), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "loteDif", onClick: () => setExtra("loteDif"), testid: "inv-f-lotedif" }, "Lote diferente", /* @__PURE__ */ React32.createElement("b", null, r.loteDif)), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "suspeita", onClick: () => setExtra("suspeita") }, "Suspeitas", /* @__PURE__ */ React32.createElement("b", null, r.suspeitas)), r.duplos > 0 && /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "duplo", onClick: () => setExtra("duplo") }, "Dois lotes", /* @__PURE__ */ React32.createElement("b", null, r.duplos)), /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "obs", onClick: () => setExtra("obs") }, "Com observa\xE7\xE3o"), inv.rodadas.length > 1 && /* @__PURE__ */ React32.createElement(Chip2, { on: extra === "todas", onClick: () => setExtra("todas") }, "Faltaram em todas")), /* @__PURE__ */ React32.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React32.createElement("select", { className: "fx-cp", value: cat, onChange: (e) => setCat(e.target.value), "aria-label": "Categoria", "data-testid": "inv-cat" }, /* @__PURE__ */ React32.createElement("option", { value: "" }, "Todas as categorias"), CATS_INV.map((c) => /* @__PURE__ */ React32.createElement("option", { key: c.id, value: c.id }, c.nome))), /* @__PURE__ */ React32.createElement("select", { className: "fx-cp", value: tipoLote, onChange: (e) => {
     setTipoLote(e.target.value);
     setLote("");
   }, "aria-label": "Qual lote" }, /* @__PURE__ */ React32.createElement("option", { value: "sistema" }, "Lote no sistema"), /* @__PURE__ */ React32.createElement("option", { value: "conferido" }, "Lote conferido")), /* @__PURE__ */ React32.createElement("select", { className: "fx-cp", value: lote, onChange: (e) => setLote(e.target.value), "aria-label": "Lote", "data-testid": "inv-lote" }, /* @__PURE__ */ React32.createElement("option", { value: "" }, "Todos os lotes"), lotesOpc.map((x) => /* @__PURE__ */ React32.createElement("option", { key: x, value: x }, x)))), /* @__PURE__ */ React32.createElement("label", { className: "search fx-search" }, /* @__PURE__ */ React32.createElement(Search10, null), /* @__PURE__ */ React32.createElement("input", { placeholder: "Buscar brinco (animal, m\xE3e ou cria)", "aria-label": "Buscar brinco no invent\xE1rio", inputMode: "numeric", value: busca, onChange: (e) => setBusca(e.target.value) })), /* @__PURE__ */ React32.createElement("div", { className: "pd-pdf" }, /* @__PURE__ */ React32.createElement(BotaoPDF, { tipo: "lista" }, "PDF desta lista (", lista5.length, ")")), /* @__PURE__ */ React32.createElement("div", { className: "pd-tabela-box" }, /* @__PURE__ */ React32.createElement("table", { className: "pd-tabela inv-tabela", "data-testid": "inv-tabela" }, /* @__PURE__ */ React32.createElement("thead", null, /* @__PURE__ */ React32.createElement("tr", null, /* @__PURE__ */ React32.createElement("th", null, "Brinco"), /* @__PURE__ */ React32.createElement("th", null, "Categoria"), /* @__PURE__ */ React32.createElement("th", null, "Lote no sistema"), /* @__PURE__ */ React32.createElement("th", null, "Lote conferido"), /* @__PURE__ */ React32.createElement("th", null, "Conferido"), /* @__PURE__ */ React32.createElement("th", null, "Nascimento"), /* @__PURE__ */ React32.createElement("th", null, "M\xE3e / cria"), /* @__PURE__ */ React32.createElement("th", null, "Situa\xE7\xE3o"), /* @__PURE__ */ React32.createElement("th", null, "Obs."))), /* @__PURE__ */ React32.createElement("tbody", null, lista5.length === 0 && /* @__PURE__ */ React32.createElement("tr", null, /* @__PURE__ */ React32.createElement("td", { colSpan: 9, className: "mut" }, "Nenhum animal com esse filtro.")), lista5.map((l) => /* @__PURE__ */ React32.createElement("tr", { key: l.k, onClick: () => abrir(l.k), "data-testid": `inv-${l.brinco}` }, /* @__PURE__ */ React32.createElement("td", { className: "br" }, l.brinco, /* @__PURE__ */ React32.createElement("small", { style: { color: COR_RES[l.resultado] } }, RESULTADOS[l.resultado])), /* @__PURE__ */ React32.createElement("td", null, l.rot, /* @__PURE__ */ React32.createElement("small", null, [l.sexo === "F" ? "f\xEAmea" : "macho", l.raca].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ React32.createElement("td", null, l.loteSistema || /* @__PURE__ */ React32.createElement("span", { className: "mut" }, "sem lote")), /* @__PURE__ */ React32.createElement("td", null, l.loteConferido ? /* @__PURE__ */ React32.createElement("span", { style: { color: l.loteDif ? "var(--late)" : "var(--green)" } }, l.loteConferido) : /* @__PURE__ */ React32.createElement("span", { className: "mut" }, "\u2014"), l.duplo && /* @__PURE__ */ React32.createElement("small", { className: "late" }, "tamb\xE9m em ", l.lotesConf.filter((x) => x !== l.loteConferido).join(", "))), /* @__PURE__ */ React32.createElement("td", null, l.resultado !== "nao" && l.conf ? /* @__PURE__ */ React32.createElement(React32.Fragment, null, br4(l.conf.data), /* @__PURE__ */ React32.createElement("small", null, l.resultado === "mae" ? `pela m\xE3e ${l.mae}` : l.conf.fonte)) : /* @__PURE__ */ React32.createElement("span", { className: "mut" }, l.ultimoAntes ? `antes: ${br4(l.ultimoAntes.data)}` : "nunca")), /* @__PURE__ */ React32.createElement("td", null, l.nasc ? br4(l.nasc) : /* @__PURE__ */ React32.createElement("span", { className: "mut" }, "\u2014"), l.idadeMeses !== null && /* @__PURE__ */ React32.createElement("small", null, l.idadeMeses, " meses")), /* @__PURE__ */ React32.createElement("td", null, l.mae ? /* @__PURE__ */ React32.createElement(React32.Fragment, null, "m\xE3e ", l.mae) : l.criaAoPe ? /* @__PURE__ */ React32.createElement(React32.Fragment, null, "cria ", l.criaAoPe.brinco, /* @__PURE__ */ React32.createElement("small", null, "ao p\xE9, ", br4(l.criaAoPe.nasc))) : /* @__PURE__ */ React32.createElement("span", { className: "mut" }, "\u2014")), /* @__PURE__ */ React32.createElement("td", null, l.status, /* @__PURE__ */ React32.createElement("small", null, txtSit(l).split(" \xB7 ").slice(1).join(" \xB7 "))), /* @__PURE__ */ React32.createElement("td", { className: "acao" }, [...l.notas, ...l.motivos].join("; ") || (l.confirmada ? "a confirmar: est\xE1 na fazenda" : "")))))))), aba === "lotes" && /* @__PURE__ */ React32.createElement("div", { style: { marginTop: 14 }, "data-testid": "inv-lotes" }, /* @__PURE__ */ React32.createElement("p", { className: "sub" }, "Os lotes do sistema ainda usam os nomes antigos. Abaixo, cada lote do curral com quantos animais passaram e de qual lote do sistema eles vieram."), /* @__PURE__ */ React32.createElement("div", { className: "pd-tabela-box", style: { maxHeight: "none", marginBottom: 14 } }, /* @__PURE__ */ React32.createElement("table", { className: "pd-tabela" }, /* @__PURE__ */ React32.createElement("thead", null, /* @__PURE__ */ React32.createElement("tr", null, /* @__PURE__ */ React32.createElement("th", null, "Lote conferido"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Passaram"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Mesmo lote no sistema"), /* @__PURE__ */ React32.createElement("th", null, "No sistema est\xE3o em"), /* @__PURE__ */ React32.createElement("th", null, "Categorias"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Sem cadastro"), /* @__PURE__ */ React32.createElement("th", { className: "num" }, "Fora do rebanho"))), /* @__PURE__ */ React32.createElement("tbody", null, L.conferidos.map((x) => /* @__PURE__ */ React32.createElement("tr", { key: x.lote, onClick: () => {
@@ -10055,10 +10451,207 @@ function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmarNovilhas }) {
   } }, /* @__PURE__ */ React32.createElement(CheckCircle2, { size: 16 }), " Passar para novilha")), r.novilhasQuePariram > 0 && /* @__PURE__ */ React32.createElement("section", { className: "fx-card", style: { marginBottom: 12 }, "data-testid": "inv-novilhas-pariram" }, /* @__PURE__ */ React32.createElement("h3", null, "Novilhas que j\xE1 pariram (", r.novilhasQuePariram, ")"), /* @__PURE__ */ React32.createElement("p", { className: "sub" }, "Est\xE3o como Novilha no cadastro, mas t\xEAm parto registrado. Pela ficha, troque a categoria (prim\xEDpara ou vaca)."), inv.animais.filter((l) => l.novilhaQuePariu).map((l) => /* @__PURE__ */ React32.createElement("button", { key: l.k, className: "fx-li", onClick: () => abrir(l.k) }, /* @__PURE__ */ React32.createElement("span", { className: "fx-bb" }, l.brinco, /* @__PURE__ */ React32.createElement("small", null, l.rot)), /* @__PURE__ */ React32.createElement("span", { className: "fx-two" }, /* @__PURE__ */ React32.createElement("b", null, l.nPartos, " parto(s), \xFAltimo em ", br4(l.ultimoParto)), /* @__PURE__ */ React32.createElement("span", null, "lote conferido: ", l.loteConferido || "\u2014"))))), /* @__PURE__ */ React32.createElement("section", { className: "fx-card" }, /* @__PURE__ */ React32.createElement("h3", null, "N\xE3o conferidos (", r.nao, ")"), /* @__PURE__ */ React32.createElement("p", { className: "sub" }, "N\xE3o apareceram em nada da rodada. ", r.suspeitas, " j\xE1 pesavam contra na Produtividade. ", /* @__PURE__ */ React32.createElement("button", { className: "link", onClick: () => verAnimais({ res: "nao" }) }, "Ver a lista"), " \xB7 ", /* @__PURE__ */ React32.createElement("button", { className: "link", onClick: () => setAba("faltam") }, "Relat\xF3rio detalhado")))));
 }
 
+// src/telas/Sociedade.jsx
+import React33, { useMemo as useMemo28, useState as useState32 } from "react";
+import { Plus as Plus12, FileDown as FileDown8, Loader2 as Loader215, Pencil as Pencil3, LogOut, Lock as Lock3 } from "lucide-react";
+var br5 = (d) => d ? formatarDataBR(d) : "\u2014";
+var kg = (n) => n === null || n === void 0 ? "\u2014" : `${fmtNum(n, 1)} kg`;
+var rs = (n) => n === null || n === void 0 ? "\u2014" : fmtBRL(n);
+var COR_SIT = { "Com o s\xF3cio": "var(--amber)", Voltou: "var(--green)", Vendido: "var(--blue, #6aa5d8)", Morto: "var(--late)" };
+function Msg({ r, onClose }) {
+  if (!r) return null;
+  return /* @__PURE__ */ React33.createElement(Aviso, { tipo: r.ok ? "ok" : void 0, onClose }, r.msg);
+}
+function FormSociedade({ s: s2, hoje, onSalvar, onFechar }) {
+  const [socio, setSocio] = useState32(s2 ? s2.socio : "");
+  const [data, setData] = useState32(s2 ? s2.data : hoje);
+  const [perc, setPerc] = useState32(s2 ? String(s2.percSocio) : "");
+  const [percFaz, setPercFaz] = useState32(s2 ? String(s2.percFazenda) : "");
+  const [regra, setRegra] = useState32(s2 ? s2.regra : "");
+  const [obs, setObs] = useState32(s2 ? s2.obs : "");
+  const [dataFim, setDataFim] = useState32(s2 ? s2.dataFim : "");
+  const [r, setR] = useState32(null);
+  const lerN = (v) => String(v).trim() === "" ? NaN : Number(String(v).replace(",", "."));
+  const p = lerN(perc);
+  const pf = lerN(percFaz);
+  const okPerc = Number.isFinite(p) && p >= 0 && p <= 100;
+  const soma100 = okPerc && Number.isFinite(pf) && Math.abs(p + pf - 100) < 5e-3;
+  const resto = (v) => {
+    const n = lerN(v);
+    return Number.isFinite(n) && n >= 0 && n <= 100 ? String(Math.round((100 - n) * 100) / 100).replace(".", ",") : "";
+  };
+  function salvar2() {
+    if (!okPerc) {
+      setR({ ok: false, msg: "Digite a % do s\xF3cio (de 0 a 100)." });
+      return;
+    }
+    if (!soma100) {
+      setR({ ok: false, msg: `As duas porcentagens precisam somar 100 (agora somam ${Number.isFinite(pf) ? Math.round((p + pf) * 100) / 100 : "?"}).` });
+      return;
+    }
+    const res = s2 ? onSalvar(planoAtualizarSociedade({ eventos: s2._eventos }, s2.id, { socio, data, percSocio: perc, regra, observacoes: obs, dataFim, status: dataFim ? "Encerrada" : "Em andamento" }), "sociedade") : onSalvar(planoNovaSociedade({ socio, data, percSocio: perc, regra, observacoes: obs }), "nova sociedade");
+    setR(res);
+    if (res.ok) onFechar(res);
+  }
+  return /* @__PURE__ */ React33.createElement(Modal, { titulo: s2 ? `Sociedade com ${s2.socio}` : "Nova sociedade (gado a meia)", onClose: () => onFechar(null) }, /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-socio" }, "S\xF3cio"), /* @__PURE__ */ React33.createElement("input", { id: "soc-socio", value: socio, onChange: (e) => setSocio(e.target.value), placeholder: "Ex.: Edvan", "data-testid": "soc-socio" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-data" }, "Data de in\xEDcio (sa\xEDda dos animais)"), /* @__PURE__ */ React33.createElement("input", { id: "soc-data", type: "date", value: data, onChange: (e) => setData(e.target.value), "data-testid": "soc-data" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-perc" }, "% do rendimento: s\xF3cio"), /* @__PURE__ */ React33.createElement("input", { id: "soc-perc", inputMode: "decimal", value: perc, placeholder: "Digite, ex.: 70", onChange: (e) => {
+    setPerc(e.target.value);
+    setPercFaz(resto(e.target.value));
+  }, "data-testid": "soc-perc" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-perc-faz" }, "% do rendimento: fazenda"), /* @__PURE__ */ React33.createElement("input", { id: "soc-perc-faz", inputMode: "decimal", value: percFaz, placeholder: "Digite, ex.: 30", onChange: (e) => {
+    setPercFaz(e.target.value);
+    setPerc(resto(e.target.value));
+  }, "data-testid": "soc-perc-faz" }), /* @__PURE__ */ React33.createElement("div", { className: "hint" }, soma100 ? `${p}% ${socio || "s\xF3cio"} e ${pf}% fazenda sobre o rendimento (peso final menos peso de sa\xEDda).` : "Digite uma das duas e a outra se completa (a soma tem que dar 100). Cada sociedade tem a sua.")), s2 && /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-fim" }, "Data final"), /* @__PURE__ */ React33.createElement("input", { id: "soc-fim", type: "date", value: dataFim, onChange: (e) => setDataFim(e.target.value), "data-testid": "soc-fim" }), /* @__PURE__ */ React33.createElement("div", { className: "hint" }, "Deixe em branco enquanto n\xE3o for combinada a venda e o peso.")), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-regra" }, "Combinado (opcional)"), /* @__PURE__ */ React33.createElement("textarea", { id: "soc-regra", style: { minHeight: 80 }, value: regra, onChange: (e) => setRegra(e.target.value), placeholder: "Em branco: o app escreve o padr\xE3o (rendimento = peso final menos sa\xEDda; sem data final)." })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-obs" }, "Observa\xE7\xF5es"), /* @__PURE__ */ React33.createElement("textarea", { id: "soc-obs", style: { minHeight: 60 }, value: obs, onChange: (e) => setObs(e.target.value) })), /* @__PURE__ */ React33.createElement(Msg, { r, onClose: () => setR(null) }), /* @__PURE__ */ React33.createElement("button", { className: "btn wide", onClick: salvar2, "data-testid": "soc-salvar" }, s2 ? "Salvar" : "Criar sociedade"));
+}
+function IncluirAnimais({ s: s2, ix, an, onGravar, onFechar }) {
+  const [texto, setTexto] = useState32("");
+  const [linhas, setLinhas] = useState32(null);
+  const [r, setR] = useState32(null);
+  const rotCand = (c) => [c.rot, c.situacao, c.lote, c.nasc ? `nasc. ${br5(c.nasc)}` : "", c.passou ? `passou no curral em ${br5(c.passou)}` : ""].filter(Boolean).join(" \xB7 ");
+  function conferir() {
+    const l = lerListaAnimais(texto).map((x) => {
+      const cands = candidatosPorBrinco(ix, x.brinco, an.vistos, an.inicio);
+      const auto = ligacaoAutomatica(cands);
+      return { ...x, cands, sel: auto ? cands.indexOf(auto) : -1, aviso: auto ? "" : motivoSemLigacao(cands) };
+    });
+    setLinhas(l);
+    setR(null);
+  }
+  function incluir() {
+    const ls = linhas.map((x) => ({ brinco: x.brinco, peso: x.peso, obs: x.obs, cand: x.sel >= 0 ? { criaId: x.cands[x.sel].criaId, matrizId: x.cands[x.sel].matrizId } : null }));
+    const res = onGravar(planoAdicionarAnimais({ eventos: ix.dados.eventos }, s2.id, ls), `sociedade: ${ls.length} animais`);
+    setR(res);
+    if (res.ok) onFechar(res);
+  }
+  const erros = linhas ? linhas.filter((x) => x.erro).length : 0;
+  return /* @__PURE__ */ React33.createElement(Modal, { titulo: `Incluir animais \xB7 ${s2.socio}`, onClose: () => onFechar(null) }, !linhas ? /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "soc-lista" }, "Lista da folha: um animal por linha, brinco e peso de sa\xEDda"), /* @__PURE__ */ React33.createElement("textarea", { id: "soc-lista", value: texto, onChange: (e) => setTexto(e.target.value), placeholder: "5022 - 162\n5002 - 194\n5018 - 155 - preta", "data-testid": "soc-lista" }), /* @__PURE__ */ React33.createElement("div", { className: "hint" }, "Pode copiar do jeito que est\xE1 no papel. Brinco com h\xEDfen (50-02) vale como 5002. O que vier depois do peso vira observa\xE7\xE3o.")), /* @__PURE__ */ React33.createElement("button", { className: "btn wide", onClick: conferir, disabled: !texto.trim(), "data-testid": "soc-conferir" }, "Conferir lista")) : /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("p", { className: "sub", style: { marginTop: 0 } }, linhas.length, " linha(s). Em cada animal, escolha com qual cadastro ligar. ", /* @__PURE__ */ React33.createElement("b", null, "Sem liga\xE7\xE3o"), " \xE9 para o animal que n\xE3o est\xE1 no sistema ou que tem o mesmo n\xFAmero de outro animal (o do cadastro fica como est\xE1)."), erros > 0 && /* @__PURE__ */ React33.createElement(Aviso, null, erros, " linha(s) sem brinco ou peso v\xE1lido. Volte e corrija a lista."), /* @__PURE__ */ React33.createElement("div", { className: "pd-tabela-box", style: { maxHeight: 360 } }, /* @__PURE__ */ React33.createElement("table", { className: "pd-tabela", "data-testid": "soc-previa" }, /* @__PURE__ */ React33.createElement("thead", null, /* @__PURE__ */ React33.createElement("tr", null, /* @__PURE__ */ React33.createElement("th", null, "Brinco"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Sa\xEDda"), /* @__PURE__ */ React33.createElement("th", null, "Ligar com"), /* @__PURE__ */ React33.createElement("th", null, "Obs."))), /* @__PURE__ */ React33.createElement("tbody", null, linhas.map((x, i) => /* @__PURE__ */ React33.createElement("tr", { key: i, style: { cursor: "default" }, "data-testid": `soc-linha-${x.brinco}` }, /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("b", null, x.brinco || "?")), /* @__PURE__ */ React33.createElement("td", { className: "num" }, x.peso || "?"), /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("select", { value: x.sel, "aria-label": `Ligar o ${x.brinco}`, onChange: (e) => setLinhas(linhas.map((y, j) => j === i ? { ...y, sel: Number(e.target.value) } : y)), style: { maxWidth: 280 } }, /* @__PURE__ */ React33.createElement("option", { value: -1 }, "Sem liga\xE7\xE3o"), x.cands.map((c, j) => /* @__PURE__ */ React33.createElement("option", { key: c.k, value: j }, rotCand(c)))), x.sel < 0 && x.aviso && /* @__PURE__ */ React33.createElement("small", { className: "mut", style: { display: "block" } }, x.aviso)), /* @__PURE__ */ React33.createElement("td", null, x.obs)))))), /* @__PURE__ */ React33.createElement(Msg, { r, onClose: () => setR(null) }), /* @__PURE__ */ React33.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React33.createElement("button", { className: "btn quiet", onClick: () => setLinhas(null) }, "Voltar"), /* @__PURE__ */ React33.createElement("button", { className: "btn", style: { flex: 1 }, onClick: incluir, disabled: erros > 0, "data-testid": "soc-incluir" }, "Incluir ", linhas.length, " animal(is)"))));
+}
+function DarSaida({ s: s2, ix, hoje, onGravar, onFechar }) {
+  const [sit, setSit] = useState32("Vendido");
+  const [data, setData] = useState32(hoje);
+  const [comprador, setComprador] = useState32("");
+  const [vkg, setVkg] = useState32("");
+  const [texto, setTexto] = useState32("");
+  const [r, setR] = useState32(null);
+  const abertos = s2.itens.filter((i) => i.situacao === SIT_COM_SOCIO);
+  function gravar() {
+    const linhas = lerListaAnimais(texto).map((x) => ({ brinco: x.brinco, pesoFinal: x.peso }));
+    const res = onGravar(planoDarSaida(ix, s2.id, { situacao: sit, data, comprador, valorKg: vkg, hoje }, linhas), `sociedade: sa\xEDda (${sit})`);
+    setR(res);
+    if (res.ok) onFechar(res);
+  }
+  return /* @__PURE__ */ React33.createElement(Modal, { titulo: `Dar sa\xEDda \xB7 ${s2.socio}`, onClose: () => onFechar(null) }, /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-sit" }, "O que aconteceu"), /* @__PURE__ */ React33.createElement("select", { id: "sd-sit", value: sit, onChange: (e) => setSit(e.target.value), "data-testid": "saida-sit" }, /* @__PURE__ */ React33.createElement("option", { value: "Vendido" }, "Vendido"), /* @__PURE__ */ React33.createElement("option", { value: "Voltou" }, "Voltou para a fazenda"), /* @__PURE__ */ React33.createElement("option", { value: "Morto" }, "Morreu"))), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-data" }, "Data"), /* @__PURE__ */ React33.createElement("input", { id: "sd-data", type: "date", value: data, onChange: (e) => setData(e.target.value), "data-testid": "saida-data" })), sit === "Vendido" && /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-comp" }, "Comprador"), /* @__PURE__ */ React33.createElement("input", { id: "sd-comp", value: comprador, onChange: (e) => setComprador(e.target.value), "data-testid": "saida-comprador" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-vkg" }, "Valor por kg (R$)"), /* @__PURE__ */ React33.createElement("input", { id: "sd-vkg", inputMode: "decimal", value: vkg, onChange: (e) => setVkg(e.target.value), placeholder: "Ex.: 9,50", "data-testid": "saida-vkg" }))), sit === "Voltou" && /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-vkg" }, "Valor por kg do acerto (R$, opcional)"), /* @__PURE__ */ React33.createElement("input", { id: "sd-vkg", inputMode: "decimal", value: vkg, onChange: (e) => setVkg(e.target.value), placeholder: "Para calcular em R$ a parte do s\xF3cio", "data-testid": "saida-vkg" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "sd-lista" }, sit === "Morto" ? "Brincos (peso \xE9 opcional)" : "Brinco e peso final, um por linha"), /* @__PURE__ */ React33.createElement("textarea", { id: "sd-lista", value: texto, onChange: (e) => setTexto(e.target.value), placeholder: "5022 - 230\n5002 - 241", "data-testid": "saida-lista" }), /* @__PURE__ */ React33.createElement("div", { className: "hint" }, "Ainda com o s\xF3cio: ", abertos.length, ".", " ", /* @__PURE__ */ React33.createElement("button", { type: "button", className: "chip", style: { display: "inline-flex" }, onClick: () => setTexto(abertos.map((i) => `${i.brinco} - `).join("\n")), "data-testid": "saida-todos" }, "Colocar todos os brincos na lista")), sit === "Vendido" && /* @__PURE__ */ React33.createElement("div", { className: "hint" }, "Vendido d\xE1 baixa no cadastro dos animais ligados. Os sem liga\xE7\xE3o s\xF3 ficam registrados aqui.")), /* @__PURE__ */ React33.createElement(Msg, { r, onClose: () => setR(null) }), /* @__PURE__ */ React33.createElement("button", { className: "btn wide", onClick: gravar, disabled: !texto.trim(), "data-testid": "saida-gravar" }, "Gravar sa\xEDda"));
+}
+function EditarItem({ item, ix, onGravar, onFechar }) {
+  const [f, setF] = useState32({
+    brinco: item.brinco,
+    pesoSaida: String(item.pesoSaida ?? ""),
+    situacao: item.situacao,
+    dataFim: item.dataFim,
+    pesoFinal: item.pesoFinal === null ? "" : String(item.pesoFinal),
+    comprador: item.comprador,
+    valorKg: item.valorKg === null ? "" : String(item.valorKg),
+    observacoes: item.obs
+  });
+  const [r, setR] = useState32(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  function salvar2() {
+    const campos = {};
+    Object.keys(f).forEach((k) => {
+      const antes = k === "observacoes" ? item.obs : item[k] === null || item[k] === void 0 ? "" : String(item[k]);
+      if (String(f[k]) !== antes) campos[k] = f[k];
+    });
+    if (!Object.keys(campos).length) {
+      onFechar(null);
+      return;
+    }
+    if ("valorKg" in campos || "pesoFinal" in campos) campos.valor = "";
+    const res = onGravar(planoAtualizarItem({ eventos: ix.dados.eventos }, item.id, campos), `sociedade: animal ${item.brinco}`);
+    setR(res);
+    if (res.ok) onFechar(res);
+  }
+  return /* @__PURE__ */ React33.createElement(Modal, { titulo: `Animal ${item.brinco}`, onClose: () => onFechar(null) }, /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-brinco" }, "Brinco"), /* @__PURE__ */ React33.createElement("input", { id: "ei-brinco", value: f.brinco, onChange: set("brinco") })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-saida" }, "Peso de sa\xEDda (kg)"), /* @__PURE__ */ React33.createElement("input", { id: "ei-saida", inputMode: "decimal", value: f.pesoSaida, onChange: set("pesoSaida"), "data-testid": "item-peso-saida" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-sit" }, "Situa\xE7\xE3o"), /* @__PURE__ */ React33.createElement("select", { id: "ei-sit", value: f.situacao, onChange: set("situacao") }, SITUACOES_ITEM.map((x) => /* @__PURE__ */ React33.createElement("option", { key: x }, x))), /* @__PURE__ */ React33.createElement("div", { className: "hint" }, 'Para vender dando baixa no cadastro, use "Dar sa\xEDda". Aqui voc\xEA s\xF3 corrige o registro da sociedade.')), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-fim" }, "Data de sa\xEDda da sociedade (volta, venda ou morte)"), /* @__PURE__ */ React33.createElement("input", { id: "ei-fim", type: "date", value: f.dataFim, onChange: set("dataFim") })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-pf" }, "Peso final (kg)"), /* @__PURE__ */ React33.createElement("input", { id: "ei-pf", inputMode: "decimal", value: f.pesoFinal, onChange: set("pesoFinal"), "data-testid": "item-peso-final" })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-comp" }, "Comprador"), /* @__PURE__ */ React33.createElement("input", { id: "ei-comp", value: f.comprador, onChange: set("comprador") })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-vkg" }, "Valor por kg (R$)"), /* @__PURE__ */ React33.createElement("input", { id: "ei-vkg", inputMode: "decimal", value: f.valorKg, onChange: set("valorKg") })), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "ei-obs" }, "Observa\xE7\xF5es"), /* @__PURE__ */ React33.createElement("textarea", { id: "ei-obs", style: { minHeight: 60 }, value: f.observacoes, onChange: set("observacoes") })), /* @__PURE__ */ React33.createElement(Msg, { r, onClose: () => setR(null) }), /* @__PURE__ */ React33.createElement("button", { className: "btn wide", onClick: salvar2, "data-testid": "item-salvar" }, "Salvar"));
+}
+function Encerrar({ s: s2, ix, hoje, onGravar, onFechar }) {
+  const [data, setData] = useState32(hoje);
+  const [r, setR] = useState32(null);
+  const abertos = s2.totais.comSocio;
+  function gravar() {
+    const p = planoEncerrar({ eventos: ix.dados.eventos }, s2.id, data);
+    const res = onGravar(p, "sociedade encerrada");
+    setR(res);
+    if (res.ok) onFechar(res);
+  }
+  return /* @__PURE__ */ React33.createElement(Modal, { titulo: `Encerrar a sociedade com ${s2.socio}`, onClose: () => onFechar(null) }, /* @__PURE__ */ React33.createElement("p", { className: "sub", style: { marginTop: 0 } }, 'Encerrar marca a data final e a situa\xE7\xE3o "Encerrada". Os animais e os n\xFAmeros continuam no relat\xF3rio.'), abertos > 0 && /* @__PURE__ */ React33.createElement(Aviso, null, "Ainda h\xE1 ", abertos, " animal(is) com o s\xF3cio. D\xEA sa\xEDda neles antes (voltou, vendido ou morto), ou encerre assim mesmo."), /* @__PURE__ */ React33.createElement("div", { className: "fld" }, /* @__PURE__ */ React33.createElement("label", { htmlFor: "en-data" }, "Data final"), /* @__PURE__ */ React33.createElement("input", { id: "en-data", type: "date", value: data, onChange: (e) => setData(e.target.value), "data-testid": "encerrar-data" })), /* @__PURE__ */ React33.createElement(Msg, { r, onClose: () => setR(null) }), /* @__PURE__ */ React33.createElement("button", { className: "btn wide", onClick: gravar, "data-testid": "encerrar-gravar" }, "Encerrar sociedade"));
+}
+function Sociedade({ dados, hoje, ownerMode, scriptAntigo, onGravar }) {
+  const ix = useMemo28(() => indiceRebanho(dados, hoje), [dados, hoje]);
+  const socs = useMemo28(() => listarSociedades(dados), [dados]);
+  const [selId, setSelId] = useState32(null);
+  const [modal, setModal] = useState32(null);
+  const [msg, setMsg] = useState32(null);
+  const [gerando, setGerando] = useState32(false);
+  const an = useMemo28(() => modal && modal.tipo === "animais" ? analisarConferencia(ix) : null, [modal, ix]);
+  const s2 = socs.find((x) => x.id === selId) || socs[0] || null;
+  const matPorId = useMemo28(() => new Map(dados.matrizes.map((m) => [m.id, m])), [dados.matrizes]);
+  if (!ownerMode) {
+    return /* @__PURE__ */ React33.createElement("div", { className: "wrap" }, /* @__PURE__ */ React33.createElement("div", { className: "head" }, /* @__PURE__ */ React33.createElement("div", null, /* @__PURE__ */ React33.createElement("small", null, "S\xF3 o propriet\xE1rio"), /* @__PURE__ */ React33.createElement("h1", null, "Sociedade"))), /* @__PURE__ */ React33.createElement("p", { className: "sub" }, /* @__PURE__ */ React33.createElement(Lock3, { size: 14 }), " Entre como propriet\xE1rio para ver e lan\xE7ar as sociedades."));
+  }
+  const ligacao = (i) => {
+    if (i.matrizId) {
+      const m = matPorId.get(i.matrizId);
+      return m ? `${m.categoria || "Matriz"}${m.lote ? ` \xB7 ${m.lote}` : ""}` : "cadastro";
+    }
+    if (i.criaId) {
+      const c = ix.criaPorId.get(i.criaId);
+      return c ? c.situacao === "confirmar" ? "cria a confirmar" : `cria \xB7 ${c.situacao}` : "cria";
+    }
+    return "sem liga\xE7\xE3o";
+  };
+  const gravar = (plano, rotulo) => {
+    const res = onGravar(plano, rotulo);
+    setMsg(res);
+    return res;
+  };
+  const fechar = (res) => {
+    setModal(null);
+    if (res && res.ok) setMsg(res);
+  };
+  const T = s2 ? s2.totais : null;
+  async function pdf() {
+    setGerando(true);
+    try {
+      await baixarPDF({
+        titulo: `Sociedade com ${s2.socio}`,
+        subtitulo: `In\xEDcio em ${br5(s2.data)} \xB7 ${textoDivisao(s2)} \xB7 ${s2.dataFim ? `encerrada em ${br5(s2.dataFim)}` : "sem data final (fecha quando combinar a venda e o peso)"} \xB7 gerado em ${br5(hoje)}`,
+        resumo: [
+          { rotulo: "Animais", valor: `${T.qtd} (${T.comSocio} com o s\xF3cio, ${T.porSituacao.Voltou} voltaram, ${T.vendidos} vendidos, ${T.porSituacao.Morto} mortos)` },
+          { rotulo: "Peso de sa\xEDda", valor: kg(T.pesoSaida) },
+          { rotulo: "Peso final (dos que t\xEAm)", valor: kg(T.pesoFinal) },
+          { rotulo: "Rendimento (final menos sa\xEDda)", valor: `${kg(T.ganho)} (${fmtNum(T.ganhoArrobas, 1)} @)` },
+          { rotulo: `Parte do ${s2.socio} (${fmtNum(s2.percSocio, 1)}%)`, valor: kg(T.socioKg) },
+          { rotulo: `Parte da fazenda (${fmtNum(s2.percFazenda, 1)}%)`, valor: kg(T.fazendaKg) },
+          { rotulo: "Vendido", valor: rs(T.valorVendido) },
+          { rotulo: `Parte do ${s2.socio} na venda`, valor: rs(T.socioValor) }
+        ],
+        secoes: [{
+          titulo: "Animais",
+          colunas: [{ k: "brinco", label: "Brinco" }, { k: "lig", label: "No sistema" }, { k: "saida", label: "Sa\xEDda (kg)", align: "right" }, { k: "sit", label: "Situa\xE7\xE3o" }, { k: "final", label: "Final (kg)", align: "right" }, { k: "ganho", label: "Rendimento (kg)", align: "right" }, { k: "socio", label: `${s2.socio} (kg)`, align: "right" }, { k: "faz", label: "Fazenda (kg)", align: "right" }, { k: "val", label: "Venda (R$)", align: "right" }, { k: "obs", label: "Obs." }],
+          linhas: s2.itens.map((i) => ({ brinco: i.brinco, lig: ligacao(i), saida: i.pesoSaida, sit: i.situacao === "Vendido" ? `Vendido ${br5(i.dataFim)}` : i.situacao === "Voltou" ? `Voltou ${br5(i.dataFim)}` : i.situacao, final: i.pesoFinal, ganho: i.ganho, socio: i.socioKg, faz: i.fazendaKg, val: i.valor !== null ? fmtNum(i.valor, 2) : "", obs: [i.comprador, i.obs].filter(Boolean).join(" \xB7 ") }))
+        }]
+      }, { paisagem: true, arquivo: `sociedade-${String(s2.socio).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${hoje}.pdf` });
+    } finally {
+      setGerando(false);
+    }
+  }
+  return /* @__PURE__ */ React33.createElement("div", { className: "wrap", "data-testid": "sociedade" }, /* @__PURE__ */ React33.createElement("div", { className: "head" }, /* @__PURE__ */ React33.createElement("div", null, /* @__PURE__ */ React33.createElement("small", null, "Gado a meia"), /* @__PURE__ */ React33.createElement("h1", null, "Sociedade")), /* @__PURE__ */ React33.createElement("div", { className: "acts" }, /* @__PURE__ */ React33.createElement("button", { className: "btn sm", onClick: () => setModal({ tipo: "nova" }), "data-testid": "soc-nova" }, /* @__PURE__ */ React33.createElement(Plus12, { size: 16 }), " Nova sociedade"))), scriptAntigo && /* @__PURE__ */ React33.createElement(Aviso, null, "Para gravar sociedades a planilha precisa do script 16. Implante a vers\xE3o nova do script (fonte/Code_v16.gs). Enquanto isso o app n\xE3o deixa lan\xE7ar (para n\xE3o parecer gravado)."), /* @__PURE__ */ React33.createElement(Msg, { r: msg, onClose: () => setMsg(null) }), !s2 && /* @__PURE__ */ React33.createElement("p", { className: "sub", "data-testid": "soc-vazio" }, 'Nenhuma sociedade ainda. Toque em "Nova sociedade" para registrar os animais que est\xE3o com um s\xF3cio (s\xF3cio, data de in\xEDcio, % de cada um e a lista com o peso de sa\xEDda).'), socs.length > 1 && /* @__PURE__ */ React33.createElement("div", { className: "fx-chips" }, socs.map((x) => /* @__PURE__ */ React33.createElement("button", { key: x.id, className: `fx-cp${s2 && s2.id === x.id ? " on" : ""}`, onClick: () => setSelId(x.id) }, x.socio, " \xB7 ", br5(x.data)))), s2 && /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("section", { className: "fx-card", style: { marginBottom: 12 }, "data-testid": "soc-cabecalho" }, /* @__PURE__ */ React33.createElement("h3", null, s2.socio, /* @__PURE__ */ React33.createElement("span", null, s2.status)), /* @__PURE__ */ React33.createElement("dl", { className: "fx-dl" }, /* @__PURE__ */ React33.createElement("dt", null, "In\xEDcio"), /* @__PURE__ */ React33.createElement("dd", { "data-testid": "soc-inicio" }, br5(s2.data)), /* @__PURE__ */ React33.createElement("dt", null, "Data final"), /* @__PURE__ */ React33.createElement("dd", null, s2.dataFim ? br5(s2.dataFim) : "sem data final: fecha quando combinar a venda e o peso"), /* @__PURE__ */ React33.createElement("dt", null, "Divis\xE3o do rendimento"), /* @__PURE__ */ React33.createElement("dd", { "data-testid": "soc-divisao" }, textoDivisao(s2)), /* @__PURE__ */ React33.createElement("dt", null, "Regra"), /* @__PURE__ */ React33.createElement("dd", null, s2.regra || "\u2014"), s2.obs && /* @__PURE__ */ React33.createElement(React33.Fragment, null, /* @__PURE__ */ React33.createElement("dt", null, "Observa\xE7\xF5es"), /* @__PURE__ */ React33.createElement("dd", null, s2.obs))), /* @__PURE__ */ React33.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 } }, /* @__PURE__ */ React33.createElement("button", { className: "btn sm", onClick: () => setModal({ tipo: "animais" }), "data-testid": "soc-add" }, /* @__PURE__ */ React33.createElement(Plus12, { size: 16 }), " Incluir animais"), /* @__PURE__ */ React33.createElement("button", { className: "btn sm quiet", onClick: () => setModal({ tipo: "saida" }), disabled: !T.comSocio, "data-testid": "soc-saida" }, /* @__PURE__ */ React33.createElement(LogOut, { size: 16 }), " Dar sa\xEDda"), /* @__PURE__ */ React33.createElement("button", { className: "btn sm quiet", onClick: () => setModal({ tipo: "editar" }), "data-testid": "soc-editar" }, /* @__PURE__ */ React33.createElement(Pencil3, { size: 16 }), " Editar"), s2.status !== "Encerrada" && /* @__PURE__ */ React33.createElement("button", { className: "btn sm quiet", onClick: () => setModal({ tipo: "encerrar" }), "data-testid": "soc-encerrar" }, "Encerrar"), /* @__PURE__ */ React33.createElement("button", { className: "btn sm quiet", onClick: pdf, disabled: gerando || !T.qtd, "data-testid": "soc-pdf" }, gerando ? /* @__PURE__ */ React33.createElement(Loader215, { size: 16, className: "spin" }) : /* @__PURE__ */ React33.createElement(FileDown8, { size: 16 }), " PDF"))), /* @__PURE__ */ React33.createElement("div", { className: "fx-resumo", "data-testid": "soc-kpis" }, /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Animais"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-qtd" }, T.qtd), /* @__PURE__ */ React33.createElement("i", null, T.ligados, " ligados ao cadastro \xB7 ", T.semLigacao, " sem liga\xE7\xE3o")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Com o s\xF3cio"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--amber)" }, "data-testid": "soc-com" }, T.comSocio), /* @__PURE__ */ React33.createElement("i", null, T.porSituacao.Voltou, " voltaram \xB7 ", T.vendidos, " vendidos", T.porSituacao.Morto ? ` \xB7 ${T.porSituacao.Morto} mortos` : "")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Peso de sa\xEDda"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-peso-saida" }, kg(T.pesoSaida)), /* @__PURE__ */ React33.createElement("i", null, fmtNum(T.pesoSaida / 15, 1), " @")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Rendimento"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-rend" }, T.comPesoFinal ? kg(T.ganho) : "\u2014"), /* @__PURE__ */ React33.createElement("i", null, T.comPesoFinal ? `${fmtNum(T.ganhoArrobas, 1)} @ em ${T.comPesoFinal} animal(is)` : "ainda sem peso final")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Parte do ", s2.socio, " (", fmtNum(s2.percSocio, 1), "%)"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-parte-socio" }, T.comPesoFinal ? kg(T.socioKg) : "\u2014"), T.vendidos ? /* @__PURE__ */ React33.createElement("i", null, rs(T.socioValor)) : null), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Parte da fazenda (", fmtNum(s2.percFazenda, 1), "%)"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-parte-fazenda" }, T.comPesoFinal ? kg(T.fazendaKg) : "\u2014"), T.vendidos ? /* @__PURE__ */ React33.createElement("i", null, rs(T.fazendaValor)) : null), T.vendidos > 0 && /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Vendido"), /* @__PURE__ */ React33.createElement("b", { "data-testid": "soc-vendido" }, rs(T.valorVendido)), /* @__PURE__ */ React33.createElement("i", null, T.vendidos, " animal(is)"))), /* @__PURE__ */ React33.createElement("div", { className: "pd-tabela-box", style: { maxHeight: "none", marginTop: 12 } }, /* @__PURE__ */ React33.createElement("table", { className: "pd-tabela", "data-testid": "soc-tabela" }, /* @__PURE__ */ React33.createElement("thead", null, /* @__PURE__ */ React33.createElement("tr", null, /* @__PURE__ */ React33.createElement("th", null, "Brinco"), /* @__PURE__ */ React33.createElement("th", null, "No sistema"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Sa\xEDda"), /* @__PURE__ */ React33.createElement("th", null, "Situa\xE7\xE3o"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Final"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Rendimento"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, s2.socio), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Fazenda"), /* @__PURE__ */ React33.createElement("th", { className: "num" }, "Venda"), /* @__PURE__ */ React33.createElement("th", null, "Obs."))), /* @__PURE__ */ React33.createElement("tbody", null, s2.itens.map((i) => /* @__PURE__ */ React33.createElement("tr", { key: i.id, onClick: () => setModal({ tipo: "item", item: i }), "data-testid": `soc-item-${i.brinco}` }, /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("b", null, i.brinco)), /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("small", null, ligacao(i))), /* @__PURE__ */ React33.createElement("td", { className: "num" }, i.pesoSaida !== null ? fmtNum(i.pesoSaida, 1) : "\u2014"), /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("span", { style: { color: COR_SIT[i.situacao] } }, i.situacao), i.dataFim ? /* @__PURE__ */ React33.createElement("small", null, " ", br5(i.dataFim)) : null), /* @__PURE__ */ React33.createElement("td", { className: "num" }, i.pesoFinal !== null ? fmtNum(i.pesoFinal, 1) : ""), /* @__PURE__ */ React33.createElement("td", { className: "num", style: { color: i.perdeu ? "var(--late)" : void 0 } }, i.ganho !== null ? fmtNum(i.ganho, 1) : ""), /* @__PURE__ */ React33.createElement("td", { className: "num" }, i.socioKg !== null ? fmtNum(i.socioKg, 1) : ""), /* @__PURE__ */ React33.createElement("td", { className: "num" }, i.fazendaKg !== null ? fmtNum(i.fazendaKg, 1) : ""), /* @__PURE__ */ React33.createElement("td", { className: "num" }, i.valor !== null && i.situacao === "Vendido" ? fmtNum(i.valor, 2) : ""), /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("small", null, [i.comprador, i.obs].filter(Boolean).join(" \xB7 "))))), !s2.itens.length && /* @__PURE__ */ React33.createElement("tr", { style: { cursor: "default" } }, /* @__PURE__ */ React33.createElement("td", { colSpan: 10 }, 'Nenhum animal ainda. Toque em "Incluir animais" e cole a lista da folha.'))))), /* @__PURE__ */ React33.createElement("details", { className: "pd-defs" }, /* @__PURE__ */ React33.createElement("summary", null, "Como a sociedade conta"), /* @__PURE__ */ React33.createElement("ul", null, /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Rendimento"), " de cada animal: peso final menos peso de sa\xEDda. O total soma s\xF3 os animais que j\xE1 t\xEAm peso final."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Divis\xE3o"), ": ", textoDivisao(s2), " do rendimento (em kg e em @). Em R$ usa o valor por kg da venda (ou do acerto, quando o animal volta)."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Com o s\xF3cio"), ' n\xE3o est\xE1 na fazenda: sai da conta do Invent\xE1rio e n\xE3o aparece em "n\xE3o passaram". Quando volta, entra de novo.'), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Vendido"), " d\xE1 baixa no cadastro dos animais ligados. Animal sem liga\xE7\xE3o (n\xE3o est\xE1 no sistema ou o n\xFAmero \xE9 de outro animal) s\xF3 fica registrado aqui."), /* @__PURE__ */ React33.createElement("li", null, "N\xE3o h\xE1 data final: a sociedade fecha quando for combinada a venda e o peso.")))), modal && modal.tipo === "nova" && /* @__PURE__ */ React33.createElement(FormSociedade, { hoje, onSalvar: gravar, onFechar: (res) => {
+    fechar(res);
+    if (res && res.ok && res.id) setSelId(res.id);
+  } }), modal && modal.tipo === "editar" && s2 && /* @__PURE__ */ React33.createElement(FormSociedade, { s: { ...s2, _eventos: dados.eventos }, hoje, onSalvar: gravar, onFechar: fechar }), modal && modal.tipo === "animais" && s2 && an && /* @__PURE__ */ React33.createElement(IncluirAnimais, { s: s2, ix, an, onGravar: gravar, onFechar: fechar }), modal && modal.tipo === "saida" && s2 && /* @__PURE__ */ React33.createElement(DarSaida, { s: s2, ix, hoje, onGravar: gravar, onFechar: fechar }), modal && modal.tipo === "item" && s2 && /* @__PURE__ */ React33.createElement(EditarItem, { item: modal.item, ix, onGravar: gravar, onFechar: fechar }), modal && modal.tipo === "encerrar" && s2 && /* @__PURE__ */ React33.createElement(Encerrar, { s: s2, ix, hoje, onGravar: gravar, onFechar: fechar }));
+}
+
 // src/telas/Produtividade.jsx
-import React33, { useMemo as useMemo28, useState as useState32, useEffect as useEffect13 } from "react";
-import { Search as Search11, FileDown as FileDown8, Loader2 as Loader215 } from "lucide-react";
-var br5 = (d) => d ? formatarDataBR(d) : "";
+import React34, { useMemo as useMemo29, useState as useState33, useEffect as useEffect13 } from "react";
+import { Search as Search11, FileDown as FileDown9, Loader2 as Loader216 } from "lucide-react";
+var br6 = (d) => d ? formatarDataBR(d) : "";
 var virgula = (v) => String(v).replace(".", ",");
 var COLS_PDF = [
   { k: "brinco", label: "Brinco" },
@@ -10078,14 +10671,14 @@ var linhaPDF = (l) => ({
   sit: GRUPOS_PROD[l.ordem].nome + (l.semEmprenhar ? `
 ${l.mesesSemParir} meses sem emprenhar` : ""),
   toque: [l.status, l.lote].filter(Boolean).join(" \xB7 "),
-  dtoque: l.toque ? `${br5(l.toque.data)}
+  dtoque: l.toque ? `${br6(l.toque.data)}
 ${resultadoToqueDg(l.toque)}${antesDoParto(l.toque, l.ultimoParto)}` : "sem toque",
   partos: `${l.nPartos}${l.antes ? ` (+${l.antes} antes)` : ""}`,
   meses: l.mesesSemParir ?? "",
   iep: l.iepMeses !== null ? virgula(l.iepMeses) : "",
-  prev: l.previsao ? `${br5(l.previsao)}${l.previsaoVencida ? `
+  prev: l.previsao ? `${br6(l.previsao)}${l.previsaoVencida ? `
 venceu h\xE1 ${l.previsaoVencida} d` : ""}` : "",
-  datas: l.partos.map((p) => br5(p.data)).join("\n"),
+  datas: l.partos.map((p) => br6(p.data)).join("\n"),
   crias: l.partos.map((p) => p.resultadoParto === "Natimorto" ? "natim." : p.brincoBezerro || "s/ n\xBA").join("\n"),
   acao: l.acao
 });
@@ -10099,11 +10692,11 @@ var COLS = [
 ];
 function Produtividade({ dados, hoje, filtroInicial }) {
   const { ix, abrir } = useFicha();
-  const linhas = useMemo28(() => analisarMatrizes(dados, hoje, ix ? ix.criaDaMatriz : null), [dados, hoje, ix]);
-  const r = useMemo28(() => resumoProdutividade(linhas), [linhas]);
-  const [filtro, setFiltro] = useState32(filtroInicial || "");
-  const [busca, setBusca] = useState32("");
-  const [sort, setSort] = useState32({ k: "ordem", dir: 1 });
+  const linhas = useMemo29(() => analisarMatrizes(dados, hoje, ix ? ix.criaDaMatriz : null), [dados, hoje, ix]);
+  const r = useMemo29(() => resumoProdutividade(linhas), [linhas]);
+  const [filtro, setFiltro] = useState33(filtroInicial || "");
+  const [busca, setBusca] = useState33("");
+  const [sort, setSort] = useState33({ k: "ordem", dir: 1 });
   useEffect13(() => {
     if (filtroInicial) setFiltro(filtroInicial.split(":")[0]);
   }, [filtroInicial]);
@@ -10122,7 +10715,7 @@ function Produtividade({ dados, hoje, filtroInicial }) {
     return String(va).localeCompare(String(vb), "pt-BR", { numeric: true }) * sort.dir;
   });
   const maxG = Math.max(1, ...r.porGrupo.map((g) => g.n));
-  const [gerando, setGerando] = useState32("");
+  const [gerando, setGerando] = useState33("");
   const nomeFiltro = (f) => f === "seis" ? `Mais de ${MESES_SEM_EMPRENHAR} meses sem emprenhar` : f === "vencida" ? "Cheias com previs\xE3o vencida" : (GRUPOS_PROD.find((g) => g.id === f) || {}).nome || "Todas as matrizes";
   const resumoPDF = [
     { rotulo: "Vacas no plantel (sem novilhas)", valor: r.vacas },
@@ -10135,7 +10728,7 @@ function Produtividade({ dados, hoje, filtroInicial }) {
   async function gerarPDF(tipo) {
     setGerando(tipo);
     try {
-      const data = br5(hoje);
+      const data = br6(hoje);
       if (tipo === "lista") {
         await baixarPDF({
           titulo: `Produtividade das matrizes \xB7 ${nomeFiltro(filtro)}`,
@@ -10160,12 +10753,12 @@ function Produtividade({ dados, hoje, filtroInicial }) {
     setGerando("");
   }
   const ordenar = (k) => setSort((s2) => ({ k, dir: s2.k === k ? -s2.dir : 1 }));
-  const Chip2 = ({ id, children, cor }) => /* @__PURE__ */ React33.createElement("button", { className: `fx-cp${filtro === id ? " on" : ""}`, "aria-pressed": filtro === id, onClick: () => setFiltro(id) }, cor && /* @__PURE__ */ React33.createElement("span", { className: "pd-dot", style: { background: `var(--${cor})` } }), children);
+  const Chip2 = ({ id, children, cor }) => /* @__PURE__ */ React34.createElement("button", { className: `fx-cp${filtro === id ? " on" : ""}`, "aria-pressed": filtro === id, onClick: () => setFiltro(id) }, cor && /* @__PURE__ */ React34.createElement("span", { className: "pd-dot", style: { background: `var(--${cor})` } }), children);
   const corVar = { bad: "late", warn: "amber", ok: "green", mut: "mut" };
-  return /* @__PURE__ */ React33.createElement("div", { className: "wrap", "data-testid": "produtividade" }, /* @__PURE__ */ React33.createElement("div", { className: "head" }, /* @__PURE__ */ React33.createElement("div", null, /* @__PURE__ */ React33.createElement("small", null, "Matrizes"), /* @__PURE__ */ React33.createElement("h1", null, "Produtividade"))), /* @__PURE__ */ React33.createElement("p", { className: "sub pd-lead" }, "Meta: cada vaca d\xE1 um bezerro por ano. Hoje ", /* @__PURE__ */ React33.createElement("b", null, Math.round(r.pct12m * 100), "%"), " das vacas pariram nos \xFAltimos 12 meses, o intervalo m\xE9dio entre partos \xE9 de ", /* @__PURE__ */ React33.createElement("b", null, r.iepMedio !== null ? virgula(r.iepMedio) : "\u2014", " meses"), " e ", /* @__PURE__ */ React33.createElement("b", null, r.descarte), " vacas s\xE3o candidatas a descarte."), /* @__PURE__ */ React33.createElement("div", { className: "fx-resumo" }, /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Vacas no plantel"), /* @__PURE__ */ React33.createElement("b", null, r.vacas), /* @__PURE__ */ React33.createElement("i", null, "sem novilhas")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Pariram em 12 meses"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--green)" } }, r.pariram12m), /* @__PURE__ */ React33.createElement("i", null, Math.round(r.pct12m * 100), "%")), /* @__PURE__ */ React33.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React33.createElement("small", null, "Intervalo m\xE9dio entre partos"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--amber)" } }, r.iepMedio !== null ? virgula(r.iepMedio) : "\u2014"), /* @__PURE__ */ React33.createElement("i", null, "meses (meta 12)")), /* @__PURE__ */ React33.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("seis"), "data-testid": "kpi-seis" }, /* @__PURE__ */ React33.createElement("small", null, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--late)" } }, r.semEmprenhar)), /* @__PURE__ */ React33.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("nunca") }, /* @__PURE__ */ React33.createElement("small", null, "Candidatas a descarte"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--late)" } }, r.descarte)), /* @__PURE__ */ React33.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("vencida") }, /* @__PURE__ */ React33.createElement("small", null, "Cheias com previs\xE3o vencida"), /* @__PURE__ */ React33.createElement("b", { style: { color: "var(--amber)" } }, r.previsaoVencida))), /* @__PURE__ */ React33.createElement("section", { className: "fx-card", style: { marginBottom: 14 } }, /* @__PURE__ */ React33.createElement("h3", null, "Onde est\xE1 cada matriz"), /* @__PURE__ */ React33.createElement("div", { className: "pd-barras" }, r.porGrupo.filter((g) => g.n > 0 || g.id !== "descarte").map((g) => /* @__PURE__ */ React33.createElement("button", { key: g.id, className: "pd-barra", onClick: () => setFiltro(g.id), "aria-label": `${g.nome}: ${g.n}` }, /* @__PURE__ */ React33.createElement("span", { className: "nome" }, g.nome), /* @__PURE__ */ React33.createElement("span", { className: "trilho" }, /* @__PURE__ */ React33.createElement("span", { style: { width: `${g.n / maxG * 100}%`, background: `var(--${corVar[g.cor]})` } })), /* @__PURE__ */ React33.createElement("b", null, g.n))))), /* @__PURE__ */ React33.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React33.createElement(Chip2, { id: "" }, "Todas", /* @__PURE__ */ React33.createElement("b", null, linhas.length)), /* @__PURE__ */ React33.createElement(Chip2, { id: "seis", cor: "late" }, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar", /* @__PURE__ */ React33.createElement("b", null, r.semEmprenhar)), r.previsaoVencida > 0 && /* @__PURE__ */ React33.createElement(Chip2, { id: "vencida", cor: "amber" }, "Previs\xE3o vencida", /* @__PURE__ */ React33.createElement("b", null, r.previsaoVencida)), r.porGrupo.filter((g) => g.n > 0).map((g) => /* @__PURE__ */ React33.createElement(Chip2, { key: g.id, id: g.id, cor: corVar[g.cor] }, g.nome, /* @__PURE__ */ React33.createElement("b", null, g.n)))), /* @__PURE__ */ React33.createElement("div", { className: "pd-pdf" }, /* @__PURE__ */ React33.createElement("button", { className: "btn sm", onClick: () => gerarPDF("lista"), disabled: !!gerando, "data-testid": "pdf-lista" }, gerando === "lista" ? /* @__PURE__ */ React33.createElement(Loader215, { size: 16, className: "spin" }) : /* @__PURE__ */ React33.createElement(FileDown8, { size: 16 }), " PDF: ", nomeFiltro(filtro)), /* @__PURE__ */ React33.createElement("button", { className: "btn sm quiet", onClick: () => gerarPDF("tudo"), disabled: !!gerando, "data-testid": "pdf-tudo" }, gerando === "tudo" ? /* @__PURE__ */ React33.createElement(Loader215, { size: 16, className: "spin" }) : /* @__PURE__ */ React33.createElement(FileDown8, { size: 16 }), " PDF completo (todos os estudos)")), /* @__PURE__ */ React33.createElement("label", { className: "search fx-search" }, /* @__PURE__ */ React33.createElement(Search11, null), /* @__PURE__ */ React33.createElement("input", { placeholder: "Buscar brinco da vaca ou da cria", "aria-label": "Buscar brinco da vaca ou da cria", inputMode: "numeric", value: busca, onChange: (e) => setBusca(e.target.value) })), /* @__PURE__ */ React33.createElement("div", { className: "pd-tabela-box" }, /* @__PURE__ */ React33.createElement("table", { className: "pd-tabela", "data-testid": "tabela-produtividade" }, /* @__PURE__ */ React33.createElement("thead", null, /* @__PURE__ */ React33.createElement("tr", null, COLS.map((c) => /* @__PURE__ */ React33.createElement("th", { key: c.k, className: c.num ? "num" : "", "aria-sort": sort.k === c.k ? sort.dir > 0 ? "ascending" : "descending" : void 0 }, /* @__PURE__ */ React33.createElement("button", { onClick: () => ordenar(c.k) }, c.t))), /* @__PURE__ */ React33.createElement("th", null, "\xDAltimo toque"), /* @__PURE__ */ React33.createElement("th", null, "Datas dos partos"), /* @__PURE__ */ React33.createElement("th", null, "Crias"), /* @__PURE__ */ React33.createElement("th", null, "O que fazer"))), /* @__PURE__ */ React33.createElement("tbody", null, lista5.length === 0 && /* @__PURE__ */ React33.createElement("tr", null, /* @__PURE__ */ React33.createElement("td", { colSpan: 10, className: "mut" }, "Nenhuma matriz com esse filtro.")), lista5.map((l) => {
+  return /* @__PURE__ */ React34.createElement("div", { className: "wrap", "data-testid": "produtividade" }, /* @__PURE__ */ React34.createElement("div", { className: "head" }, /* @__PURE__ */ React34.createElement("div", null, /* @__PURE__ */ React34.createElement("small", null, "Matrizes"), /* @__PURE__ */ React34.createElement("h1", null, "Produtividade"))), /* @__PURE__ */ React34.createElement("p", { className: "sub pd-lead" }, "Meta: cada vaca d\xE1 um bezerro por ano. Hoje ", /* @__PURE__ */ React34.createElement("b", null, Math.round(r.pct12m * 100), "%"), " das vacas pariram nos \xFAltimos 12 meses, o intervalo m\xE9dio entre partos \xE9 de ", /* @__PURE__ */ React34.createElement("b", null, r.iepMedio !== null ? virgula(r.iepMedio) : "\u2014", " meses"), " e ", /* @__PURE__ */ React34.createElement("b", null, r.descarte), " vacas s\xE3o candidatas a descarte."), /* @__PURE__ */ React34.createElement("div", { className: "fx-resumo" }, /* @__PURE__ */ React34.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React34.createElement("small", null, "Vacas no plantel"), /* @__PURE__ */ React34.createElement("b", null, r.vacas), /* @__PURE__ */ React34.createElement("i", null, "sem novilhas")), /* @__PURE__ */ React34.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React34.createElement("small", null, "Pariram em 12 meses"), /* @__PURE__ */ React34.createElement("b", { style: { color: "var(--green)" } }, r.pariram12m), /* @__PURE__ */ React34.createElement("i", null, Math.round(r.pct12m * 100), "%")), /* @__PURE__ */ React34.createElement("div", { className: "fx-kpi" }, /* @__PURE__ */ React34.createElement("small", null, "Intervalo m\xE9dio entre partos"), /* @__PURE__ */ React34.createElement("b", { style: { color: "var(--amber)" } }, r.iepMedio !== null ? virgula(r.iepMedio) : "\u2014"), /* @__PURE__ */ React34.createElement("i", null, "meses (meta 12)")), /* @__PURE__ */ React34.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("seis"), "data-testid": "kpi-seis" }, /* @__PURE__ */ React34.createElement("small", null, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar"), /* @__PURE__ */ React34.createElement("b", { style: { color: "var(--late)" } }, r.semEmprenhar)), /* @__PURE__ */ React34.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("nunca") }, /* @__PURE__ */ React34.createElement("small", null, "Candidatas a descarte"), /* @__PURE__ */ React34.createElement("b", { style: { color: "var(--late)" } }, r.descarte)), /* @__PURE__ */ React34.createElement("button", { className: "fx-kpi", onClick: () => setFiltro("vencida") }, /* @__PURE__ */ React34.createElement("small", null, "Cheias com previs\xE3o vencida"), /* @__PURE__ */ React34.createElement("b", { style: { color: "var(--amber)" } }, r.previsaoVencida))), /* @__PURE__ */ React34.createElement("section", { className: "fx-card", style: { marginBottom: 14 } }, /* @__PURE__ */ React34.createElement("h3", null, "Onde est\xE1 cada matriz"), /* @__PURE__ */ React34.createElement("div", { className: "pd-barras" }, r.porGrupo.filter((g) => g.n > 0 || g.id !== "descarte").map((g) => /* @__PURE__ */ React34.createElement("button", { key: g.id, className: "pd-barra", onClick: () => setFiltro(g.id), "aria-label": `${g.nome}: ${g.n}` }, /* @__PURE__ */ React34.createElement("span", { className: "nome" }, g.nome), /* @__PURE__ */ React34.createElement("span", { className: "trilho" }, /* @__PURE__ */ React34.createElement("span", { style: { width: `${g.n / maxG * 100}%`, background: `var(--${corVar[g.cor]})` } })), /* @__PURE__ */ React34.createElement("b", null, g.n))))), /* @__PURE__ */ React34.createElement("div", { className: "fx-chips" }, /* @__PURE__ */ React34.createElement(Chip2, { id: "" }, "Todas", /* @__PURE__ */ React34.createElement("b", null, linhas.length)), /* @__PURE__ */ React34.createElement(Chip2, { id: "seis", cor: "late" }, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar", /* @__PURE__ */ React34.createElement("b", null, r.semEmprenhar)), r.previsaoVencida > 0 && /* @__PURE__ */ React34.createElement(Chip2, { id: "vencida", cor: "amber" }, "Previs\xE3o vencida", /* @__PURE__ */ React34.createElement("b", null, r.previsaoVencida)), r.porGrupo.filter((g) => g.n > 0).map((g) => /* @__PURE__ */ React34.createElement(Chip2, { key: g.id, id: g.id, cor: corVar[g.cor] }, g.nome, /* @__PURE__ */ React34.createElement("b", null, g.n)))), /* @__PURE__ */ React34.createElement("div", { className: "pd-pdf" }, /* @__PURE__ */ React34.createElement("button", { className: "btn sm", onClick: () => gerarPDF("lista"), disabled: !!gerando, "data-testid": "pdf-lista" }, gerando === "lista" ? /* @__PURE__ */ React34.createElement(Loader216, { size: 16, className: "spin" }) : /* @__PURE__ */ React34.createElement(FileDown9, { size: 16 }), " PDF: ", nomeFiltro(filtro)), /* @__PURE__ */ React34.createElement("button", { className: "btn sm quiet", onClick: () => gerarPDF("tudo"), disabled: !!gerando, "data-testid": "pdf-tudo" }, gerando === "tudo" ? /* @__PURE__ */ React34.createElement(Loader216, { size: 16, className: "spin" }) : /* @__PURE__ */ React34.createElement(FileDown9, { size: 16 }), " PDF completo (todos os estudos)")), /* @__PURE__ */ React34.createElement("label", { className: "search fx-search" }, /* @__PURE__ */ React34.createElement(Search11, null), /* @__PURE__ */ React34.createElement("input", { placeholder: "Buscar brinco da vaca ou da cria", "aria-label": "Buscar brinco da vaca ou da cria", inputMode: "numeric", value: busca, onChange: (e) => setBusca(e.target.value) })), /* @__PURE__ */ React34.createElement("div", { className: "pd-tabela-box" }, /* @__PURE__ */ React34.createElement("table", { className: "pd-tabela", "data-testid": "tabela-produtividade" }, /* @__PURE__ */ React34.createElement("thead", null, /* @__PURE__ */ React34.createElement("tr", null, COLS.map((c) => /* @__PURE__ */ React34.createElement("th", { key: c.k, className: c.num ? "num" : "", "aria-sort": sort.k === c.k ? sort.dir > 0 ? "ascending" : "descending" : void 0 }, /* @__PURE__ */ React34.createElement("button", { onClick: () => ordenar(c.k) }, c.t))), /* @__PURE__ */ React34.createElement("th", null, "\xDAltimo toque"), /* @__PURE__ */ React34.createElement("th", null, "Datas dos partos"), /* @__PURE__ */ React34.createElement("th", null, "Crias"), /* @__PURE__ */ React34.createElement("th", null, "O que fazer"))), /* @__PURE__ */ React34.createElement("tbody", null, lista5.length === 0 && /* @__PURE__ */ React34.createElement("tr", null, /* @__PURE__ */ React34.createElement("td", { colSpan: 10, className: "mut" }, "Nenhuma matriz com esse filtro.")), lista5.map((l) => {
     const g = GRUPOS_PROD[l.ordem];
-    return /* @__PURE__ */ React33.createElement("tr", { key: l.id, onClick: () => abrir(`m:${l.id}`), "data-testid": `prod-${l.brinco}` }, /* @__PURE__ */ React33.createElement("td", { className: "br" }, l.brinco, /* @__PURE__ */ React33.createElement("small", null, l.status, l.lote ? ` \xB7 ${l.lote}` : "")), /* @__PURE__ */ React33.createElement("td", null, /* @__PURE__ */ React33.createElement("span", { className: `fx-pill p-${{ bad: "late", warn: "amber", ok: "green", mut: "gray" }[g.cor]}` }, g.nome), l.semEmprenhar && /* @__PURE__ */ React33.createElement("small", { className: "late" }, l.mesesSemParir, " meses sem emprenhar")), /* @__PURE__ */ React33.createElement("td", { className: "num" }, l.nPartos, l.antes ? /* @__PURE__ */ React33.createElement("small", null, "+", l.antes, " antes") : null), /* @__PURE__ */ React33.createElement("td", { className: "num" }, l.mesesSemParir ?? ""), /* @__PURE__ */ React33.createElement("td", { className: "num" }, l.iepMeses !== null ? virgula(l.iepMeses) : ""), /* @__PURE__ */ React33.createElement("td", null, br5(l.previsao), l.previsaoVencida ? /* @__PURE__ */ React33.createElement("small", { className: "late" }, "venceu h\xE1 ", l.previsaoVencida, " d") : null), /* @__PURE__ */ React33.createElement("td", { "data-testid": "prod-toque" }, l.toque ? /* @__PURE__ */ React33.createElement(React33.Fragment, null, br5(l.toque.data), /* @__PURE__ */ React33.createElement("small", null, resultadoToqueDg(l.toque), antesDoParto(l.toque, l.ultimoParto))) : /* @__PURE__ */ React33.createElement("span", { className: "mut" }, "sem toque")), /* @__PURE__ */ React33.createElement("td", { className: "lista" }, l.partos.map((p) => /* @__PURE__ */ React33.createElement("span", { key: p.id }, br5(p.data)))), /* @__PURE__ */ React33.createElement("td", { className: "lista" }, l.partos.map((p) => /* @__PURE__ */ React33.createElement("span", { key: p.id, className: p.brincoBezerro ? "" : "mut" }, p.resultadoParto === "Natimorto" ? "natim." : p.brincoBezerro || "s/ n\xBA"))), /* @__PURE__ */ React33.createElement("td", { className: "acao" }, l.acao));
-  })))), /* @__PURE__ */ React33.createElement("details", { className: "pd-defs" }, /* @__PURE__ */ React33.createElement("summary", null, "Como cada situa\xE7\xE3o \xE9 definida"), /* @__PURE__ */ React33.createElement("ul", null, /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Em dia"), ": pariu nos \xFAltimos 13 meses (um bezerro por ano, com um m\xEAs de folga)."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar"), ": est\xE1 vazia e o \xFAltimo parto foi h\xE1 mais de ", MESES_SEM_EMPRENHAR, " meses. Vaca que pariu e ainda n\xE3o passou por toque aparece como vazia: o toque confirma."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Prenhe, mas atrasada"), ": cheia, mas o \xFAltimo parto foi h\xE1 mais de 13 meses (ou nunca pariu)."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Vazia h\xE1 13 a 24 meses"), ": perdeu uma pari\xE7\xE3o. ", /* @__PURE__ */ React33.createElement("b", null, "Vazia h\xE1 mais de 2 anos"), " e ", /* @__PURE__ */ React33.createElement("b", null, "Vaca que nunca pariu"), ": candidatas a descarte."), /* @__PURE__ */ React33.createElement("li", null, /* @__PURE__ */ React33.createElement("b", null, "Novilha passada da idade"), ": 30 meses ou mais sem parir. ", /* @__PURE__ */ React33.createElement("b", null, "Novilha jovem"), ": menos de 30 meses ou idade n\xE3o informada."), /* @__PURE__ */ React33.createElement("li", null, "Intervalo m\xE9dio: m\xE9dia dos intervalos entre partos de cada vaca com dois partos ou mais. Partos antes de 2022 ou antes de a vaca entrar na fazenda n\xE3o t\xEAm data e n\xE3o entram na conta."))));
+    return /* @__PURE__ */ React34.createElement("tr", { key: l.id, onClick: () => abrir(`m:${l.id}`), "data-testid": `prod-${l.brinco}` }, /* @__PURE__ */ React34.createElement("td", { className: "br" }, l.brinco, /* @__PURE__ */ React34.createElement("small", null, l.status, l.lote ? ` \xB7 ${l.lote}` : "")), /* @__PURE__ */ React34.createElement("td", null, /* @__PURE__ */ React34.createElement("span", { className: `fx-pill p-${{ bad: "late", warn: "amber", ok: "green", mut: "gray" }[g.cor]}` }, g.nome), l.semEmprenhar && /* @__PURE__ */ React34.createElement("small", { className: "late" }, l.mesesSemParir, " meses sem emprenhar")), /* @__PURE__ */ React34.createElement("td", { className: "num" }, l.nPartos, l.antes ? /* @__PURE__ */ React34.createElement("small", null, "+", l.antes, " antes") : null), /* @__PURE__ */ React34.createElement("td", { className: "num" }, l.mesesSemParir ?? ""), /* @__PURE__ */ React34.createElement("td", { className: "num" }, l.iepMeses !== null ? virgula(l.iepMeses) : ""), /* @__PURE__ */ React34.createElement("td", null, br6(l.previsao), l.previsaoVencida ? /* @__PURE__ */ React34.createElement("small", { className: "late" }, "venceu h\xE1 ", l.previsaoVencida, " d") : null), /* @__PURE__ */ React34.createElement("td", { "data-testid": "prod-toque" }, l.toque ? /* @__PURE__ */ React34.createElement(React34.Fragment, null, br6(l.toque.data), /* @__PURE__ */ React34.createElement("small", null, resultadoToqueDg(l.toque), antesDoParto(l.toque, l.ultimoParto))) : /* @__PURE__ */ React34.createElement("span", { className: "mut" }, "sem toque")), /* @__PURE__ */ React34.createElement("td", { className: "lista" }, l.partos.map((p) => /* @__PURE__ */ React34.createElement("span", { key: p.id }, br6(p.data)))), /* @__PURE__ */ React34.createElement("td", { className: "lista" }, l.partos.map((p) => /* @__PURE__ */ React34.createElement("span", { key: p.id, className: p.brincoBezerro ? "" : "mut" }, p.resultadoParto === "Natimorto" ? "natim." : p.brincoBezerro || "s/ n\xBA"))), /* @__PURE__ */ React34.createElement("td", { className: "acao" }, l.acao));
+  })))), /* @__PURE__ */ React34.createElement("details", { className: "pd-defs" }, /* @__PURE__ */ React34.createElement("summary", null, "Como cada situa\xE7\xE3o \xE9 definida"), /* @__PURE__ */ React34.createElement("ul", null, /* @__PURE__ */ React34.createElement("li", null, /* @__PURE__ */ React34.createElement("b", null, "Em dia"), ": pariu nos \xFAltimos 13 meses (um bezerro por ano, com um m\xEAs de folga)."), /* @__PURE__ */ React34.createElement("li", null, /* @__PURE__ */ React34.createElement("b", null, "Mais de ", MESES_SEM_EMPRENHAR, " meses sem emprenhar"), ": est\xE1 vazia e o \xFAltimo parto foi h\xE1 mais de ", MESES_SEM_EMPRENHAR, " meses. Vaca que pariu e ainda n\xE3o passou por toque aparece como vazia: o toque confirma."), /* @__PURE__ */ React34.createElement("li", null, /* @__PURE__ */ React34.createElement("b", null, "Prenhe, mas atrasada"), ": cheia, mas o \xFAltimo parto foi h\xE1 mais de 13 meses (ou nunca pariu)."), /* @__PURE__ */ React34.createElement("li", null, /* @__PURE__ */ React34.createElement("b", null, "Vazia h\xE1 13 a 24 meses"), ": perdeu uma pari\xE7\xE3o. ", /* @__PURE__ */ React34.createElement("b", null, "Vazia h\xE1 mais de 2 anos"), " e ", /* @__PURE__ */ React34.createElement("b", null, "Vaca que nunca pariu"), ": candidatas a descarte."), /* @__PURE__ */ React34.createElement("li", null, /* @__PURE__ */ React34.createElement("b", null, "Novilha passada da idade"), ": 30 meses ou mais sem parir. ", /* @__PURE__ */ React34.createElement("b", null, "Novilha jovem"), ": menos de 30 meses ou idade n\xE3o informada."), /* @__PURE__ */ React34.createElement("li", null, "Intervalo m\xE9dio: m\xE9dia dos intervalos entre partos de cada vaca com dois partos ou mais. Partos antes de 2022 ou antes de a vaca entrar na fazenda n\xE3o t\xEAm data e n\xE3o entram na conta."))));
 }
 
 // src/app.jsx
@@ -10173,13 +10766,13 @@ var OWNER_PIN = typeof __PIN_TESTE__ !== "undefined" ? __PIN_TESTE__ : "1537";
 var VAZIO = { matrizes: [], touros: [], eventos: [], config: {}, protocolos: [] };
 function BotaoBusca() {
   const { buscar: buscar2 } = useFicha();
-  return /* @__PURE__ */ React34.createElement("button", { className: "chip fx-buscar", onClick: () => buscar2(""), "aria-label": "Buscar animal pelo brinco", "data-testid": "buscar-animal" }, /* @__PURE__ */ React34.createElement(Search12, { size: 17 }), /* @__PURE__ */ React34.createElement("span", null, "Buscar animal"));
+  return /* @__PURE__ */ React35.createElement("button", { className: "chip fx-buscar", onClick: () => buscar2(""), "aria-label": "Buscar animal pelo brinco", "data-testid": "buscar-animal" }, /* @__PURE__ */ React35.createElement(Search12, { size: 17 }), /* @__PURE__ */ React35.createElement("span", null, "Buscar animal"));
 }
 function Marca() {
-  return /* @__PURE__ */ React34.createElement("div", { className: "brand" }, /* @__PURE__ */ React34.createElement("small", null, "Fazenda Ibira\xE7u"), /* @__PURE__ */ React34.createElement("b", null, "Gest\xE3o da Pecu\xE1ria"));
+  return /* @__PURE__ */ React35.createElement("div", { className: "brand" }, /* @__PURE__ */ React35.createElement("small", null, "Fazenda Ibira\xE7u"), /* @__PURE__ */ React35.createElement("b", null, "Gest\xE3o da Pecu\xE1ria"));
 }
 function SeletorAno({ ano, anos, onChange }) {
-  return /* @__PURE__ */ React34.createElement("label", { className: "chip", title: "Ano de gest\xE3o" }, /* @__PURE__ */ React34.createElement("span", { className: "sr" }, "Ano de gest\xE3o"), /* @__PURE__ */ React34.createElement("span", { "aria-hidden": "true" }, "ANO"), /* @__PURE__ */ React34.createElement("select", { "aria-label": "Ano de gest\xE3o", value: String(ano), onChange: (e) => onChange(e.target.value === "todos" ? "todos" : Number(e.target.value)) }, anos.map((a) => /* @__PURE__ */ React34.createElement("option", { key: a, value: a }, a)), /* @__PURE__ */ React34.createElement("option", { value: "todos" }, "Todos")), /* @__PURE__ */ React34.createElement(ChevronDown2, { size: 14, "aria-hidden": "true" }));
+  return /* @__PURE__ */ React35.createElement("label", { className: "chip", title: "Ano de gest\xE3o" }, /* @__PURE__ */ React35.createElement("span", { className: "sr" }, "Ano de gest\xE3o"), /* @__PURE__ */ React35.createElement("span", { "aria-hidden": "true" }, "ANO"), /* @__PURE__ */ React35.createElement("select", { "aria-label": "Ano de gest\xE3o", value: String(ano), onChange: (e) => onChange(e.target.value === "todos" ? "todos" : Number(e.target.value)) }, anos.map((a) => /* @__PURE__ */ React35.createElement("option", { key: a, value: a }, a)), /* @__PURE__ */ React35.createElement("option", { value: "todos" }, "Todos")), /* @__PURE__ */ React35.createElement(ChevronDown2, { size: 14, "aria-hidden": "true" }));
 }
 function quandoTxt(iso) {
   if (!iso) return "";
@@ -10191,37 +10784,37 @@ function quandoTxt(iso) {
 function ChipFila({ est, onClick }) {
   if (!est.pendentes) return null;
   if (est.semInternet) {
-    return /* @__PURE__ */ React34.createElement("button", { className: "chip fila-off", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React34.createElement(CloudOff, { size: 14 }), " ", est.pendentes, " no celular");
+    return /* @__PURE__ */ React35.createElement("button", { className: "chip fila-off", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React35.createElement(CloudOff, { size: 14 }), " ", est.pendentes, " no celular");
   }
   if (est.erroPlanilha) {
-    return /* @__PURE__ */ React34.createElement("button", { className: "chip fila-erro", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React34.createElement(AlertTriangle2, { size: 14 }), " erro ao gravar");
+    return /* @__PURE__ */ React35.createElement("button", { className: "chip fila-erro", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React35.createElement(AlertTriangle2, { size: 14 }), " erro ao gravar");
   }
-  return /* @__PURE__ */ React34.createElement("button", { className: "chip", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React34.createElement(Loader216, { size: 14, className: "spin" }), " gravando ", est.pendentes);
+  return /* @__PURE__ */ React35.createElement("button", { className: "chip", onClick, "data-testid": "chip-fila" }, /* @__PURE__ */ React35.createElement(Loader217, { size: 14, className: "spin" }), " gravando ", est.pendentes);
 }
 function GestaoPecuaria() {
-  const [tab, setTab] = useState33("lancar");
-  const [dados, setDados] = useState33(VAZIO);
+  const [tab, setTab] = useState34("lancar");
+  const [dados, setDados] = useState34(VAZIO);
   const dadosRef = useRef11(VAZIO);
-  const [loading, setLoading] = useState33(true);
-  const [aviso, setAviso] = useState33(null);
-  const [versaoScript, setVersaoScript] = useState33(null);
-  const [ownerMode, setOwnerMode] = useState33(false);
-  const [pinAberto, setPinAberto] = useState33(false);
-  const [pin, setPin] = useState33("");
-  const [pinErro, setPinErro] = useState33(false);
-  const [hoje, setHoje] = useState33(todayISO());
-  const [ano, setAno] = useState33(() => anoDe(todayISO()));
-  const [filaEst, setFilaEst] = useState33(estadoFila());
-  const [filaAberta, setFilaAberta] = useState33(false);
-  const [descartarUid, setDescartarUid] = useState33(null);
-  const [sincronizando, setSincronizando] = useState33(false);
-  const [preset, setPreset] = useState33(null);
-  const [editMatriz, setEditMatriz] = useState33(null);
-  const [editBoi, setEditBoi] = useState33(null);
-  const [novoProt, setNovoProt] = useState33(null);
-  const [prodFiltro, setProdFiltro] = useState33("");
-  const [atualizadoEm, setAtualizadoEm] = useState33(null);
-  const [doCelular, setDoCelular] = useState33(false);
+  const [loading, setLoading] = useState34(true);
+  const [aviso, setAviso] = useState34(null);
+  const [versaoScript, setVersaoScript] = useState34(null);
+  const [ownerMode, setOwnerMode] = useState34(false);
+  const [pinAberto, setPinAberto] = useState34(false);
+  const [pin, setPin] = useState34("");
+  const [pinErro, setPinErro] = useState34(false);
+  const [hoje, setHoje] = useState34(todayISO());
+  const [ano, setAno] = useState34(() => anoDe(todayISO()));
+  const [filaEst, setFilaEst] = useState34(estadoFila());
+  const [filaAberta, setFilaAberta] = useState34(false);
+  const [descartarUid, setDescartarUid] = useState34(null);
+  const [sincronizando, setSincronizando] = useState34(false);
+  const [preset, setPreset] = useState34(null);
+  const [editMatriz, setEditMatriz] = useState34(null);
+  const [editBoi, setEditBoi] = useState34(null);
+  const [novoProt, setNovoProt] = useState34(null);
+  const [prodFiltro, setProdFiltro] = useState34("");
+  const [atualizadoEm, setAtualizadoEm] = useState34(null);
+  const [doCelular, setDoCelular] = useState34(false);
   const versaoRef = useRef11(null);
   const timerCopia = useRef11(null);
   const pendentes = filaEst.pendentes;
@@ -10389,6 +10982,7 @@ function GestaoPecuaria() {
   const MSG_SCRIPT_12 = "O script da planilha est\xE1 desatualizado e n\xE3o aceita protocolos, manejos e touros. Avise o respons\xE1vel pelo sistema.";
   const MSG_SCRIPT_13 = "A planilha ainda n\xE3o aceita o manejo geral (precisa do script 13). Avise o propriet\xE1rio.";
   const MSG_SCRIPT_14 = "Para excluir manejo a planilha precisa do script 14. Implante a vers\xE3o nova do script e tente de novo.";
+  const MSG_SCRIPT_16 = "A planilha ainda n\xE3o aceita sociedade (precisa do script 16). Implante a vers\xE3o nova do script (Code_v16.gs) e tente de novo. Nada foi lan\xE7ado.";
   function salvarProtocolo(p) {
     if (scriptAntes(12)) return MSG_SCRIPT_12;
     const d = dadosRef.current;
@@ -10486,6 +11080,19 @@ function GestaoPecuaria() {
     if (v.avisos.length) partes.push(v.avisos.join(" "));
     return { ok: true, msg: partes.join(" ") + notaFila() };
   }
+  function gravarSociedade(plano, rotulo) {
+    if (!plano || plano.erro) return { ok: false, msg: plano && plano.erro || "Nada para gravar." };
+    if (!ownerMode) return { ok: false, msg: "S\xF3 o propriet\xE1rio lan\xE7a sociedade." };
+    if (scriptAntes(16)) return { ok: false, msg: MSG_SCRIPT_16 };
+    const novos = plano.eventosNovos || [];
+    const mud = plano.mudancas || { eventos: [], matrizes: [] };
+    const d = dadosRef.current;
+    commit(aplicarMudancasNoEstado({ ...d, eventos: [...d.eventos, ...novos] }, mud));
+    const posts = [...postsDeLote(novos.map((e) => ({ tipo: e.tipo, evento: e })), []), ...postsDeMudancas(mud)];
+    if (posts.length) enfileirar(posts, rotulo || "sociedade");
+    const avisos = (plano.avisos || []).length ? ` ${plano.avisos.join(" ")}` : "";
+    return { ok: true, msg: `${plano.resumo || "Sociedade gravada."}${avisos}${MODO_TESTE ? " (modo teste: s\xF3 na tela)" : ""}${notaFila()}`, id: novos.length ? novos[0].id : void 0 };
+  }
   function gravarCorrecao(r, rotulo) {
     commit(aplicarMudancasNoEstado(dadosRef.current, r.mudancas));
     enfileirar(postsDeMudancas(r.mudancas), rotulo);
@@ -10552,7 +11159,7 @@ function GestaoPecuaria() {
   }
   function sairDoModoDono() {
     setOwnerMode(false);
-    if (tab === "painel" || tab === "cadastros") setTab("lancar");
+    if (tab === "painel" || tab === "cadastros" || tab === "sociedade") setTab("lancar");
   }
   function mudarTab(t) {
     setPreset(null);
@@ -10563,30 +11170,31 @@ function GestaoPecuaria() {
     setPreset({ tipo, matrizId, n: Date.now() });
     setTab("lancar");
   }
-  const anos = useMemo29(() => anosDisponiveis(dados.eventos, hoje), [dados.eventos, hoje]);
+  const anos = useMemo30(() => anosDisponiveis(dados.eventos, hoje), [dados.eventos, hoje]);
   const itensNav = [
     ownerMode && { id: "painel", label: "Painel", Icon: LayoutDashboard },
-    { id: "lancar", label: "Lan\xE7ar", Icon: Plus12 },
+    { id: "lancar", label: "Lan\xE7ar", Icon: Plus13 },
     { id: "manejo", label: "Manejo", Icon: Syringe2 },
     { id: "parto", label: "Diagn\xF3stico", curto: "Diagn\xF3st.", micro: "Diagn.", Icon: ClipboardCheck2 },
     { id: "crias", label: "Nascimentos", curto: "Nascim.", Icon: Baby },
     { id: "rebanho", label: "Rebanho", Icon: List },
     { id: "inventario", label: "Invent\xE1rio", curto: "Invent.", micro: "Invent.", Icon: ClipboardList2 },
+    ownerMode && { id: "sociedade", label: "Sociedade", curto: "Socied.", micro: "Socied.", Icon: Handshake },
     { id: "produtividade", label: "Produtividade", curto: "Produtiv.", micro: "Produt.", Icon: TrendingUp },
     { id: "relatorios", label: "Relat\xF3rios", curto: "Relat\xF3r.", micro: "Relat.", Icon: FileText }
   ].filter(Boolean);
-  const anoSel = /* @__PURE__ */ React34.createElement(SeletorAno, { ano, anos, onChange: setAno });
-  const botaoCad = ownerMode ? /* @__PURE__ */ React34.createElement("button", { className: `chip lock${tab === "cadastros" ? " on" : ""}`, onClick: () => mudarTab("cadastros"), "aria-label": "Cadastros", title: "Cadastros (listas do app)", "data-testid": "abrir-cadastros" }, /* @__PURE__ */ React34.createElement(Settings, { size: 17 })) : null;
-  const botaoDono = ownerMode ? /* @__PURE__ */ React34.createElement("button", { className: "chip on", onClick: sairDoModoDono, "aria-label": "Sair do modo propriet\xE1rio", title: "Voltar para o modo funcion\xE1rio" }, /* @__PURE__ */ React34.createElement(Unlock, { size: 15 }), " DONO") : /* @__PURE__ */ React34.createElement("button", { className: "chip lock", onClick: () => {
+  const anoSel = /* @__PURE__ */ React35.createElement(SeletorAno, { ano, anos, onChange: setAno });
+  const botaoCad = ownerMode ? /* @__PURE__ */ React35.createElement("button", { className: `chip lock${tab === "cadastros" ? " on" : ""}`, onClick: () => mudarTab("cadastros"), "aria-label": "Cadastros", title: "Cadastros (listas do app)", "data-testid": "abrir-cadastros" }, /* @__PURE__ */ React35.createElement(Settings, { size: 17 })) : null;
+  const botaoDono = ownerMode ? /* @__PURE__ */ React35.createElement("button", { className: "chip on", onClick: sairDoModoDono, "aria-label": "Sair do modo propriet\xE1rio", title: "Voltar para o modo funcion\xE1rio" }, /* @__PURE__ */ React35.createElement(Unlock, { size: 15 }), " DONO") : /* @__PURE__ */ React35.createElement("button", { className: "chip lock", onClick: () => {
     setPinAberto(true);
     setPin("");
     setPinErro(false);
-  }, "aria-label": "Entrar como propriet\xE1rio", title: "Entrar como propriet\xE1rio" }, /* @__PURE__ */ React34.createElement(Lock3, { size: 16 }));
+  }, "aria-label": "Entrar como propriet\xE1rio", title: "Entrar como propriet\xE1rio" }, /* @__PURE__ */ React35.createElement(Lock4, { size: 16 }));
   if (loading) {
-    return /* @__PURE__ */ React34.createElement("div", { className: "app" }, /* @__PURE__ */ React34.createElement("style", null, CSS), /* @__PURE__ */ React34.createElement("div", { className: "main" }, /* @__PURE__ */ React34.createElement("div", { className: "loading" }, /* @__PURE__ */ React34.createElement(Loader216, { size: 20, className: "spin" }), " Abrindo o livro do rebanho...")));
+    return /* @__PURE__ */ React35.createElement("div", { className: "app" }, /* @__PURE__ */ React35.createElement("style", null, CSS), /* @__PURE__ */ React35.createElement("div", { className: "main" }, /* @__PURE__ */ React35.createElement("div", { className: "loading" }, /* @__PURE__ */ React35.createElement(Loader217, { size: 20, className: "spin" }), " Abrindo o livro do rebanho...")));
   }
   definirDadosCadastro(dados);
-  return /* @__PURE__ */ React34.createElement(
+  return /* @__PURE__ */ React35.createElement(
     FichaProvider,
     {
       dados,
@@ -10600,7 +11208,7 @@ function GestaoPecuaria() {
       onAlterarSituacao: alterarSituacaoCria,
       onReativar: reativarAnimal
     },
-    /* @__PURE__ */ React34.createElement("div", { className: "app" }, /* @__PURE__ */ React34.createElement("style", null, CSS), /* @__PURE__ */ React34.createElement("aside", { className: "side" }, /* @__PURE__ */ React34.createElement(Marca, null), /* @__PURE__ */ React34.createElement("nav", { "aria-label": "Telas" }, itensNav.map(({ id, label, Icon }) => /* @__PURE__ */ React34.createElement("button", { key: id, "aria-current": tab === id ? "page" : void 0, onClick: () => mudarTab(id) }, /* @__PURE__ */ React34.createElement(Icon, null), " ", label))), /* @__PURE__ */ React34.createElement("div", { className: "foot" }, /* @__PURE__ */ React34.createElement(BotaoBusca, null), botaoCad, botaoDono)), /* @__PURE__ */ React34.createElement("div", { className: "main" }, MODO_TESTE && /* @__PURE__ */ React34.createElement("div", { className: "banner-teste", role: "status" }, /* @__PURE__ */ React34.createElement("b", null, "MODO TESTE"), /* @__PURE__ */ React34.createElement("span", null, "L\xEA os dados reais da planilha, mas N\xC3O grava nada nela. O que voc\xEA lan\xE7ar aqui some ao recarregar com internet."), /* @__PURE__ */ React34.createElement("button", { onClick: carregar }, "Recarregar dados")), /* @__PURE__ */ React34.createElement("header", { className: "topbar" }, /* @__PURE__ */ React34.createElement("div", { className: "in" }, /* @__PURE__ */ React34.createElement(Marca, null), /* @__PURE__ */ React34.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) }), /* @__PURE__ */ React34.createElement(BotaoBusca, null), botaoCad, botaoDono)), pendentes > 0 && /* @__PURE__ */ React34.createElement("span", { className: "sr", role: "status" }, filaEst.semInternet ? `${pendentes} lan\xE7amento(s) guardado(s) no celular esperando internet` : "Gravando na planilha"), pendentes > 0 && /* @__PURE__ */ React34.createElement("div", { className: "lado-fila" }, /* @__PURE__ */ React34.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) })), aviso && /* @__PURE__ */ React34.createElement("div", { className: "wrap" }, /* @__PURE__ */ React34.createElement(Aviso, { tipo: aviso.tipo === "erro" ? void 0 : aviso.tipo, onClose: () => setAviso(null) }, aviso.texto)), tab === "lancar" && /* @__PURE__ */ React34.createElement(
+    /* @__PURE__ */ React35.createElement("div", { className: "app" }, /* @__PURE__ */ React35.createElement("style", null, CSS), /* @__PURE__ */ React35.createElement("aside", { className: "side" }, /* @__PURE__ */ React35.createElement(Marca, null), /* @__PURE__ */ React35.createElement("nav", { "aria-label": "Telas" }, itensNav.map(({ id, label, Icon }) => /* @__PURE__ */ React35.createElement("button", { key: id, "aria-current": tab === id ? "page" : void 0, onClick: () => mudarTab(id) }, /* @__PURE__ */ React35.createElement(Icon, null), " ", label))), /* @__PURE__ */ React35.createElement("div", { className: "foot" }, /* @__PURE__ */ React35.createElement(BotaoBusca, null), botaoCad, botaoDono)), /* @__PURE__ */ React35.createElement("div", { className: "main" }, MODO_TESTE && /* @__PURE__ */ React35.createElement("div", { className: "banner-teste", role: "status" }, /* @__PURE__ */ React35.createElement("b", null, "MODO TESTE"), /* @__PURE__ */ React35.createElement("span", null, "L\xEA os dados reais da planilha, mas N\xC3O grava nada nela. O que voc\xEA lan\xE7ar aqui some ao recarregar com internet."), /* @__PURE__ */ React35.createElement("button", { onClick: carregar }, "Recarregar dados")), /* @__PURE__ */ React35.createElement("header", { className: "topbar" }, /* @__PURE__ */ React35.createElement("div", { className: "in" }, /* @__PURE__ */ React35.createElement(Marca, null), /* @__PURE__ */ React35.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) }), /* @__PURE__ */ React35.createElement(BotaoBusca, null), botaoCad, botaoDono)), pendentes > 0 && /* @__PURE__ */ React35.createElement("span", { className: "sr", role: "status" }, filaEst.semInternet ? `${pendentes} lan\xE7amento(s) guardado(s) no celular esperando internet` : "Gravando na planilha"), pendentes > 0 && /* @__PURE__ */ React35.createElement("div", { className: "lado-fila" }, /* @__PURE__ */ React35.createElement(ChipFila, { est: filaEst, onClick: () => setFilaAberta(true) })), aviso && /* @__PURE__ */ React35.createElement("div", { className: "wrap" }, /* @__PURE__ */ React35.createElement(Aviso, { tipo: aviso.tipo === "erro" ? void 0 : aviso.tipo, onClose: () => setAviso(null) }, aviso.texto)), tab === "lancar" && /* @__PURE__ */ React35.createElement(
       Lancar,
       {
         dados,
@@ -10615,7 +11223,7 @@ function GestaoPecuaria() {
         onEditarMorte: corrigirMorte,
         onAnularMorte: anularUmaMorte
       }
-    ), tab === "manejo" && /* @__PURE__ */ React34.createElement(Manejo, { key: novoProt ? novoProt.n : "m", novoProtocolo: novoProt, dados, hoje, ownerMode, modoTeste: MODO_TESTE, onGravarLote: gravarManejo, onSalvarProtocolo: salvarProtocolo, onSalvarConfig: salvarConfig, scriptAntes13: scriptAntes(13), onDecidirLote: decidirMudancaLote, onEfetivarNotas: efetivarObservacoes, onCorrigirManejo: corrigirManejoGeral, onExcluirManejo: excluirManejo }), tab === "parto" && /* @__PURE__ */ React34.createElement(
+    ), tab === "manejo" && /* @__PURE__ */ React35.createElement(Manejo, { key: novoProt ? novoProt.n : "m", novoProtocolo: novoProt, dados, hoje, ownerMode, modoTeste: MODO_TESTE, onGravarLote: gravarManejo, onSalvarProtocolo: salvarProtocolo, onSalvarConfig: salvarConfig, scriptAntes13: scriptAntes(13), onDecidirLote: decidirMudancaLote, onEfetivarNotas: efetivarObservacoes, onCorrigirManejo: corrigirManejoGeral, onExcluirManejo: excluirManejo }), tab === "parto" && /* @__PURE__ */ React35.createElement(
       Parto,
       {
         dados,
@@ -10633,7 +11241,7 @@ function GestaoPecuaria() {
           setTab("produtividade");
         }
       }
-    ), tab === "inventario" && /* @__PURE__ */ React34.createElement(Inventario, { hoje, ownerMode, onDecidirLote: decidirMudancaLote, onConfirmarNovilhas: salvarNovasMatrizes }), tab === "produtividade" && /* @__PURE__ */ React34.createElement(Produtividade, { dados, hoje, filtroInicial: prodFiltro }), tab === "cadastros" && ownerMode && /* @__PURE__ */ React34.createElement(Cadastros, { dados, onSalvarCadastros: salvarCadastros, scriptAntigo: scriptAntes(15) }), tab === "crias" && /* @__PURE__ */ React34.createElement(
+    ), tab === "inventario" && /* @__PURE__ */ React35.createElement(Inventario, { hoje, ownerMode, onDecidirLote: decidirMudancaLote, onConfirmarNovilhas: salvarNovasMatrizes }), tab === "produtividade" && /* @__PURE__ */ React35.createElement(Produtividade, { dados, hoje, filtroInicial: prodFiltro }), tab === "sociedade" && ownerMode && /* @__PURE__ */ React35.createElement(Sociedade, { dados, hoje, ownerMode, scriptAntigo: scriptAntes(16), onGravar: gravarSociedade }), tab === "cadastros" && ownerMode && /* @__PURE__ */ React35.createElement(Cadastros, { dados, onSalvarCadastros: salvarCadastros, scriptAntigo: scriptAntes(15) }), tab === "crias" && /* @__PURE__ */ React35.createElement(
       Crias,
       {
         dados,
@@ -10651,7 +11259,7 @@ function GestaoPecuaria() {
         onAnularMorte: anularUmaMorte,
         onCorrigirPesagem: corrigirPesagem
       }
-    ), tab === "rebanho" && /* @__PURE__ */ React34.createElement(Rebanho, { dados, hoje, ownerMode, onSalvarMatriz: salvarMatriz, onSalvarTouro: salvarTouro, onNovasMatrizes: salvarNovasMatrizes }), tab === "painel" && ownerMode && /* @__PURE__ */ React34.createElement(
+    ), tab === "rebanho" && /* @__PURE__ */ React35.createElement(Rebanho, { dados, hoje, ownerMode, onSalvarMatriz: salvarMatriz, onSalvarTouro: salvarTouro, onNovasMatrizes: salvarNovasMatrizes }), tab === "painel" && ownerMode && /* @__PURE__ */ React35.createElement(
       Painel,
       {
         anoSel,
@@ -10665,7 +11273,7 @@ function GestaoPecuaria() {
         onSync: sincronizarTudo,
         onRecarregar: carregar
       }
-    ), tab === "relatorios" && /* @__PURE__ */ React34.createElement(
+    ), tab === "relatorios" && /* @__PURE__ */ React35.createElement(
       Relatorios,
       {
         anoSel,
@@ -10676,19 +11284,19 @@ function GestaoPecuaria() {
         onExcel: () => exportarExcel(dadosRef.current, ano, hoje),
         onExcelRelatorio: (rel) => exportarRelatorioExcel(rel, ano, hoje)
       }
-    ), /* @__PURE__ */ React34.createElement("div", { className: "foot-note" }, "Fazenda Ibira\xE7u \xB7 app ", VERSAO_APP, " \xB7 planilha ", versaoScript ? `v${versaoScript}` : "vers\xE3o antiga", MODO_TESTE ? " \xB7 TESTE" : "", atualizadoEm ? ` \xB7 dados de ${quandoTxt(atualizadoEm)}${doCelular ? " (guardados no celular)" : ""}` : "")), /* @__PURE__ */ React34.createElement("nav", { className: `bnav${itensNav.length > 5 ? " mini" : ""}${itensNav.length > 8 ? " micro" : ""}`, "aria-label": "Telas (celular)" }, itensNav.map(({ id, label, curto, micro, Icon }) => /* @__PURE__ */ React34.createElement("button", { key: id, "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => mudarTab(id) }, /* @__PURE__ */ React34.createElement(Icon, null), " ", itensNav.length > 8 ? micro || curto || label : itensNav.length > 6 && curto ? curto : label))), filaAberta && /* @__PURE__ */ React34.createElement(Modal, { titulo: "Lan\xE7amentos guardados no celular", onClose: () => {
+    ), /* @__PURE__ */ React35.createElement("div", { className: "foot-note" }, "Fazenda Ibira\xE7u \xB7 app ", VERSAO_APP, " \xB7 planilha ", versaoScript ? `v${versaoScript}` : "vers\xE3o antiga", MODO_TESTE ? " \xB7 TESTE" : "", atualizadoEm ? ` \xB7 dados de ${quandoTxt(atualizadoEm)}${doCelular ? " (guardados no celular)" : ""}` : "")), /* @__PURE__ */ React35.createElement("nav", { className: `bnav${itensNav.length > 5 ? " mini" : ""}${itensNav.length > 8 ? " micro" : ""}`, "aria-label": "Telas (celular)" }, itensNav.map(({ id, label, curto, micro, Icon }) => /* @__PURE__ */ React35.createElement("button", { key: id, "aria-current": tab === id ? "page" : void 0, "aria-label": label, onClick: () => mudarTab(id) }, /* @__PURE__ */ React35.createElement(Icon, null), " ", itensNav.length > 8 ? micro || curto || label : itensNav.length > 6 && curto ? curto : label))), filaAberta && /* @__PURE__ */ React35.createElement(Modal, { titulo: "Lan\xE7amentos guardados no celular", onClose: () => {
       setFilaAberta(false);
       setDescartarUid(null);
-    } }, filaEst.pendentes === 0 ? /* @__PURE__ */ React34.createElement("p", { className: "sub", style: { marginTop: 0 } }, "Tudo j\xE1 chegou na planilha. Nada esperando.") : /* @__PURE__ */ React34.createElement(React34.Fragment, null, /* @__PURE__ */ React34.createElement("p", { className: "sub", style: { marginTop: 0 } }, filaEst.semInternet ? "Sem internet. Estes lan\xE7amentos est\xE3o guardados neste celular e v\xE3o sozinhos para a planilha quando a internet voltar. N\xE3o feche o app pela metade de um lan\xE7amento, mas pode fechar e abrir \xE0 vontade: nada se perde." : filaEst.erroPlanilha ? `A planilha recusou um lan\xE7amento: ${filaEst.erroPlanilha}. Os outros esperam na fila, na ordem.` : "Enviando para a planilha..."), /* @__PURE__ */ React34.createElement("div", { className: "sheet", "data-testid": "lista-fila" }, filaEst.itens.map((it) => /* @__PURE__ */ React34.createElement("div", { className: "led-r", key: it.uid, style: { "--cols": ownerMode ? "1fr auto auto" : "1fr auto", minHeight: 48 } }, /* @__PURE__ */ React34.createElement("span", { style: { fontSize: 14 } }, it.rotulo || it.payload.action, it.erro ? /* @__PURE__ */ React34.createElement("small", { style: { display: "block", color: it.rede ? "var(--amber)" : "var(--late)" } }, it.rede ? "esperando internet" : it.erro) : null), /* @__PURE__ */ React34.createElement("span", { className: "m mut" }, quandoTxt(it.criadoEm)), ownerMode && (descartarUid === it.uid ? /* @__PURE__ */ React34.createElement("button", { className: "btn sm", style: { background: "var(--late)" }, onClick: () => {
+    } }, filaEst.pendentes === 0 ? /* @__PURE__ */ React35.createElement("p", { className: "sub", style: { marginTop: 0 } }, "Tudo j\xE1 chegou na planilha. Nada esperando.") : /* @__PURE__ */ React35.createElement(React35.Fragment, null, /* @__PURE__ */ React35.createElement("p", { className: "sub", style: { marginTop: 0 } }, filaEst.semInternet ? "Sem internet. Estes lan\xE7amentos est\xE3o guardados neste celular e v\xE3o sozinhos para a planilha quando a internet voltar. N\xE3o feche o app pela metade de um lan\xE7amento, mas pode fechar e abrir \xE0 vontade: nada se perde." : filaEst.erroPlanilha ? `A planilha recusou um lan\xE7amento: ${filaEst.erroPlanilha}. Os outros esperam na fila, na ordem.` : "Enviando para a planilha..."), /* @__PURE__ */ React35.createElement("div", { className: "sheet", "data-testid": "lista-fila" }, filaEst.itens.map((it) => /* @__PURE__ */ React35.createElement("div", { className: "led-r", key: it.uid, style: { "--cols": ownerMode ? "1fr auto auto" : "1fr auto", minHeight: 48 } }, /* @__PURE__ */ React35.createElement("span", { style: { fontSize: 14 } }, it.rotulo || it.payload.action, it.erro ? /* @__PURE__ */ React35.createElement("small", { style: { display: "block", color: it.rede ? "var(--amber)" : "var(--late)" } }, it.rede ? "esperando internet" : it.erro) : null), /* @__PURE__ */ React35.createElement("span", { className: "m mut" }, quandoTxt(it.criadoEm)), ownerMode && (descartarUid === it.uid ? /* @__PURE__ */ React35.createElement("button", { className: "btn sm", style: { background: "var(--late)" }, onClick: () => {
       descartar(it.uid);
       setDescartarUid(null);
-    } }, "Confirmar") : /* @__PURE__ */ React34.createElement("button", { className: "x-peq", "aria-label": "Descartar este lan\xE7amento da fila", title: "Descartar (s\xF3 se a planilha recusa sempre)", onClick: () => setDescartarUid(it.uid) }, /* @__PURE__ */ React34.createElement(Trash27, { size: 16 })))))), ownerMode && descartarUid && /* @__PURE__ */ React34.createElement(Aviso, null, "Descartar tira esse lan\xE7amento da fila e ele N\xC3O vai para a planilha (continua na tela at\xE9 recarregar). Use s\xF3 se a planilha recusa sempre.")), /* @__PURE__ */ React34.createElement("button", { className: "btn wide", style: { marginTop: 12 }, onClick: () => enviar(), disabled: filaEst.enviando || filaEst.pendentes === 0 }, filaEst.enviando ? /* @__PURE__ */ React34.createElement(Loader216, { size: 18, className: "spin" }) : /* @__PURE__ */ React34.createElement(RefreshCw2, { size: 18 }), " Tentar enviar agora")), pinAberto && !ownerMode && /* @__PURE__ */ React34.createElement(Modal, { titulo: "\xC1rea do propriet\xE1rio", onClose: () => setPinAberto(false) }, /* @__PURE__ */ React34.createElement("form", { onSubmit: (e) => {
+    } }, "Confirmar") : /* @__PURE__ */ React35.createElement("button", { className: "x-peq", "aria-label": "Descartar este lan\xE7amento da fila", title: "Descartar (s\xF3 se a planilha recusa sempre)", onClick: () => setDescartarUid(it.uid) }, /* @__PURE__ */ React35.createElement(Trash27, { size: 16 })))))), ownerMode && descartarUid && /* @__PURE__ */ React35.createElement(Aviso, null, "Descartar tira esse lan\xE7amento da fila e ele N\xC3O vai para a planilha (continua na tela at\xE9 recarregar). Use s\xF3 se a planilha recusa sempre.")), /* @__PURE__ */ React35.createElement("button", { className: "btn wide", style: { marginTop: 12 }, onClick: () => enviar(), disabled: filaEst.enviando || filaEst.pendentes === 0 }, filaEst.enviando ? /* @__PURE__ */ React35.createElement(Loader217, { size: 18, className: "spin" }) : /* @__PURE__ */ React35.createElement(RefreshCw2, { size: 18 }), " Tentar enviar agora")), pinAberto && !ownerMode && /* @__PURE__ */ React35.createElement(Modal, { titulo: "\xC1rea do propriet\xE1rio", onClose: () => setPinAberto(false) }, /* @__PURE__ */ React35.createElement("form", { onSubmit: (e) => {
       e.preventDefault();
       tentarEntrar();
-    } }, /* @__PURE__ */ React34.createElement("div", { className: "fld" }, /* @__PURE__ */ React34.createElement("label", { htmlFor: "pin" }, "Senha (PIN)"), /* @__PURE__ */ React34.createElement("input", { id: "pin", type: "password", inputMode: "numeric", autoComplete: "off", autoFocus: true, value: pin, onChange: (e) => {
+    } }, /* @__PURE__ */ React35.createElement("div", { className: "fld" }, /* @__PURE__ */ React35.createElement("label", { htmlFor: "pin" }, "Senha (PIN)"), /* @__PURE__ */ React35.createElement("input", { id: "pin", type: "password", inputMode: "numeric", autoComplete: "off", autoFocus: true, value: pin, onChange: (e) => {
       setPin(e.target.value);
       setPinErro(false);
-    } }), pinErro && /* @__PURE__ */ React34.createElement("div", { className: "hint late", role: "alert" }, "Senha incorreta.")), /* @__PURE__ */ React34.createElement("button", { type: "submit", className: "btn wide" }, "Entrar"))), editMatriz && ownerMode && /* @__PURE__ */ React34.createElement(ModalMatriz, { key: editMatriz.id, m: editMatriz, dados, ownerMode: true, editarDireto: true, onSalvar: salvarMatriz, onFechar: () => setEditMatriz(null) }), editBoi && ownerMode && /* @__PURE__ */ React34.createElement(ModalBoi, { boi: editBoi, dados, onSalvar: salvarTouro, onFechar: () => setEditBoi(null) }))
+    } }), pinErro && /* @__PURE__ */ React35.createElement("div", { className: "hint late", role: "alert" }, "Senha incorreta.")), /* @__PURE__ */ React35.createElement("button", { type: "submit", className: "btn wide" }, "Entrar"))), editMatriz && ownerMode && /* @__PURE__ */ React35.createElement(ModalMatriz, { key: editMatriz.id, m: editMatriz, dados, ownerMode: true, editarDireto: true, onSalvar: salvarMatriz, onFechar: () => setEditMatriz(null) }), editBoi && ownerMode && /* @__PURE__ */ React35.createElement(ModalBoi, { boi: editBoi, dados, onSalvar: salvarTouro, onFechar: () => setEditBoi(null) }))
   );
 }
-createRoot(document.getElementById("root")).render(/* @__PURE__ */ React34.createElement(GestaoPecuaria, null));
+createRoot(document.getElementById("root")).render(/* @__PURE__ */ React35.createElement(GestaoPecuaria, null));

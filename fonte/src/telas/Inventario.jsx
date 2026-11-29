@@ -114,6 +114,8 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
   if (!inv) return null;
   const r = resumoInventario(inv);
   const L = lotesInventario(inv);
+  const nSoc = (inv.emSociedade || []).length; // v11.8: animais com o sócio (sociedade a meia), fora da conta
+  const socios = [...new Set((inv.emSociedade || []).map((x) => x.socio).filter(Boolean))].join(', ') || 'sociedade';
   const rod = inv.rodada;
   const periodo = `${rod.nome}: desde ${br(rod.inicio)}${rod.fim ? ` até ${br(rod.fim)}` : ''}`;
   const divTotal = r.loteDif + r.duplos + r.semCadastro + r.fora + inv.confirmadas.length + r.novilhasQuePariram + inv.animais.filter((l) => l.bezerraVelha).length;
@@ -189,6 +191,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
       <p className="sub pd-lead">
         <b>{periodo}</b>. Dos <b>{r.total + r.aConfirmar}</b> animais ({r.total} no sistema{r.aConfirmar ? ` + ${r.aConfirmar} a confirmar que passou` : ''}), <b>{r.vivos}</b> foram conferidos vivos ({pct(r.vivos, r.total + r.aConfirmar)}): {r.brinco} pelo brinco e {r.mae} bezerros pela mãe.
         {' '}Faltam <b>{r.nao}</b>. A data da conferência é a data do manejo.
+        {nSoc > 0 && <> {' '}<b data-testid="inv-em-sociedade">{nSoc}</b> animal(is) estão com o sócio ({socios}) e ficam fora desta conta.</>}
       </p>
       {inv.rodadas.length > 1 && <div className="fx-chips">{inv.rodadas.map((x, i) => <Chip key={x.n} on={inv.iRodada === i} onClick={() => setIR(i)} testid={`rodada-${x.n}`}>{x.nome} · {br(x.inicio)}</Chip>)}</div>}
 
@@ -206,6 +209,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
             <button className="fx-kpi" onClick={() => verAnimais({ res: 'nao' })} data-testid="kpi-nao"><small>Não conferidos</small><b style={{ color: 'var(--amber)' }}>{r.nao}</b><i>{r.suspeitas} suspeitas</i></button>
             <button className="fx-kpi" onClick={() => verAnimais({ extra: 'loteDif' })}><small>Lote diferente</small><b style={{ color: 'var(--late)' }}>{r.loteDif}</b><i>sistema x curral</i></button>
             <button className="fx-kpi" onClick={() => setAba('divergencias')}><small>Sem cadastro</small><b style={{ color: 'var(--late)' }}>{r.semCadastro}</b><i>brincos anotados</i></button>
+            {nSoc > 0 && <div className="fx-kpi" data-testid="kpi-sociedade" style={{ cursor: 'default' }}><small>Em sociedade</small><b>{nSoc}</b><i>com o sócio, fora da conta</i></div>}
           </div>
           <div className="pd-tabela-box" style={{ maxHeight: 'none' }}>
             <table className="pd-tabela" data-testid="inv-tabela-cat">
@@ -230,6 +234,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
               <li><b>Conferido pelo brinco</b>: o número aparece num manejo, toque, IATF, pesagem, desmama ou parto da rodada.</li>
               <li><b>Pela mãe</b>: bezerro mamando sem o brinco anotado, mas a mãe passou no curral. Conta como vivo, mas vale anotar o brinco no próximo manejo.</li>
               <li><b>Lote conferido</b>: o lote do último manejo da rodada em que o animal passou. O bezerro mamando fica com o lote da mãe.</li>
+              <li><b>Em sociedade</b>: animal que está com o sócio (gado a meia) não está na fazenda: sai da conta. Quando voltar, entra de novo.</li>
               <li><b>Rodadas</b>: a primeira começa em {br(inv.inicio)}. Cada toque geral abre a seguinte.</li>
             </ul>
           </details>
