@@ -2,7 +2,7 @@
 // É usado por dois lados: o app (app.jsx) e a integração por foto (lançamentos em lote feitos pelo Claude).
 // Mexeu aqui = mudou nos dois, de propósito: uma única fonte da verdade para status, previsão e relatórios.
 
-export const VERSAO_APP = '11.4 (05/11/26)';
+export const VERSAO_APP = '11.5.2 (29/11/26)';
 export const VERSAO_MINIMA_SCRIPT = 12; // v12 = protocolos, manejos, touros completos (v11 = não duplica reenvio; v10 = aba Mortes)
 export const PERIODO_GESTACAO_DIAS = 285; // mesmo período usado na planilha original da fazenda
 
@@ -377,6 +377,40 @@ export function linhasPrevisao(matrizes, eventos, status, hoje, busca) {
       if (!b.ultimoParto) return -1;
       return b.ultimoParto.localeCompare(a.ultimoParto);
     });
+}
+
+// v11.5: último toque (diagnóstico) de cada matriz, sempre com a DATA do toque.
+// Mapa matrizId -> diagnóstico mais recente (empate de data: o primeiro da lista, igual à ficha e à Produtividade).
+export function ultimosToques(eventos) {
+  const mapa = new Map();
+  (eventos || []).forEach((e) => {
+    if (e.tipo !== 'diagnostico' || !e.matrizId || !e.data) return;
+    const a = mapa.get(e.matrizId);
+    if (!a || String(e.data) > String(a.data)) mapa.set(e.matrizId, e);
+  });
+  return mapa;
+}
+// Toque anterior ao último parto: o resultado ficou velho (a vaca pariu depois). Texto curto para juntar ao resultado.
+export function antesDoParto(toque, ultimoParto) {
+  return toque && ultimoParto && String(toque.data) < String(ultimoParto) ? ' · antes do último parto' : '';
+}
+// "27/10/26 Cheia (95 d)": data do toque, resultado (Prenhe = Cheia) e dias de gestação; novilha avaliada mostra apta ou não apta
+export function resultadoToque(d) {
+  if (!d) return '';
+  const r = d.resultado === 'Prenhe' ? 'Cheia' : (d.resultado || '');
+  const aval = d.apta === 'Sim' || d.apta === 'Não';
+  if (aval && r !== 'Cheia') return d.apta === 'Sim' ? 'Apta' : 'Não apta';
+  return r;
+}
+// "Cheia (95 d)", "Vazia", "Descarte" (sem a data)
+export function resultadoToqueDg(d) {
+  if (!d) return '';
+  const dg = d.resultado === 'Prenhe' || d.resultado === 'Cheia' ? parseInt(d.dg, 10) : 0;
+  return `${resultadoToque(d)}${dg > 0 ? ` (${dg} d)` : ''}`;
+}
+export function rotuloToque(d) {
+  if (!d) return '';
+  return `${formatarDataBR(d.data)} ${resultadoToqueDg(d)}`.trim();
 }
 
 // ---------------------------------------------------------------- indicadores
@@ -1576,6 +1610,7 @@ const listaBrincos = (arr) => arr.join(', ');
 export function relatorioPrevisaoParto(matrizes, eventos, hoje) {
   hoje = hoje || todayISO();
   const cheias = linhasPrevisao(matrizes, eventos, 'Cheia', hoje, '');
+  const toquesDe = ultimosToques(eventos);
   const atrasadas = cheias.filter((l) => l.dias !== null && l.dias < 0);
   const futuras = cheias.filter((l) => l.dias !== null && l.dias >= 0);
   const semPrev = cheias.filter((l) => l.dias === null);
@@ -1609,12 +1644,17 @@ export function relatorioPrevisaoParto(matrizes, eventos, hoje) {
         titulo: 'Vaca por vaca',
         colunas: [
           { k: 'brinco', label: 'Brinco', mono: true }, { k: 'categoria', label: 'Categoria' },
+          { k: 'dataToque', label: 'Data do toque', mono: true }, { k: 'toque', label: 'Resultado do toque' },
           { k: 'previsao', label: 'Previsão', mono: true }, { k: 'dias', label: 'Dias', align: 'right', mono: true },
         ],
-        linhas: cheias.map((l) => ({
-          brinco: l.matriz.brinco, categoria: [l.matriz.categoria, l.matriz.raca].filter(Boolean).join(' · '),
-          previsao: l.previsao ? formatarDataBR(l.previsao) : '—', dias: l.dias === null ? '—' : l.dias,
-        })),
+        linhas: cheias.map((l) => {
+          const t = toquesDe.get(l.matriz.id);
+          return {
+            brinco: l.matriz.brinco, categoria: [l.matriz.categoria, l.matriz.raca].filter(Boolean).join(' · '),
+            dataToque: t ? formatarDataBR(t.data) : '—', toque: t ? resultadoToqueDg(t) : '—',
+            previsao: l.previsao ? formatarDataBR(l.previsao) : '—', dias: l.dias === null ? '—' : l.dias,
+          };
+        }),
       },
     ],
   };
