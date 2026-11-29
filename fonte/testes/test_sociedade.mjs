@@ -197,6 +197,7 @@ t('ferramenta de carga: monta os posts (sociedade + animais), liga só o seguro 
   assert.equal(r.posts[0].itens[0].evento.percSocio, 70); assert.equal(r.posts[0].itens[6].evento.observacoes, 'cor preta');
   assert.equal(r.posts[0].itens[2].evento.criaId, 'hist-5022-20250127');
   assert.equal(JSON.stringify(r.posts).includes('undefined'), false);
+  assert.equal(r.simulacao.depois.emSociedade, 1); assert.ok(r.simulacao.antes.emSociedade === 0 && r.simulacao.depois.noSistema <= r.simulacao.antes.noSistema);
   // conferência do esperado: se não bater, não monta
   const ruim = cargaSociedade(d, HOJE, { id: 'soc-x', socio: 'Edvan', data: '2026-03-08', percSocio: 70, texto, semLigacaoEsperada: ['5001'] });
   assert.match(ruim.erro, /Sem ligação diferente do esperado/);

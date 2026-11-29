@@ -4,6 +4,7 @@
 // Ligação ao cadastro: só a automática e segura (um candidato, não vaca, não passou no curral na rodada). O resto fica sem ligação.
 import { indiceRebanho } from '../ficha.js';
 import { analisarConferencia } from '../conferencia.js';
+import { analisarInventario, resumoInventario } from '../inventario.js';
 import { candidatosPorBrinco, ligacaoAutomatica, motivoSemLigacao, lerListaAnimais, planoNovaSociedade, planoAdicionarAnimais } from '../sociedade.js';
 
 // opcoes: { id, socio, data, percSocio, texto, semLigacaoEsperada?: ['5001', ...], agora?, regra?, observacoes? }
@@ -37,6 +38,9 @@ export function cargaSociedade(dados, hoje, opcoes) {
   const todos = [...nova.eventosNovos, ...itens.eventosNovos].map((e) => ({ tipo: e.tipo, evento: e }));
   const posts = [];
   for (let i = 0; i < todos.length; i += 40) posts.push({ action: 'appendEventos', itens: todos.slice(i, i + 40) });
+  // simulação do Inventário antes e depois (só leitura, nada é gravado)
+  const foto = (est) => { const i2 = indiceRebanho(est, hoje); const r = resumoInventario(analisarInventario(i2)); return { noSistema: r.total, aConfirmar: r.aConfirmar, conferidos: r.vivos, naoPassaram: r.nao, emSociedade: analisarConferencia(i2).emSociedade.length }; };
+  const simulacao = { antes: foto(dados), depois: foto({ ...dados, eventos: [...(dados.eventos || []), ...todos.map((x) => x.evento)] }) };
   const pesoTotal = itens.eventosNovos.reduce((s, e) => s + Number(e.pesoSaida || 0), 0);
-  return { posts, relatorio, semLigacao: semLig, total: itens.eventosNovos.length, ligados: relatorio.filter((r) => r.ligado).length, pesoTotal, resumo: itens.resumo, sociedadeId: nova.eventosNovos[0].id };
+  return { posts, relatorio, simulacao, semLigacao: semLig, total: itens.eventosNovos.length, ligados: relatorio.filter((r) => r.ligado).length, pesoTotal, resumo: itens.resumo, sociedadeId: nova.eventosNovos[0].id };
 }
