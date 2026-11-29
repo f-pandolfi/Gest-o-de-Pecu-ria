@@ -4,6 +4,7 @@
 // Não achou em lugar nenhum: inclui do mesmo jeito, anotado como "não está no banco de dados nem em nenhum lote".
 import React, { useMemo, useRef, useState } from 'react';
 import { Search, Check, Plus, AlertTriangle, StickyNote } from 'lucide-react';
+import SugestoesBrinco from './SugestoesBrinco.jsx';
 import { buscarAnimais, fichaSemCadastro, chaveNota, brincosRepetidos, chaveBrinco, tipoDaFicha } from '../manejoGeral.js';
 
 const mesmaInclusao = (i, f) => String(i.brinco) === String(f.brinco) && (i.animal || '') === (f.animal || '');
@@ -106,6 +107,7 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
         <button type="button" className="tec-bt" aria-label={letras ? 'Usar teclado de números' : 'Usar teclado de letras'} data-testid="trocar-teclado"
           onClick={() => { setLetras(!letras); const el = entrada.current; if (el) { el.blur(); setTimeout(() => el.focus(), 60); } }}>{letras ? '123' : 'ABC'}</button>
       </label>
+      <SugestoesBrinco valor={q} onEscolher={(x) => { setQ(x); setMsg(null); if (entrada.current) entrada.current.focus(); }} />
       {msg && <div className={`hint ${msg.tom}`} role="status" data-testid="msg-marcar" style={{ margin: '6px 2px', fontSize: 13.5 }}>{msg.t}</div>}
 
       {repetidoNaBusca && (

@@ -3,6 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Search, Check } from 'lucide-react';
 import { TIPOS_APLICACAO as TIPOS_FIXOS } from '../manejo.js';
 import { opcoesAtuais } from '../ficha.js';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 
 const ROTULO = { display: 'block', font: '600 11.5px var(--mono)', letterSpacing: '.07em', textTransform: 'uppercase', color: 'var(--mut)', marginBottom: 6 };
 export const Rotulo = ({ children }) => <span className="lbl" style={ROTULO}>{children}</span>;
@@ -45,7 +46,7 @@ export function ListaMarcar({ itens, marcados, onToggle, onDigitarFora, extraDaL
   const filtrados = useMemo(() => {
     const t = q.trim();
     if (!t) return itens;
-    return itens.filter((x) => String(x.brinco).startsWith(t));
+    return porRelevancia(itens.filter((x) => temBrinco(x.brinco, t)), t, (x) => x.brinco);
   }, [itens, q]);
   function marcarDigitado() {
     const t = q.trim();

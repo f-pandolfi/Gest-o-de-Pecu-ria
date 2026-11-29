@@ -14,6 +14,7 @@ import { planoNovilhas12m } from '../ferramentas/novilhas12m.js';
 // v11.9: listas curtas de animais sempre do menor brinco para o maior
 const ordemBr = (a, b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', { numeric: true });
 import { relatorioNaoPassaram } from '../naoPassaram.js';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
@@ -136,7 +137,7 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
   if (extra === 'duplo') lista = lista.filter((l) => l.duplo);
   if (extra === 'todas') lista = lista.filter((l) => l.faltouTodas);
   if (extra === 'obs') lista = lista.filter((l) => l.notas.length);
-  if (q) lista = lista.filter((l) => l.brinco.startsWith(q) || String(l.mae).startsWith(q) || (l.criaAoPe && String(l.criaAoPe.brinco).startsWith(q)));
+  if (q) { lista = lista.filter((l) => temBrinco(l.brinco, q) || temBrinco(l.mae, q) || (l.criaAoPe && temBrinco(l.criaAoPe.brinco, q))); lista = porRelevancia(lista, q, (l) => [l.brinco, l.mae, l.criaAoPe ? l.criaAoPe.brinco : '']); }
   const nomeLista = [res ? RESULTADOS[res] : 'Todos os animais', cat ? (CATS_INV.find((c) => c.id === cat) || {}).nome : '', lote ? `lote ${tipoLote === 'sistema' ? 'no sistema' : 'conferido'} ${lote}` : '',
     { loteDif: 'lote diferente', suspeita: 'suspeitas', duplo: 'passou em dois lotes', todas: 'faltaram em todas as rodadas', obs: 'com observação' }[extra] || ''].filter(Boolean).join(' · ');
 

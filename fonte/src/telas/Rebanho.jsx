@@ -9,6 +9,7 @@ import { IndexTabs, Modal, Tag, Campo, Lead, Aviso } from '../ui.jsx';
 import { descreverEvento } from '../util.js';
 import Touros from './Touros.jsx';
 import { useFicha, ListaAnimais } from './Ficha.jsx';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { boisDe, boiAtivo, naFazenda, CATEGORIAS_BOI, categoriaBoi, opcoesAtuais, TIPO_BOI } from '../ficha.js';
 import { todayISO, novoId } from '../logica.js';
 import { aplicacoesPorAnimal, protocolosDoAnimal, situacaoVacinaVaca } from '../manejo.js';
@@ -182,7 +183,7 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
   const bois = boisDe(dados);
   const boisAtivos = bois.filter(boiAtivo);
   const q = busca.trim();
-  const fb = (b) => !q || String(b ?? '').startsWith(q);
+  const fb = (b) => !q || temBrinco(b, q);
   const ordem = (a, b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', { numeric: true });
   const anos = useMemo(() => (ix ? [...new Set(ix.crias.map((c) => (c.nascData || '').slice(0, 4)).filter(Boolean))].sort().reverse() : []), [ix]);
 
@@ -207,6 +208,9 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
   } else if (aba === 'bois') {
     chaves = (verSaiu ? bois : boisAtivos).filter((t) => fb(t.brinco)).sort(ordem).map((t) => `t:${t.id}`);
   }
+  // brinco digitado (2 números ou mais): exatos primeiro, depois os que começam e os que têm o número no meio
+  const brincoDaChave = (k) => { const id = k.slice(2); if (k[0] === 'm') { const m = ix && ix.matPorId.get(id); return m ? m.brinco : ''; } if (k[0] === 'c') { const c = ix && ix.criaPorId.get(id); return c ? c.brinco : ''; } const t = (dados.touros || []).find((x) => x.id === id); return t ? t.brinco : ''; };
+  if (q) chaves = porRelevancia(chaves, q, brincoDaChave);
   const contar = (s) => dados.matrizes.filter((m) => m.status === s).length;
   const REB_ROT = { todos: 'Todos', vacas: 'Vacas', novilhas: 'Novilhas', bezerros: 'Bezerros(as) na fazenda', bois: 'Bois', touros: 'Touros' };
   const tituloLista = aba === 'todos' ? `Rebanho · ${REB_ROT[reb]}` : aba === 'matrizes' ? `Matrizes · ${(STATUS_MATRIZ.find((x) => x[0] === stat) || [])[1] || ''}` : aba === 'crias' ? 'Crias' : 'Bois';
@@ -241,7 +245,7 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
       {aba !== 'touros' && (
         <label className="search fx-search">
           <Search />
-          <input placeholder="Filtrar pelo brinco" aria-label="Filtrar pelo brinco" inputMode="numeric" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input placeholder="Filtrar pelo brinco (do 2º número em diante acha também o meio)" aria-label="Filtrar pelo brinco" inputMode="numeric" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
       )}
 

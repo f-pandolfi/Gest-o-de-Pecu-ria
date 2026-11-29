@@ -163,6 +163,42 @@ with sync_playwright() as p:
         pg.get_by_test_id('pesagem-confirmar-excluir').click()
         esperar(lambda: not any(x['id'] == 't-p1' for x in estado()['eventos']), pg)
         pg.screenshot(path=os.path.join(SAIDA, 'excluir_pesagem.png'))
+        pg.get_by_role('button', name='Fechar').click(); pg.wait_for_timeout(300)
+
+    @teste('Filtro do Rebanho: 1 número só os que começam; a partir do 2º acha também o meio (194 acha 2194 e 12194)')
+    def _():
+        nav('Rebanho'); pg.get_by_label('Filtrar pelo brinco').fill('1')
+        pg.wait_for_timeout(400)
+        assert pg.locator('[data-testid=animal-2194]').count() == 0
+        pg.get_by_label('Filtrar pelo brinco').fill('194'); pg.wait_for_timeout(400)
+        assert pg.locator('[data-testid=animal-2194]').count() >= 1 and pg.locator('[data-testid=animal-12194]').count() >= 1
+        pg.get_by_label('Filtrar pelo brinco').fill('')
+
+    @teste('Ficha da vaca com parto: não deixa excluir e manda usar a baixa')
+    def _():
+        abrir_busca('2195'); pg.keyboard.press('Enter'); pg.get_by_test_id('excluir-animal').wait_for()
+        pg.get_by_test_id('excluir-animal').locator('summary').click()
+        t = pg.get_by_test_id('excluir-animal-bloqueio').inner_text(); assert 'parto' in t and 'Alterar situação' in t, t
+        assert pg.get_by_test_id('excluir-animal-abrir').count() == 0
+        pg.get_by_role('button', name='Fechar').click()
+
+    @teste('Dono exclui a vaca 12194 (lançada por engano): confirma, some do app e da planilha, cópia em Excluidos')
+    def _():
+        assert any(m['id'] == 't-12194' for m in estado()['matrizes'])
+        abrir_busca('12194'); pg.keyboard.press('Enter'); pg.get_by_test_id('excluir-animal').wait_for()
+        pg.get_by_test_id('excluir-animal').locator('summary').click()
+        pg.get_by_test_id('excluir-animal-abrir').click()
+        assert any(m['id'] == 't-12194' for m in estado()['matrizes']), 'ainda não apagou antes de confirmar'
+        pg.screenshot(path=os.path.join(SAIDA, 'excluir_animal.png'))
+        pg.get_by_test_id('excluir-animal-confirmar').click()
+        esperar(lambda: not any(m['id'] == 't-12194' for m in estado()['matrizes']), pg)
+        expect(pg.get_by_test_id('excluir-animal-msg')).to_contain_text('Excluído')
+        e = estado()
+        assert any(m['id'] == 't-2194' for m in e['matrizes']), 'as outras ficam'
+        pg.get_by_role('button', name='Fechar').click()
+        abrir_busca('12194'); pg.wait_for_timeout(500)
+        assert pg.locator('[data-testid=animal-12194]').count() == 0
+        pg.get_by_role('button', name='Fechar').click()
 
     @teste('Sem erros de tela')
     def _():

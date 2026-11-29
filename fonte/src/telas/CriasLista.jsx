@@ -6,6 +6,7 @@ import {
 } from '../logica.js';
 import { Modal, Lead, Aviso } from '../ui.jsx';
 import { fmtKg, fmtIdade, fmtGmd } from '../util.js';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { baixarPDF } from '../pdfloader.js';
 import { relatorioCrias, totaisPeso } from '../relatoriosCrias.js';
 import { FormMorte, ModalMorte } from './Morte.jsx';
@@ -209,7 +210,7 @@ export default function ListaCrias({
     const q = busca.trim().toLowerCase();
     const l = porSituacao
       .filter((c) => sexo === 'todos' || c.sexo === sexo)
-      .filter((c) => !q || String(c.brinco).toLowerCase().includes(q) || String(c.maeBrinco).toLowerCase().includes(q));
+      .filter((c) => !q || temBrinco(c.brinco, q) || temBrinco(c.maeBrinco, q));
     const brincoCmp = (a, b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', { numeric: true });
     const ord = {
       nova: (a, b) => (b.nascData || '').localeCompare(a.nascData || '') || brincoCmp(a, b),

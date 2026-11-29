@@ -14,6 +14,7 @@ import {
 } from './logica.js';
 import { normalizarTudo, aplicarPendentesTudo, protocoloParaPlanilha } from './manejo.js';
 import { decidirLote, efetivarNotas, excluirManejoGeral } from './manejoGeral.js';
+import { planoExcluirAnimal, resumoExclusaoAnimal } from './exclusao.js';
 import Manejo from './telas/Manejo.jsx';
 import { CSS } from './estilos.js';
 import { MODO_TESTE, lerTudo, postar as postarDireto } from './api.js';
@@ -293,6 +294,7 @@ function GestaoPecuaria() {
   const MSG_SCRIPT_12 = 'O script da planilha está desatualizado e não aceita protocolos, manejos e touros. Avise o responsável pelo sistema.';
   const MSG_SCRIPT_13 = 'A planilha ainda não aceita o manejo geral (precisa do script 13). Avise o proprietário.';
   const MSG_SCRIPT_14 = 'Para excluir manejo a planilha precisa do script 14. Implante a versão nova do script e tente de novo.';
+  const MSG_SCRIPT_18 = 'Para excluir animal a planilha precisa do script 18 (arquivo Code_v18.gs). Implante a versão nova do script e tente de novo. Nada foi excluído.';
   const MSG_SCRIPT_17 = 'Para excluir pesagem a planilha precisa do script 17 (arquivo Code_v17.gs). Implante a versão nova do script e tente de novo. Nada foi excluído.';
   const MSG_SCRIPT_16 = 'A planilha ainda não aceita sociedade (precisa do script 16). Implante a versão nova do script (Code_v16.gs) e tente de novo. Nada foi lançado.';
 
@@ -467,6 +469,17 @@ function GestaoPecuaria() {
     return { ok: true, msg: `Pesagem excluída (${numPeso(e.peso)} kg em ${formatarDataBR(String(e.data).slice(0, 10))}).${MODO_TESTE ? ' (modo teste: só na tela)' : ' A planilha guarda uma cópia na aba Excluidos.'}${notaFila()}` };
   }
 
+  // v11.11: o dono exclui um animal inteiro pela ficha (só cadastro sem lançamento ligado; as pesagens saem junto; cópia na aba Excluidos)
+  async function excluirAnimalFicha(k) {
+    if (!ownerMode) return { ok: false, msg: 'Só o proprietário exclui animal.' };
+    if (scriptAntes(18)) return { ok: false, msg: MSG_SCRIPT_18 };
+    const plano = planoExcluirAnimal(dadosRef.current, k);
+    if (plano.erro) return { ok: false, msg: plano.erro };
+    if (!plano.ok) return { ok: false, msg: `Não dá para excluir: ainda tem ${plano.bloqueios.join(', ')}. Para tirar do rebanho use a baixa (Alterar situação).` };
+    gravarCorrecao({ mudancas: plano.mudancas }, 'animal excluído');
+    return { ok: true, msg: `Excluído: ${resumoExclusaoAnimal(plano)}.${MODO_TESTE ? ' (modo teste: só na tela)' : ' A planilha guarda uma cópia na aba Excluidos.'}${notaFila()}${plano.avisos.length ? ` ${plano.avisos.join(' ')}` : ''}` };
+  }
+
   async function corrigirNascimento(id, campos) {
     const r = editarNascimento(dadosRef.current, id, campos);
     if (r.erro) return { ok: false, msg: r.erro };
@@ -567,7 +580,7 @@ function GestaoPecuaria() {
 
   definirDadosCadastro(dados);
   return (
-    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarPesagem={editarPesagemFicha} onExcluirPesagem={excluirPesagemFicha} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
+    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarPesagem={editarPesagemFicha} onExcluirPesagem={excluirPesagemFicha} onExcluirAnimal={excluirAnimalFicha} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
       onSalvarMatriz={salvarMatriz} onCorrigirNascimento={corrigirNascimento} onSalvarTouro={salvarTouro} onAlterarSituacao={alterarSituacaoCria} onReativar={reativarAnimal}>
     <div className="app">
       <style>{CSS}</style>

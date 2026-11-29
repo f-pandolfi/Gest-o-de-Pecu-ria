@@ -8,6 +8,7 @@ import {
   estoqueSemen, listarToques, resumoToque,
 } from '../manejo.js';
 import { Aviso, Lead, SecaoRelatorio } from '../ui.jsx';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { formatarDataBR as fd } from '../logica.js';
 import { baixarPDF } from '../pdfloader.js';
 import { Rotulo } from './ManejoComum.jsx';
@@ -125,7 +126,7 @@ function FormProtocolo({ dados, hoje, inicial, onSalvar, onCancelar }) {
   // sugestões ao digitar o brinco: mostra último parto e última IATF antes de pôr na lista
   const sugestoes = useMemo(() => {
     const t = busca.trim(); if (!t) return [];
-    return dados.matrizes.filter((m) => m.status !== 'Vendida' && m.status !== 'Morta' && String(m.brinco).startsWith(t) && !f.animais.includes(m.id)).slice(0, 6)
+    return porRelevancia(dados.matrizes.filter((m) => m.status !== 'Vendida' && m.status !== 'Morta' && temBrinco(m.brinco, t) && !f.animais.includes(m.id)), t, (m) => m.brinco).slice(0, 6)
       .map((m) => ({ m, i: infoVaca(dados, m, hoje) }));
   }, [busca, dados, hoje, f.animais]);
 

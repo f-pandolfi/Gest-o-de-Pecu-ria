@@ -10,6 +10,7 @@ import {
   listarToques, resumoToque, relatorioToque,
 } from '../manejo.js';
 import { Aviso, Kpis, SecaoRelatorio } from '../ui.jsx';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { lerLocal, gravarNoCelular, apagarLocal } from '../fila.js';
 import { baixarPDF } from '../pdfloader.js';
 import { AplicacoesEditor } from './ManejoComum.jsx';
@@ -167,7 +168,7 @@ export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote,
 
   const t = busca.trim();
   const lista = eleg.filter((m) => {
-    if (t) return String(m.brinco).startsWith(t);
+    if (t) return temBrinco(m.brinco, t);
     const mk = marcas[m.id];
     if (filtro === 'faltam') return !mk || !mk.resultado;
     if (filtro === 'cheias') return mk && mk.resultado === 'Cheia';

@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Plus, Save, Loader2, Search } from 'lucide-react';
 import { formatarDataBR, configCompleta, idadeMesesDias, novoId, noPlantel } from '../logica.js';
 import { Aviso } from '../ui.jsx';
+import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { useFicha } from './Ficha.jsx';
 import { ETAPAS_INDUCAO, ehInducao, etapaDaInducao, inducoesDe, opcoesAtuais } from '../ficha.js';
 
@@ -107,11 +108,11 @@ export default function Inducao({ dados, hoje, ownerMode, modoTeste, onGravarLot
   const aval = form.etapa === ETAPAS_INDUCAO[2];
   // brinco digitado: procura em todas as novilhas (ignora o filtro); Enter marca quando só uma bate
   const qq = q.trim();
-  const achadas = qq ? novs.filter((x) => String(x.m.brinco).startsWith(qq)) : [];
+  const achadas = qq ? porRelevancia(novs.filter((x) => temBrinco(x.m.brinco, qq)), qq, (x) => x.m.brinco) : [];
   function digitar(v) {
     setQ(v); setAviso('');
     const t = v.trim(); if (!t) return;
-    if (!novs.some((x) => String(x.m.brinco).startsWith(t))) {
+    if (!novs.some((x) => temBrinco(x.m.brinco, t))) {
       const m = dados.matrizes.find((x) => String(x.brinco) === t);
       setAviso(m ? `O brinco ${t} é ${m.categoria === 'Novilha' ? 'novilha fora do plantel' : `${String(m.categoria || 'matriz').toLowerCase()} (${m.status})`}, não entra na indução.` : `Nenhuma novilha com o brinco ${t}.`);
     }

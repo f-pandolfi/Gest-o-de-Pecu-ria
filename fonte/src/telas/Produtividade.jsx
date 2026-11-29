@@ -5,6 +5,7 @@ import { Search, FileDown, Loader2 } from 'lucide-react';
 import { baixarPDF } from '../pdfloader.js';
 import { formatarDataBR, resultadoToqueDg, antesDoParto } from '../logica.js';
 import { useFicha } from './Ficha.jsx';
+import { temBrinco } from '../buscaBrinco.js';
 import { analisarMatrizes, resumoProdutividade, GRUPOS_PROD, MESES_SEM_EMPRENHAR } from '../produtividade.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '');
@@ -39,7 +40,7 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
 
   const q = busca.trim();
   let lista = linhas.filter((l) => !filtro || (filtro === 'seis' ? l.semEmprenhar : filtro === 'vencida' ? l.previsaoVencida > 0 : l.grupo === filtro))
-    .filter((l) => !q || l.brinco.startsWith(q) || l.partos.some((p) => String(p.brincoBezerro || '').startsWith(q)));
+    .filter((l) => !q || temBrinco(l.brinco, q) || l.partos.some((p) => temBrinco(p.brincoBezerro, q)));
   lista = lista.slice().sort((a, b) => {
     const k = sort.k; const va = a[k]; const vb = b[k];
     if (k === 'ordem') return (va - vb) * sort.dir || ((b.diasSemParir ?? -1) - (a.diasSemParir ?? -1));

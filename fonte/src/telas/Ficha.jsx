@@ -10,6 +10,7 @@ import {
 import { vistoNoCurral } from '../conferencia.js';
 import { baixarPDF } from '../pdfloader.js';
 import { fmtKg } from '../util.js';
+import { planoExcluirAnimal } from '../exclusao.js';
 import { totaisAnimais, ordenarAnimais, ORDENS_ANIMAIS, relatorioAnimais } from '../relatoriosCrias.js';
 import { sociedadesDoAnimal, SIT_COM_SOCIO } from '../sociedade.js';
 import { ESCOLHAS_SITUACAO, planoSituacaoCria, planoReativar, STATUS_REATIVAR } from '../situacao.js';
@@ -141,6 +142,43 @@ function PesagensDoDono({ pontos }) {
         ))}
       </ul>
       {msg && <p className="sub" style={{ margin: '6px 0 0' }} data-testid="pesagem-msg">{msg}</p>}
+    </details>
+  );
+}
+
+// v11.11: o dono exclui o animal inteiro (cadastro lançado por engano). Com lançamento ligado não deixa: manda usar a baixa.
+function ExcluirAnimal({ k }) {
+  const { ownerMode, ix, excluirAnimal } = useFicha();
+  const [passo, setPasso] = useState(0); // 0 fechado, 1 confirmar
+  const [msg, setMsg] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const plano = useMemo(() => (ix ? planoExcluirAnimal(ix.dados, k) : null), [ix, k]);
+  if (!ownerMode || !excluirAnimal) return null;
+  if (msg && (!plano || plano.erro)) return <p className="sub" style={{ marginTop: 12 }} data-testid="excluir-animal-msg">{msg}</p>;
+  if (!plano || plano.erro) return null;
+  async function excluir() {
+    setOcupado(true); const r = await excluirAnimal(k); setOcupado(false); setMsg(r.msg || ''); setPasso(0);
+  }
+  return (
+    <details className="fx-dono" data-testid="excluir-animal">
+      <summary><Trash2 size={13} /> Excluir este animal (só o dono)</summary>
+      {plano.ok ? (
+        passo === 0 ? (
+          <div className="fx-edit" style={{ padding: '0 0 10px' }}>
+            <span style={{ flex: '1 1 100%', fontSize: 14, lineHeight: 1.4 }}>Use só para animal lançado por engano. Se ele saiu do rebanho (vendido, morto), use <b>Alterar situação</b>, que guarda o histórico.</span>
+            <button className="btn sm danger" onClick={() => { setMsg(''); setPasso(1); }} data-testid="excluir-animal-abrir">Excluir este animal</button>
+          </div>
+        ) : (
+          <div className="fx-edit" style={{ padding: '0 0 10px' }}>
+            <span style={{ flex: '1 1 100%', fontSize: 14, lineHeight: 1.4 }}>Vai apagar: <b>{plano.titulo}</b>{plano.pesagens ? ` e ${plano.pesagens} pesagem(ns)` : ''}. A planilha guarda uma cópia na aba Excluidos, mas o app não desfaz.{plano.avisos.length ? ` ${plano.avisos.join(' ')}` : ''}</span>
+            <button className="btn sm danger" onClick={excluir} disabled={ocupado} data-testid="excluir-animal-confirmar">Sim, excluir</button>
+            <button className="btn quiet sm" onClick={() => setPasso(0)}>Não</button>
+          </div>
+        )
+      ) : (
+        <p className="sub" style={{ margin: '0 0 10px' }} data-testid="excluir-animal-bloqueio">Não dá para excluir: ainda tem {plano.bloqueios.join(', ')}. Para tirar do rebanho use <b>Alterar situação</b> (vendido, morto), que guarda o histórico.</p>
+      )}
+      {msg && <p className="sub" style={{ margin: '0 0 10px' }} data-testid="excluir-animal-msg">{msg}</p>}
     </details>
   );
 }
@@ -510,16 +548,16 @@ function FichaBoi({ ix, t }) {
 }
 
 // ---------------------------------------------------------------- provedor: guarda a pilha de fichas abertas e a busca
-export function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onExcluirPesagem, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+export function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState([]);
   const [busca, setBusca] = useState(null);
   const caixa = useRef(null);
   const valor = useMemo(() => ({
-    ix, ownerMode, editarPesagem: onEditarPesagem, excluirPesagem: onExcluirPesagem, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
+    ix, ownerMode, editarPesagem: onEditarPesagem, excluirPesagem: onExcluirPesagem, excluirAnimal: onExcluirAnimal, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
     abrir: (k) => { setBusca(null); setPilha((p) => [...p, k]); setTimeout(() => caixa.current && caixa.current.scrollTo(0, 0), 0); },
     buscar: (q) => { setPilha([]); setBusca(q || ''); },
-  }), [ix, ownerMode, onEditarPesagem, onExcluirPesagem, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect(() => {
     document.body.style.overflow = aberto ? 'hidden' : '';
@@ -572,6 +610,7 @@ export function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesage
             {k ? (
               <>
                 {corpo}
+                <ExcluirAnimal key={`x-${k}`} k={k} />
                 {editar ? <button className="btn wide" style={{ marginTop: 14 }} onClick={editar}>Alterar cadastro</button> : ownerMode ? null : (
                   <p className="sub" style={{ marginTop: 14, display: 'flex', gap: 8, alignItems: 'center' }}><Lock size={14} /> Todos veem a ficha. Alterar cadastro só com a senha.</p>
                 )}
