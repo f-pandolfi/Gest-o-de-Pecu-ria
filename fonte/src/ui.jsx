@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { X, AlertCircle, Info, Check } from 'lucide-react';
 import { opcoesAtuais, ehBoi } from './ficha.js';
+import { numerarSecao, ehLinhaTotal, CHAVE_N } from './numeracao.js';
 
 export const corStatus = (s) => (s === 'Cheia' ? 'var(--green)' : s === 'Vazia' ? 'var(--amber)' : s === 'Vendida' || s === 'Morta' ? 'var(--mut)' : 'var(--late)');
 
@@ -208,7 +209,8 @@ export function Campo({ campo: campoOrig, value, onChange, matrizes, touros: tou
 const vazioTxt = (v) => (v === '' || v === null || v === undefined ? '—' : String(v));
 
 // Seção de relatório: { titulo, nota?, colunas: [{ k, label, align?, mono? }], linhas: [obj] }
-export function SecaoRelatorio({ secao }) {
+export function SecaoRelatorio({ secao: secaoOriginal }) {
+  const secao = useMemo(() => numerarSecao(secaoOriginal), [secaoOriginal]); // v11.9: coluna Nº (1, 2, 3...) em toda tabela
   return (
     <section>
       <h2 className="h2">{secao.titulo}<small>{secao.linhas.length} linha(s)</small></h2>
@@ -219,20 +221,20 @@ export function SecaoRelatorio({ secao }) {
         <div className="tbwrap">
           <table className="tb">
             <thead>
-              <tr>{secao.colunas.map((c) => <th key={c.k} className={c.align === 'right' ? 'r' : ''}>{c.label}</th>)}</tr>
+              <tr>{secao.colunas.map((c) => <th key={c.k} className={c.k === CHAVE_N ? 'nn' : c.align === 'right' ? 'r' : ''}>{c.label}</th>)}</tr>
             </thead>
             <tbody>
               {secao.linhas.map((l, i) => {
-                const total = String(l[secao.colunas[0].k]) === 'Total';
+                const total = ehLinhaTotal({ colunas: secao.colunas.slice(1) }, l);
                 return (
                   <tr key={i}>
                     {secao.colunas.map((c) => (
                       <td
                         key={c.k}
-                        className={`${c.align === 'right' ? 'r ' : ''}${c.mono ? 'mono ' : ''}${c.k === 'brincos' || c.quebra ? 'wrapt' : ''}`}
+                        className={c.k === CHAVE_N ? 'nn' : `${c.align === 'right' ? 'r ' : ''}${c.mono ? 'mono ' : ''}${c.k === 'brincos' || c.quebra ? 'wrapt' : ''}`}
                         style={total ? { fontWeight: 700, color: 'var(--amber)' } : undefined}
                       >
-                        {vazioTxt(l[c.k])}
+                        {c.k === CHAVE_N ? l[c.k] : vazioTxt(l[c.k])}
                       </td>
                     ))}
                   </tr>
@@ -255,10 +257,10 @@ export function TabelaLinhas({ rows }) {
   return (
     <div className="tbwrap">
       <table className="tb">
-        <thead><tr>{headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr><th className="nn">Nº</th>{headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i}>{headers.map((h) => <td key={h}>{String(r[h] ?? '')}</td>)}</tr>
+            <tr key={i}><td className="nn">{i + 1}</td>{headers.map((h) => <td key={h}>{String(r[h] ?? '')}</td>)}</tr>
           ))}
         </tbody>
       </table>

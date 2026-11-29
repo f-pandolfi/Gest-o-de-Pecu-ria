@@ -2,7 +2,7 @@
 // É usado por dois lados: o app (app.jsx) e a integração por foto (lançamentos em lote feitos pelo Claude).
 // Mexeu aqui = mudou nos dois, de propósito: uma única fonte da verdade para status, previsão e relatórios.
 
-export const VERSAO_APP = '11.8 (29/11/26)';
+export const VERSAO_APP = '11.9 (29/11/26)';
 export const VERSAO_MINIMA_SCRIPT = 12; // v12 = protocolos, manejos, touros completos (v11 = não duplica reenvio; v10 = aba Mortes)
 export const PERIODO_GESTACAO_DIAS = 285; // mesmo período usado na planilha original da fazenda
 
@@ -1332,7 +1332,7 @@ export function aplicarVenda(estado, form, opcoes) {
 export function listarVendas(estado) {
   const itens = mapaListas(estado.eventos.filter((e) => e.tipo === 'vendaitem'), (e) => e.vendaId);
   return estado.eventos.filter((e) => e.tipo === 'venda')
-    .map((v) => ({ venda: v, itens: itens.get(v.id) || [] }))
+    .map((v) => ({ venda: v, itens: (itens.get(v.id) || []).slice().sort((a, b) => String(a.brinco || '~').localeCompare(String(b.brinco || '~'), 'pt-BR', { numeric: true })) }))
     .sort((a, b) => (b.venda.data || '').localeCompare(a.venda.data || '') || (b.venda.createdAt || '').localeCompare(a.venda.createdAt || ''));
 }
 
@@ -1605,7 +1605,8 @@ export const listarOrfas = (crias) => crias.filter((c) => c.orfa);
 
 // ---------------------------------------------------------------- relatórios
 // Cada relatório devolve { titulo, resumo: [{ rotulo, valor }], secoes: [{ titulo, nota?, colunas: [{ k, label, align?, mono? }], linhas: [obj] }] }
-const listaBrincos = (arr) => arr.join(', ');
+// v11.9: brincos sempre do menor para o maior (número; texto só se não houver número)
+const listaBrincos = (arr) => arr.slice().sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true })).join(', ');
 
 export function relatorioPrevisaoParto(matrizes, eventos, hoje) {
   hoje = hoje || todayISO();
@@ -1777,7 +1778,7 @@ export function relatorioMelhoresVacas(matrizes, eventos, ano) {
     || String(a.m.brinco).localeCompare(String(b.m.brinco), 'pt-BR', { numeric: true }));
 
   const colunas = [
-    { k: 'pos', label: '#', align: 'right', mono: true }, { k: 'brinco', label: 'Brinco', mono: true },
+    { k: 'pos', label: 'Posição', align: 'right', mono: true }, { k: 'brinco', label: 'Brinco', mono: true },
     { k: 'servicos', label: 'IATF', align: 'right', mono: true }, { k: 'prenhezes', label: 'Prenhez', align: 'right', mono: true },
     { k: 'taxa', label: 'Taxa', align: 'right', mono: true }, { k: 'diasAbertos', label: 'Dias abertos', align: 'right', mono: true },
     { k: 'ipp', label: 'Interv. partos', align: 'right', mono: true }, { k: 'partos', label: 'Partos', align: 'right', mono: true },

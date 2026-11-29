@@ -37,9 +37,9 @@ with sync_playwright() as p:
     pg = ctx.new_page(); erros = []; pg.on('pageerror', lambda e: erros.append(str(e)))
     pg.goto(BASE + '/'); pg.wait_for_selector('.foot-note')
 
-    @teste('Rodapé mostra app 11.5')
+    @teste('Rodapé mostra a versão do app (11.x)')
     def _():
-        assert 'app 11.5' in pg.locator('.foot-note').inner_text()
+        assert 'app 11.' in pg.locator('.foot-note').inner_text()
 
     @teste('Diagnóstico > Cheias: linha e detalhe mostram a data do toque')
     def _():

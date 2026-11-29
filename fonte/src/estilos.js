@@ -342,6 +342,8 @@ table.tb td{padding:8px 12px;border-bottom:1px solid var(--line2);white-space:no
 table.tb td.wrapt{white-space:normal;min-width:230px}
 table.tb tr:nth-child(even) td{background:rgba(255,255,255,.015)}
 table.tb .r{text-align:right}
+table.tb th.nn,table.tb td.nn{width:1%;min-width:0;padding-left:8px;padding-right:6px;text-align:right;font:500 12px var(--mono);font-variant-numeric:tabular-nums;color:var(--mut);white-space:nowrap}
+table.tb td.nn{border-right:1px solid var(--line2)}
 table.tb .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .nota{font-size:13px;color:var(--mut);margin:6px 2px 10px}
 
@@ -530,6 +532,13 @@ button.fx-kpi{cursor:pointer} button.fx-kpi:hover{border-color:var(--line)}
 .pd-tabela tbody tr{cursor:pointer}
 .pd-tabela tbody tr:hover{background:var(--s2)}
 .pd-tabela .num{text-align:right}
+.pd-tabela th.nn,.pd-tabela td.nn{width:34px;min-width:34px;max-width:34px;padding-left:6px;padding-right:6px;text-align:right;font:500 12px var(--mono);color:var(--mut);position:sticky;left:0;z-index:1;background:var(--s1)}
+.pd-tabela td.nn{border-right:1px solid var(--line2);z-index:0}
+.pd-tabela tbody tr:hover td.nn{background:var(--s2)}
+.pd-tabela th.nn{z-index:3}
+.pd-tabela td.nn + td.br{left:34px}
+.fx-li.fx-li-n{grid-template-columns:30px 82px minmax(0,1fr) auto}
+.fx-n{font:500 12px var(--mono);color:var(--mut);text-align:right}
 .pd-tabela td.br{font:600 16px var(--mono);position:sticky;left:0;background:var(--s1)}
 .pd-tabela tbody tr:hover td.br{background:var(--s2)}
 .pd-tabela td small{display:block;font:500 11px var(--body);color:var(--mut);margin-top:3px}

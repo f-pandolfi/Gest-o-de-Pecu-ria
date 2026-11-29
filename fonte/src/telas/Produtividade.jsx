@@ -135,6 +135,7 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
         <table className="pd-tabela" data-testid="tabela-produtividade">
           <thead>
             <tr>
+              <th className="nn">Nº</th>
               {COLS.map((c) => (
                 <th key={c.k} className={c.num ? 'num' : ''} aria-sort={sort.k === c.k ? (sort.dir > 0 ? 'ascending' : 'descending') : undefined}>
                   <button onClick={() => ordenar(c.k)}>{c.t}</button>
@@ -144,12 +145,12 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
             </tr>
           </thead>
           <tbody>
-            {lista.length === 0 && <tr><td colSpan={10} className="mut">Nenhuma matriz com esse filtro.</td></tr>}
-            {lista.map((l) => {
+            {lista.length === 0 && <tr><td colSpan={11} className="mut">Nenhuma matriz com esse filtro.</td></tr>}
+            {lista.map((l, n) => {
               const g = GRUPOS_PROD[l.ordem];
               return (
                 <tr key={l.id} onClick={() => abrir(`m:${l.id}`)} data-testid={`prod-${l.brinco}`}>
-                  <td className="br">{l.brinco}<small>{l.status}{l.lote ? ` · ${l.lote}` : ''}</small></td>
+                  <td className="nn">{n + 1}</td><td className="br">{l.brinco}<small>{l.status}{l.lote ? ` · ${l.lote}` : ''}</small></td>
                   <td><span className={`fx-pill p-${{ bad: 'late', warn: 'amber', ok: 'green', mut: 'gray' }[g.cor]}`}>{g.nome}</span>{l.semEmprenhar && <small className="late">{l.mesesSemParir} meses sem emprenhar</small>}</td>
                   <td className="num">{l.nPartos}{l.antes ? <small>+{l.antes} antes</small> : null}</td>
                   <td className="num">{l.mesesSemParir ?? ''}</td>

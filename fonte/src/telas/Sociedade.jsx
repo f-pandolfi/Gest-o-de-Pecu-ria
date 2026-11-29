@@ -117,11 +117,11 @@ function IncluirAnimais({ s, ix, an, onGravar, onFechar }) {
           {erros > 0 && <Aviso>{erros} linha(s) sem brinco ou peso válido. Volte e corrija a lista.</Aviso>}
           <div className="pd-tabela-box" style={{ maxHeight: 360 }}>
             <table className="pd-tabela" data-testid="soc-previa">
-              <thead><tr><th>Brinco</th><th className="num">Saída</th><th>Ligar com</th><th>Obs.</th></tr></thead>
+              <thead><tr><th className="nn">Nº</th><th>Brinco</th><th className="num">Saída</th><th>Ligar com</th><th>Obs.</th></tr></thead>
               <tbody>
                 {linhas.map((x, i) => (
                   <tr key={i} style={{ cursor: 'default' }} data-testid={`soc-linha-${x.brinco}`}>
-                    <td><b>{x.brinco || '?'}</b></td>
+                    <td className="nn">{i + 1}</td><td><b>{x.brinco || '?'}</b></td>
                     <td className="num">{x.peso || '?'}</td>
                     <td>
                       <select value={x.sel} aria-label={`Ligar o ${x.brinco}`} onChange={(e) => setLinhas(linhas.map((y, j) => (j === i ? { ...y, sel: Number(e.target.value) } : y)))} style={{ maxWidth: 280 }}>
@@ -355,11 +355,11 @@ export default function Sociedade({ dados, hoje, ownerMode, scriptAntigo, onGrav
 
           <div className="pd-tabela-box" style={{ maxHeight: 'none', marginTop: 12 }}>
             <table className="pd-tabela" data-testid="soc-tabela">
-              <thead><tr><th>Brinco</th><th>No sistema</th><th className="num">Saída</th><th>Situação</th><th className="num">Final</th><th className="num">Rendimento</th><th className="num">{s.socio}</th><th className="num">Fazenda</th><th className="num">Venda</th><th>Obs.</th></tr></thead>
+              <thead><tr><th className="nn">Nº</th><th>Brinco</th><th>No sistema</th><th className="num">Saída</th><th>Situação</th><th className="num">Final</th><th className="num">Rendimento</th><th className="num">{s.socio}</th><th className="num">Fazenda</th><th className="num">Venda</th><th>Obs.</th></tr></thead>
               <tbody>
-                {s.itens.map((i) => (
+                {s.itens.map((i, n) => (
                   <tr key={i.id} onClick={() => setModal({ tipo: 'item', item: i })} data-testid={`soc-item-${i.brinco}`}>
-                    <td><b>{i.brinco}</b></td>
+                    <td className="nn">{n + 1}</td><td><b>{i.brinco}</b></td>
                     <td><small>{ligacao(i)}</small></td>
                     <td className="num">{i.pesoSaida !== null ? fmtNum(i.pesoSaida, 1) : '—'}</td>
                     <td><span style={{ color: COR_SIT[i.situacao] }}>{i.situacao}</span>{i.dataFim ? <small> {br(i.dataFim)}</small> : null}</td>
@@ -371,7 +371,7 @@ export default function Sociedade({ dados, hoje, ownerMode, scriptAntigo, onGrav
                     <td><small>{[i.comprador, i.obs].filter(Boolean).join(' · ')}</small></td>
                   </tr>
                 ))}
-                {!s.itens.length && <tr style={{ cursor: 'default' }}><td colSpan={10}>Nenhum animal ainda. Toque em "Incluir animais" e cole a lista da folha.</td></tr>}
+                {!s.itens.length && <tr style={{ cursor: 'default' }}><td colSpan={11}>Nenhum animal ainda. Toque em "Incluir animais" e cole a lista da folha.</td></tr>}
               </tbody>
             </table>
           </div>

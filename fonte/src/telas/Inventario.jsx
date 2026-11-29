@@ -10,6 +10,9 @@ import { useFicha } from './Ficha.jsx';
 import { confirmarNaFazenda } from '../conferencia.js';
 import { analisarInventario, resumoInventario, lotesInventario, CATS_INV, RESULTADOS } from '../inventario.js';
 import { planoNovilhas12m } from '../ferramentas/novilhas12m.js';
+
+// v11.9: listas curtas de animais sempre do menor brinco para o maior
+const ordemBr = (a, b) => String(a.brinco).localeCompare(String(b.brinco), 'pt-BR', { numeric: true });
 import { relatorioNaoPassaram } from '../naoPassaram.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '');
@@ -213,16 +216,16 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
           </div>
           <div className="pd-tabela-box" style={{ maxHeight: 'none' }}>
             <table className="pd-tabela" data-testid="inv-tabela-cat">
-              <thead><tr><th>Categoria</th><th className="num">No sistema</th><th className="num">Pelo brinco</th><th className="num">Pela mãe</th><th className="num">Não conferidos</th><th className="num">% conferido</th><th className="num">Lote diferente</th></tr></thead>
+              <thead><tr><th className="nn">Nº</th><th>Categoria</th><th className="num">No sistema</th><th className="num">Pelo brinco</th><th className="num">Pela mãe</th><th className="num">Não conferidos</th><th className="num">% conferido</th><th className="num">Lote diferente</th></tr></thead>
               <tbody>
-                {r.porCat.map((c) => (
+                {r.porCat.map((c, n) => (
                   <tr key={c.id} onClick={() => verAnimais({ cat: c.id })} data-testid={`inv-cat-${c.id}`}>
-                    <td><b>{c.nome}</b>{c.aConfirmar ? <small>+{c.aConfirmar} a confirmar que passaram</small> : null}</td>
+                    <td className="nn">{n + 1}</td><td><b>{c.nome}</b>{c.aConfirmar ? <small>+{c.aConfirmar} a confirmar que passaram</small> : null}</td>
                     <td className="num">{c.total}</td><td className="num" style={{ color: 'var(--green)' }}>{c.brinco}</td><td className="num">{c.mae || ''}</td>
                     <td className="num" style={{ color: c.nao ? 'var(--amber)' : undefined }}>{c.nao}</td><td className="num">{pct(c.brinco + c.mae, c.total + c.aConfirmar)}</td><td className="num">{c.loteDif || ''}</td>
                   </tr>
                 ))}
-                <tr style={{ cursor: 'default' }}><td><b>Total</b></td><td className="num"><b>{r.total}</b></td><td className="num"><b>{r.brinco}</b></td><td className="num"><b>{r.mae}</b></td><td className="num"><b>{r.nao}</b></td><td className="num"><b>{pct(r.vivos, r.total + r.aConfirmar)}</b></td><td className="num"><b>{r.loteDif}</b></td></tr>
+                <tr style={{ cursor: 'default' }}><td className="nn"></td><td><b>Total</b></td><td className="num"><b>{r.total}</b></td><td className="num"><b>{r.brinco}</b></td><td className="num"><b>{r.mae}</b></td><td className="num"><b>{r.nao}</b></td><td className="num"><b>{pct(r.vivos, r.total + r.aConfirmar)}</b></td><td className="num"><b>{r.loteDif}</b></td></tr>
               </tbody>
             </table>
           </div>
@@ -266,12 +269,12 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
           <div className="pd-pdf"><BotaoPDF tipo="lista">PDF desta lista ({lista.length})</BotaoPDF></div>
           <div className="pd-tabela-box">
             <table className="pd-tabela inv-tabela" data-testid="inv-tabela">
-              <thead><tr><th>Brinco</th><th>Categoria</th><th>Lote no sistema</th><th>Lote conferido</th><th>Conferido</th><th>Nascimento</th><th>Mãe / cria</th><th>Situação</th><th>Obs.</th></tr></thead>
+              <thead><tr><th className="nn">Nº</th><th>Brinco</th><th>Categoria</th><th>Lote no sistema</th><th>Lote conferido</th><th>Conferido</th><th>Nascimento</th><th>Mãe / cria</th><th>Situação</th><th>Obs.</th></tr></thead>
               <tbody>
-                {lista.length === 0 && <tr><td colSpan={9} className="mut">Nenhum animal com esse filtro.</td></tr>}
-                {lista.map((l) => (
+                {lista.length === 0 && <tr><td colSpan={10} className="mut">Nenhum animal com esse filtro.</td></tr>}
+                {lista.map((l, n) => (
                   <tr key={l.k} onClick={() => abrir(l.k)} data-testid={`inv-${l.brinco}`}>
-                    <td className="br">{l.brinco}<small style={{ color: COR_RES[l.resultado] }}>{RESULTADOS[l.resultado]}</small></td>
+                    <td className="nn">{n + 1}</td><td className="br">{l.brinco}<small style={{ color: COR_RES[l.resultado] }}>{RESULTADOS[l.resultado]}</small></td>
                     <td>{l.rot}<small>{[l.sexo === 'F' ? 'fêmea' : 'macho', l.raca].filter(Boolean).join(' · ')}</small></td>
                     <td>{l.loteSistema || <span className="mut">sem lote</span>}</td>
                     <td>{l.loteConferido ? <span style={{ color: l.loteDif ? 'var(--late)' : 'var(--green)' }}>{l.loteConferido}</span> : <span className="mut">—</span>}{l.duplo && <small className="late">também em {l.lotesConf.filter((x) => x !== l.loteConferido).join(', ')}</small>}</td>
@@ -292,20 +295,20 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
         <div style={{ marginTop: 14 }} data-testid="inv-lotes">
           <p className="sub">Os lotes do sistema ainda usam os nomes antigos. Abaixo, cada lote do curral com quantos animais passaram e de qual lote do sistema eles vieram.</p>
           <div className="pd-tabela-box" style={{ maxHeight: 'none', marginBottom: 14 }}>
-            <table className="pd-tabela"><thead><tr><th>Lote conferido</th><th className="num">Passaram</th><th className="num">Mesmo lote no sistema</th><th>No sistema estão em</th><th>Categorias</th><th className="num">Sem cadastro</th><th className="num">Fora do rebanho</th></tr></thead>
-              <tbody>{L.conferidos.map((x) => (
+            <table className="pd-tabela"><thead><tr><th className="nn">Nº</th><th>Lote conferido</th><th className="num">Passaram</th><th className="num">Mesmo lote no sistema</th><th>No sistema estão em</th><th>Categorias</th><th className="num">Sem cadastro</th><th className="num">Fora do rebanho</th></tr></thead>
+              <tbody>{L.conferidos.map((x, n) => (
                 <tr key={x.lote} onClick={() => { verAnimais({}); setTipoLote('conferido'); setLote(x.lote); }}>
-                  <td><b>{x.lote}</b>{x.aoPe ? <small>{x.aoPe} bezerro(s) ao pé</small> : null}</td><td className="num">{x.n}</td><td className="num" style={{ color: x.igual && !x.dif ? 'var(--green)' : undefined }}>{x.igual}{x.n - (x.aoPe || 0) ? <small>de {x.n - (x.aoPe || 0)}</small> : null}</td>
+                  <td className="nn">{n + 1}</td><td><b>{x.lote}</b>{x.aoPe ? <small>{x.aoPe} bezerro(s) ao pé</small> : null}</td><td className="num">{x.n}</td><td className="num" style={{ color: x.igual && !x.dif ? 'var(--green)' : undefined }}>{x.igual}{x.n - (x.aoPe || 0) ? <small>de {x.n - (x.aoPe || 0)}</small> : null}</td>
                   <td>{Object.entries(x.de).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} (${n})`).join(', ') || '—'}</td>
                   <td className="acao">{Object.entries(x.porCat).map(([k, n]) => `${k} ${n}`).join(' · ')}</td>
                   <td className="num" style={{ color: x.semCad ? 'var(--late)' : undefined }}>{x.semCad || ''}</td><td className="num" style={{ color: x.fora ? 'var(--late)' : undefined }}>{x.fora || ''}</td>
                 </tr>))}</tbody></table>
           </div>
           <div className="pd-tabela-box" style={{ maxHeight: 'none' }}>
-            <table className="pd-tabela"><thead><tr><th>Lote no sistema</th><th className="num">Animais</th><th className="num">Conferidos</th><th className="num">Não conferidos</th></tr></thead>
-              <tbody>{L.sistema.map((x) => (
+            <table className="pd-tabela"><thead><tr><th className="nn">Nº</th><th>Lote no sistema</th><th className="num">Animais</th><th className="num">Conferidos</th><th className="num">Não conferidos</th></tr></thead>
+              <tbody>{L.sistema.map((x, n) => (
                 <tr key={x.lote} onClick={() => { verAnimais({ res: 'nao' }); setTipoLote('sistema'); setLote(x.lote === '(sem lote)' ? '' : x.lote); }}>
-                  <td><b>{x.lote}</b></td><td className="num">{x.n}</td><td className="num">{x.conferidos}</td><td className="num" style={{ color: x.nao ? 'var(--amber)' : undefined }}>{x.nao}</td>
+                  <td className="nn">{n + 1}</td><td><b>{x.lote}</b></td><td className="num">{x.n}</td><td className="num">{x.conferidos}</td><td className="num" style={{ color: x.nao ? 'var(--amber)' : undefined }}>{x.nao}</td>
                 </tr>))}</tbody></table>
           </div>
         </div>
@@ -336,18 +339,18 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
           {r.duplos > 0 && <section className="fx-card" style={{ marginBottom: 12 }}>
             <h3>Passaram em dois lotes ({r.duplos})</h3>
             <p className="sub">Ou mudaram de lote entre um manejo e outro, ou o brinco foi anotado errado.</p>
-            {inv.animais.filter((l) => l.duplo).map((l) => <button key={l.k} className="fx-li" onClick={() => abrir(l.k)}><span className="fx-bb">{l.brinco}<small>{l.rot}</small></span><span className="fx-two"><b>{l.lotesConf.join(' e ')}</b><span>no sistema: {l.loteSistema || 'sem lote'}</span></span></button>)}
+            {inv.animais.filter((l) => l.duplo).sort(ordemBr).map((l, n) => <button key={l.k} className="fx-li fx-li-n" onClick={() => abrir(l.k)}><span className="fx-n">{n + 1}</span><span className="fx-bb">{l.brinco}<small>{l.rot}</small></span><span className="fx-two"><b>{l.lotesConf.join(' e ')}</b><span>no sistema: {l.loteSistema || 'sem lote'}</span></span></button>)}
           </section>}
           {inv.semCadastro.length > 0 && <section className="fx-card" style={{ marginBottom: 12 }} data-testid="inv-semcad">
             <h3>Brincos sem cadastro ({inv.semCadastro.length})</h3>
             <p className="sub">Anotados no curral, mas não existem no sistema. Cadastre em Lançar &gt; Nova Matriz (ou Rebanho &gt; Bois) ou corrija o número no manejo.</p>
-            <div className="pd-tabela-box" style={{ maxHeight: 'none' }}><table className="pd-tabela"><thead><tr><th>Brinco</th><th>Data</th><th>Lote</th><th>Observação</th></tr></thead>
-              <tbody>{inv.semCadastro.map((s, i) => <tr key={i} style={{ cursor: 'default' }}><td className="br">{s.brinco}</td><td>{br(s.data)}</td><td>{s.lote}</td><td className="acao">{[s.nota, s.repetido ? 'número repetido no cadastro' : ''].filter(Boolean).join('; ')}</td></tr>)}</tbody></table></div>
+            <div className="pd-tabela-box" style={{ maxHeight: 'none' }}><table className="pd-tabela"><thead><tr><th className="nn">Nº</th><th>Brinco</th><th>Data</th><th>Lote</th><th>Observação</th></tr></thead>
+              <tbody>{inv.semCadastro.map((s, i) => <tr key={i} style={{ cursor: 'default' }}><td className="nn">{i + 1}</td><td className="br">{s.brinco}</td><td>{br(s.data)}</td><td>{s.lote}</td><td className="acao">{[s.nota, s.repetido ? 'número repetido no cadastro' : ''].filter(Boolean).join('; ')}</td></tr>)}</tbody></table></div>
           </section>}
           {inv.fora.length > 0 && <section className="fx-card" style={{ marginBottom: 12 }}>
             <h3>Passaram no curral mas estão fora do rebanho ({inv.fora.length})</h3>
             <p className="sub">No sistema estão como vendidos ou mortos. Confira se a baixa está certa.</p>
-            {inv.fora.map((s) => <button key={s.k} className="fx-li" onClick={() => abrir(s.k)}><span className="fx-bb">{s.brinco}<small>{s.rot}</small></span><span className="fx-two"><b>{s.situacao}</b><span>visto em {br(s.data)} · {s.manejo}</span></span></button>)}
+            {inv.fora.map((s, n) => <button key={s.k} className="fx-li fx-li-n" onClick={() => abrir(s.k)}><span className="fx-n">{n + 1}</span><span className="fx-bb">{s.brinco}<small>{s.rot}</small></span><span className="fx-two"><b>{s.situacao}</b><span>visto em {br(s.data)} · {s.manejo}</span></span></button>)}
           </section>}
           {inv.confirmadas.length > 0 && <section className="fx-card" style={{ marginBottom: 12 }}>
             <h3>Crias "a confirmar" que passaram ({inv.confirmadas.length})</h3>
@@ -358,13 +361,13 @@ export default function Inventario({ hoje, ownerMode, onDecidirLote, onConfirmar
           </section>}
           {inv.animais.some((l) => l.bezerraVelha) && <section className="fx-card" style={{ marginBottom: 12 }} data-testid="inv-bezerras-velhas">
             <h3>Fêmeas com mais de 12 meses ainda como bezerra ({inv.animais.filter((l) => l.bezerraVelha).length})</h3>
-            <p className="sub">Regra da fazenda: com mais de 12 meses, a fêmea na fazenda é novilha. {inv.animais.filter((l) => l.bezerraVelha).map((l) => l.brinco).join(', ')}</p>
+            <p className="sub">Regra da fazenda: com mais de 12 meses, a fêmea na fazenda é novilha. {inv.animais.filter((l) => l.bezerraVelha).sort(ordemBr).map((l) => l.brinco).join(', ')}</p>
             {ownerMode && onConfirmarNovilhas && <button className="btn sm" data-testid="passar-novilhas" onClick={() => { const p = planoNovilhas12m(ix.dados, hoje); if (p.matrizes.length) onConfirmarNovilhas(p.matrizes.map(({ _info, ...m }) => m)); }}><CheckCircle2 size={16} /> Passar para novilha</button>}
           </section>}
           {r.novilhasQuePariram > 0 && <section className="fx-card" style={{ marginBottom: 12 }} data-testid="inv-novilhas-pariram">
             <h3>Novilhas que já pariram ({r.novilhasQuePariram})</h3>
             <p className="sub">Estão como Novilha no cadastro, mas têm parto registrado. Pela ficha, troque a categoria (primípara ou vaca).</p>
-            {inv.animais.filter((l) => l.novilhaQuePariu).map((l) => <button key={l.k} className="fx-li" onClick={() => abrir(l.k)}><span className="fx-bb">{l.brinco}<small>{l.rot}</small></span><span className="fx-two"><b>{l.nPartos} parto(s), último em {br(l.ultimoParto)}</b><span>lote conferido: {l.loteConferido || '—'}</span></span></button>)}
+            {inv.animais.filter((l) => l.novilhaQuePariu).sort(ordemBr).map((l, n) => <button key={l.k} className="fx-li fx-li-n" onClick={() => abrir(l.k)}><span className="fx-n">{n + 1}</span><span className="fx-bb">{l.brinco}<small>{l.rot}</small></span><span className="fx-two"><b>{l.nPartos} parto(s), último em {br(l.ultimoParto)}</b><span>lote conferido: {l.loteConferido || '—'}</span></span></button>)}
           </section>}
           <section className="fx-card">
             <h3>Não conferidos ({r.nao})</h3>

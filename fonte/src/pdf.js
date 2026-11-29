@@ -2,6 +2,7 @@
 // Relatório: { titulo, subtitulo?, resumo: [{ rotulo, valor }], secoes: [{ titulo, nota?, colunas: [{ k, label, align? }], linhas: [obj] }] }
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { numerarSecao, CHAVE_N } from './numeracao.js';
 
 const VERDE = [44, 74, 59];
 const AMBAR = [176, 112, 40];
@@ -65,7 +66,8 @@ export function montarPDF(rel, opcoes) {
     y = doc.lastAutoTable.finalY + 5;
   }
 
-  (rel.secoes || []).forEach((s) => {
+  (rel.secoes || []).forEach((secao) => {
+    const s = numerarSecao(secao); // v11.9: coluna Nº em toda tabela
     if (y > doc.internal.pageSize.getHeight() - 30) { doc.addPage(); y = M; }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...VERDE);
     doc.text(limpar(`${s.titulo}  (${s.linhas.length})`), M, y + 4);
@@ -77,7 +79,7 @@ export function montarPDF(rel, opcoes) {
       y += 3.6 * linhasNota.length + 1.5;
     }
     const cols = s.colunas || [];
-    const corpo = s.linhas.length ? s.linhas.map((l) => cols.map((c) => limpar(l[c.k]))) : [[{ content: 'Nada para mostrar neste período.', colSpan: Math.max(cols.length, 1) }]];
+    const corpo = s.linhas.length ? s.linhas.map((l) => cols.map((c) => (c.k === CHAVE_N ? String(l[c.k]) : limpar(l[c.k])))) : [[{ content: 'Nada para mostrar neste período.', colSpan: Math.max(cols.length, 1) }]];
     const estilos = {};
     cols.forEach((c, i) => { if (c.align === 'right') estilos[i] = { halign: 'right' }; if (c.largura) estilos[i] = { ...(estilos[i] || {}), cellWidth: c.largura }; });
     autoTable(doc, {
@@ -88,7 +90,7 @@ export function montarPDF(rel, opcoes) {
       alternateRowStyles: { fillColor: [241, 244, 239] },
       didParseCell: (d) => {
         if (d.section !== 'body') return;
-        const primeira = String(d.row.raw && d.row.raw[0] ? d.row.raw[0] : '');
+        const primeira = String(d.row.raw && d.row.raw[1] ? d.row.raw[1] : ''); // [0] é o Nº
         const texto = String(d.cell.raw || '');
         if (primeira === 'Total') { d.cell.styles.fontStyle = 'bold'; d.cell.styles.textColor = AMBAR; }
         if (/\d+x NESTA DATA/.test(texto)) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.textColor = [170, 60, 30]; }

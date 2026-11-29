@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import {
   ABAS_EXCEL, linhasPlanilha, calcularKPIs, buildResumoRows, filtrarPorAno, rotuloAno,
 } from './logica.js';
+import { numerarSecao } from './numeracao.js';
 
 const nomeAba = (s) => String(s).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Aba';
 const semAcento = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9_-]+/g, '_');
@@ -27,7 +28,8 @@ export function exportarRelatorioExcel(rel, ano, hoje) {
   const topo = [[rel.titulo, ''], ['Gerado em', hoje], ['Ano de gestão', rotuloAno(ano)], ['', ''], ...rel.resumo.map((r) => [r.rotulo, r.valor])];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(topo), 'Resumo');
   const usados = new Set(['Resumo']);
-  rel.secoes.forEach((s) => {
+  rel.secoes.forEach((secao) => {
+    const s = numerarSecao(secao); // v11.9: coluna Nº em toda tabela
     let nome = nomeAba(s.titulo); let n = 2;
     while (usados.has(nome)) { nome = nomeAba(`${s.titulo} ${n++}`); }
     usados.add(nome);
