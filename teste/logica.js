@@ -2,7 +2,7 @@
 // É usado por dois lados: o app (app.jsx) e a integração por foto (lançamentos em lote feitos pelo Claude).
 // Mexeu aqui = mudou nos dois, de propósito: uma única fonte da verdade para status, previsão e relatórios.
 
-export const VERSAO_APP = '11.5 (29/11/26)';
+export const VERSAO_APP = '11.5.1 (29/11/26)';
 export const VERSAO_MINIMA_SCRIPT = 12; // v12 = protocolos, manejos, touros completos (v11 = não duplica reenvio; v10 = aba Mortes)
 export const PERIODO_GESTACAO_DIAS = 285; // mesmo período usado na planilha original da fazenda
 
@@ -389,6 +389,10 @@ export function ultimosToques(eventos) {
     if (!a || String(e.data) > String(a.data)) mapa.set(e.matrizId, e);
   });
   return mapa;
+}
+// Toque anterior ao último parto: o resultado ficou velho (a vaca pariu depois). Texto curto para juntar ao resultado.
+export function antesDoParto(toque, ultimoParto) {
+  return toque && ultimoParto && String(toque.data) < String(ultimoParto) ? ' · antes do último parto' : '';
 }
 // "27/10/26 Cheia (95 d)": data do toque, resultado (Prenhe = Cheia) e dias de gestação; novilha avaliada mostra apta ou não apta
 export function resultadoToque(d) {

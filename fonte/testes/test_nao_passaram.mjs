@@ -27,6 +27,7 @@ const dados = () => ({
     { id: 'd3', tipo: 'diagnostico', data: '2026-10-25', matrizId: 'm4', resultado: 'Descarte', motivo: 'Vazia repetida', toqueId: 'T2' },
     { id: 'd4', tipo: 'diagnostico', data: '2026-08-10', matrizId: 'm5', resultado: 'Vazia', toqueId: 'T0' },
     { id: 'd5', tipo: 'diagnostico', data: '2026-02-01', matrizId: 'm5', resultado: 'Prenhe', dg: 90, toqueId: 'T00' },
+    { id: 'd8', tipo: 'diagnostico', data: '2026-03-01', matrizId: 'm2', resultado: 'Prenhe', dg: 90, toqueId: 'T00' },
     { id: 'd7', tipo: 'diagnostico', data: '2026-09-25', matrizId: 'm7', resultado: 'Descarte', motivo: 'Idade', toqueId: 'T1' },
     { id: 'dn', tipo: 'diagnostico', data: '2026-10-25', matrizId: 'n1', resultado: 'Vazia', apta: 'Sim', toqueId: 'T2' },
     { id: 'ds', tipo: 'descarte', data: '2026-10-26', matrizId: 'm4', motivo: 'Vazia repetida' },
@@ -47,7 +48,7 @@ t('Ajudantes: data + resultado (Prenhe vira Cheia, com os dias de gestação)', 
   assert.equal(resultadoToqueDg({ resultado: 'Vazia', dg: 30 }), 'Vazia');
   const u = ultimosToques(d);
   assert.equal(u.get('m5').id, 'd4', 'o toque mais recente da vaca');
-  assert.equal(u.size, 6);
+  assert.equal(u.size, 7);
 });
 
 t('Relatórios de prenhas, vazias e situação mostram a data do toque', () => {
@@ -59,6 +60,7 @@ t('Relatórios de prenhas, vazias e situação mostram a data do toque', () => {
   const vaz = relatorioVacasPorStatus(E, 'Vazia', HOJE).secoes[0];
   assert.ok(vaz.colunas.some((c) => c.k === 'dataToque'));
   assert.equal(vaz.linhas.find((l) => l.brinco === '3006').dataToque, '—', 'sem toque');
+  assert.equal(vaz.linhas.find((l) => l.brinco === '3002').toque, 'Cheia (90 d) · antes do último parto', 'toque velho: a vaca pariu depois');
   const todas = relatorioVacasPorStatus(E, '', HOJE).secoes[0];
   assert.ok(todas.colunas.some((c) => c.k === 'dataToque'));
   assert.equal(todas.linhas.find((l) => l.brinco === '3005').dataToque, '10/08/26'); assert.equal(todas.linhas.find((l) => l.brinco === '3005').toque, 'Vazia');

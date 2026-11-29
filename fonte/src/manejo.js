@@ -3,7 +3,7 @@
 import {
   addDias, diasEntre, todayISO, formatarDataBR, ultimoPartoDe, previsaoPartoInfo, noPlantel, aplicarLancamento, jaExiste,
   novoId, acharMatrizPorBrinco, listarCrias, nomeTouroEvento, PERIODO_GESTACAO_DIAS, mapaBrincos, addMeses, idadeMesesDias, anoDe, chavePesagem, ehSemBrinco,
-  ultimosToques, rotuloToque, resultadoToque, resultadoToqueDg,
+  ultimosToques, rotuloToque, resultadoToque, resultadoToqueDg, antesDoParto,
 } from './logica.js';
 
 // ---------------------------------------------------------------- listas
@@ -551,7 +551,7 @@ export function relatorioVacasPorStatus(estado, status, hoje) {
       brinco: m.brinco, categoria: m.categoria || '', lote: m.lote || '', status: m.status, crias: i.crias,
       ultimoParto: i.ultimoParto ? formatarDataBR(i.ultimoParto) : '—', diasParida: i.diasParida ?? '—',
       servico: i.ultimoServico.texto || '—', dataToque: i.ultimoToque ? formatarDataBR(i.ultimoToque.data) : '—',
-      toque: i.ultimoToque ? resultadoToqueDg(i.ultimoToque) : '—',
+      toque: i.ultimoToque ? `${resultadoToqueDg(i.ultimoToque)}${antesDoParto(i.ultimoToque, i.ultimoParto)}` : '—',
       previsao: prev && prev.data ? formatarDataBR(prev.data) : '—', vacina: vac.texto || '—',
     };
   });

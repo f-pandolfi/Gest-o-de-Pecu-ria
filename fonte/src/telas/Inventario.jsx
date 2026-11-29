@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, FileDown, Loader2, CheckCircle2 } from 'lucide-react';
 import { baixarPDF } from '../pdfloader.js';
-import { formatarDataBR, rotuloToque } from '../logica.js';
+import { formatarDataBR, rotuloToque, antesDoParto } from '../logica.js';
 import { IndexTabs, Kpis, SecaoRelatorio } from '../ui.jsx';
 import { useFicha } from './Ficha.jsx';
 import { confirmarNaFazenda } from '../conferencia.js';
@@ -24,7 +24,7 @@ const txtFam = (l) => (l.mae ? `mãe ${l.mae}` : l.criaAoPe ? `cria ao pé ${l.c
 const txtSit = (l) => {
   if (l.cat === 'vaca' || l.cat === 'novilha') {
     const p = l.previsao ? `previsão ${br(l.previsao)}` : l.ultimoParto ? `últ. parto ${br(l.ultimoParto)}` : 'sem parto';
-    return [l.status, p, l.toque ? `toque ${rotuloToque(l.toque)}` : 'sem toque', l.cat === 'novilha' && l.peso ? `${l.peso.peso} kg` : ''].filter(Boolean).join(' · ');
+    return [l.status, p, l.toque ? `toque ${rotuloToque(l.toque)}${antesDoParto(l.toque, l.ultimoParto)}` : 'sem toque', l.cat === 'novilha' && l.peso ? `${l.peso.peso} kg` : ''].filter(Boolean).join(' · ');
   }
   return [l.status, l.peso ? `${l.peso.peso} kg em ${br(l.peso.data)}` : ''].filter(Boolean).join(' · ');
 };

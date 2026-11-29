@@ -3,7 +3,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { Search, FileDown, Loader2 } from 'lucide-react';
 import { baixarPDF } from '../pdfloader.js';
-import { formatarDataBR, resultadoToqueDg } from '../logica.js';
+import { formatarDataBR, resultadoToqueDg, antesDoParto } from '../logica.js';
 import { useFicha } from './Ficha.jsx';
 import { analisarMatrizes, resumoProdutividade, GRUPOS_PROD, MESES_SEM_EMPRENHAR } from '../produtividade.js';
 
@@ -17,7 +17,7 @@ const COLS_PDF = [
 ];
 const linhaPDF = (l) => ({
   brinco: l.brinco, sit: GRUPOS_PROD[l.ordem].nome + (l.semEmprenhar ? `\n${l.mesesSemParir} meses sem emprenhar` : ''),
-  toque: [l.status, l.lote].filter(Boolean).join(' · '), dtoque: l.toque ? `${br(l.toque.data)}\n${resultadoToqueDg(l.toque)}` : 'sem toque', partos: `${l.nPartos}${l.antes ? ` (+${l.antes} antes)` : ''}`,
+  toque: [l.status, l.lote].filter(Boolean).join(' · '), dtoque: l.toque ? `${br(l.toque.data)}\n${resultadoToqueDg(l.toque)}${antesDoParto(l.toque, l.ultimoParto)}` : 'sem toque', partos: `${l.nPartos}${l.antes ? ` (+${l.antes} antes)` : ''}`,
   meses: l.mesesSemParir ?? '', iep: l.iepMeses !== null ? virgula(l.iepMeses) : '',
   prev: l.previsao ? `${br(l.previsao)}${l.previsaoVencida ? `\nvenceu há ${l.previsaoVencida} d` : ''}` : '',
   datas: l.partos.map((p) => br(p.data)).join('\n'), crias: l.partos.map((p) => (p.resultadoParto === 'Natimorto' ? 'natim.' : p.brincoBezerro || 's/ nº')).join('\n'),
@@ -155,7 +155,7 @@ export default function Produtividade({ dados, hoje, filtroInicial }) {
                   <td className="num">{l.mesesSemParir ?? ''}</td>
                   <td className="num">{l.iepMeses !== null ? virgula(l.iepMeses) : ''}</td>
                   <td>{br(l.previsao)}{l.previsaoVencida ? <small className="late">venceu há {l.previsaoVencida} d</small> : null}</td>
-                  <td data-testid="prod-toque">{l.toque ? <>{br(l.toque.data)}<small>{resultadoToqueDg(l.toque)}</small></> : <span className="mut">sem toque</span>}</td>
+                  <td data-testid="prod-toque">{l.toque ? <>{br(l.toque.data)}<small>{resultadoToqueDg(l.toque)}{antesDoParto(l.toque, l.ultimoParto)}</small></> : <span className="mut">sem toque</span>}</td>
                   <td className="lista">{l.partos.map((p) => <span key={p.id}>{br(p.data)}</span>)}</td>
                   <td className="lista">{l.partos.map((p) => <span key={p.id} className={p.brincoBezerro ? '' : 'mut'}>{p.resultadoParto === 'Natimorto' ? 'natim.' : p.brincoBezerro || 's/ nº'}</span>)}</td>
                   <td className="acao">{l.acao}</td>

@@ -1,7 +1,7 @@
 // Tela "Parto": previsão de parto das cheias e, nas vazias, todos os partos de cada vaca com as crias (livro-caixa).
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { linhasPrevisao, formatarDataBR, PERIODO_GESTACAO_DIAS, partosPorMatriz, listarCrias, rotuloSituacao, diasEntre, ultimosToques, rotuloToque } from '../logica.js';
+import { linhasPrevisao, formatarDataBR, PERIODO_GESTACAO_DIAS, partosPorMatriz, listarCrias, rotuloSituacao, diasEntre, ultimosToques, rotuloToque, antesDoParto } from '../logica.js';
 import { IndexTabs, Aviso } from '../ui.jsx';
 import { aplicacoesPorAnimal, situacaoVacinaVaca, manejoConfirmacaoVacina } from '../manejo.js';
 import { useFicha } from './Ficha.jsx';
@@ -89,7 +89,7 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
   // Vazias: todos os partos de cada vaca, com a cria de cada parto. A busca acha pelo brinco da vaca ou da cria.
   const partos = useMemo(() => partosPorMatriz(dados.eventos), [dados.eventos]);
   const toques = useMemo(() => ultimosToques(dados.eventos), [dados.eventos]); // v11.5: data do último toque de cada vaca
-  const txtToque = (id) => { const t = toques.get(id); return t ? `toque ${rotuloToque(t)}` : 'sem toque lançado'; };
+  const txtToque = (id, parto) => { const t = toques.get(id); return t ? `toque ${rotuloToque(t)}${antesDoParto(t, parto)}` : 'sem toque lançado'; };
   const criaPorNasc = useMemo(() => (aba !== 'Toque' ? new Map(listarCrias(dados, hoje).map((c) => [c.id, c])) : new Map()), [dados, hoje, aba]);
   const linhas = useMemo(() => {
     // v11.0.2: nas Cheias a busca também acha pelo brinco da cria (como nas Vazias)
@@ -182,7 +182,7 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
                 <span className="b">{m.brinco}</span>
                 <span className="two"><b>{m.categoria}</b><span>{[m.raca, m.lote].filter(Boolean).join(' · ') || '—'}</span>
                   <span className={`quebra${l.diasDesdeParto !== null && l.diasDesdeParto > DIAS_6_MESES ? ' late' : ''}`}>{l.diasDesdeParto === null ? 'sem parto lançado' : `último parto há ${l.diasDesdeParto} dias (${Math.round(l.diasDesdeParto / 30.44)} meses)`}</span>
-                  <span className="quebra" data-testid="toque-data">{txtToque(m.id)}</span>
+                  <span className="quebra" data-testid="toque-data">{txtToque(m.id, l.ultimoParto)}</span>
                 </span>
                 <span className="reb-lista" data-testid="parto-datas">
                   {ps.length === 0 && !antes && <span className="mut">—</span>}
@@ -197,7 +197,7 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
               </button>
               {aberto && (
                 <div className="detalhe" data-testid="vazia-detalhe">
-                  <div data-testid="ultimo-toque-vazia">Último toque: <b>{toques.get(m.id) ? rotuloToque(toques.get(m.id)) : 'nenhum lançado'}</b></div>
+                  <div data-testid="ultimo-toque-vazia">Último toque: <b>{toques.get(m.id) ? `${rotuloToque(toques.get(m.id))}${antesDoParto(toques.get(m.id), l.ultimoParto)}` : 'nenhum lançado'}</b></div>
                   {ps.length === 0 && !antes && <div>Nenhum parto lançado para esta vaca.</div>}
                   {ps.map((e) => <PartoDetalhe key={e.id} e={e} c={criaPorNasc.get(e.id)} hoje={hoje} />)}
                   {antes > 0 && <div className="mut" style={{ marginTop: 6 }}>Mais {antes} parto(s) antes de entrar na fazenda (sem data lançada).</div>}

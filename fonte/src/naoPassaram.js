@@ -2,7 +2,7 @@
 // que está no sistema e não apareceu em nada da rodada, junta tudo que ajuda a atualizar o cadastro: situação, lote, toque (com a DATA),
 // previsão de parto, último parto e serviço, cria ao pé, peso, última vez que apareceu em qualquer registro e o que fazer.
 // Só regras (sem tela). Usado em Relatórios (aba Curral) e no Inventário (aba Não passaram).
-import { formatarDataBR, diasEntre, ultimosToques, resultadoToqueDg, todayISO } from './logica.js';
+import { formatarDataBR, diasEntre, ultimosToques, resultadoToqueDg, antesDoParto, todayISO } from './logica.js';
 import { analisarInventario, CATS_INV } from './inventario.js';
 import { ultimoServico } from './manejo.js';
 
@@ -45,7 +45,7 @@ function linhaDe(l, ix, toques, hoje) {
     lote: l.loteSistema || (l.cat === 'mamando' ? '(ao pé da mãe)' : 'sem lote'),
     situacao: l.status || '—',
     dataToque: t ? br(t.data) : m ? 'sem toque' : '',
-    toque: t ? resultadoToqueDg(t) : '',
+    toque: t ? `${resultadoToqueDg(t)}${antesDoParto(t, l.ultimoParto)}` : '',
     previsao: l.previsao ? br(l.previsao) : '',
     ultimoParto: l.ultimoParto ? br(l.ultimoParto) : (m ? 'sem parto' : ''),
     partos: m ? l.nPartos + (parseInt(m.partosAnteriores, 10) || 0) : '',
