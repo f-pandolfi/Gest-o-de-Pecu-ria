@@ -4,7 +4,7 @@
 // Não achou em lugar nenhum: inclui do mesmo jeito, anotado como "não está no banco de dados nem em nenhum lote".
 import React, { useMemo, useRef, useState } from 'react';
 import { Search, Check, Plus, AlertTriangle, StickyNote } from 'lucide-react';
-import { buscarAnimais, fichaSemCadastro, chaveNota } from '../manejoGeral.js';
+import { buscarAnimais, fichaSemCadastro, chaveNota, brincosRepetidos, chaveBrinco, tipoDaFicha } from '../manejoGeral.js';
 
 const mesmaInclusao = (i, f) => String(i.brinco) === String(f.brinco) && (i.animal || '') === (f.animal || '');
 
@@ -18,13 +18,14 @@ export function CampoNota({ brinco, valor, onChange, autoFocus, id }) {
   );
 }
 
-function Ficha({ f, marcado, incluido, lote, nota, onNota, onMarcar, onIncluir }) {
+function Ficha({ f, repetido, marcado, incluido, lote, nota, onNota, onMarcar, onIncluir }) {
   const cor = f.naLista ? 'good' : f.obs ? (f.ativo ? 'soon' : 'late') : 'mut';
   return (
     <div className={`ficha-busca ${cor}`} data-testid={`ficha-${f.chave}`}>
       <div className="fb-topo">
         <b className="b">{f.brinco}</b>
         <span className="fb-tit">{f.titulo}</span>
+        {repetido && <span className="tag-dup" data-testid="tag-tipo">{tipoDaFicha(f)}</span>}
       </div>
       <div className={`fb-sit ${f.situacao.nivel}`} data-testid="ficha-situacao">{f.situacao.texto}</div>
       {f.linhas.map((l) => <div key={l} className="fb-lin">{l}</div>)}
@@ -35,12 +36,12 @@ function Ficha({ f, marcado, incluido, lote, nota, onNota, onMarcar, onIncluir }
       <div style={{ height: 8 }} />
       {f.naLista ? (
         <button type="button" className={`btn wide${marcado ? ' quiet' : ''}`} onClick={() => onMarcar(f)} data-testid="ficha-acao">
-          <Check size={17} /> {marcado ? 'Marcada. Toque para desmarcar' : 'Marcar como presente'}
+          <Check size={17} /> {marcado ? 'Marcada. Toque para desmarcar' : repetido ? `Marcar a ${tipoDaFicha(f).toLowerCase()} ${f.brinco}` : 'Marcar como presente'}
         </button>
       ) : incluido ? (
         <button type="button" className="btn wide quiet" disabled data-testid="ficha-acao"><Check size={17} /> Já incluída no manejo</button>
       ) : (
-        <button type="button" className="btn wide" onClick={() => onIncluir(f)} data-testid="ficha-acao"><Plus size={17} /> {f.ativo ? 'Incluir no manejo' : 'Incluir mesmo assim'}</button>
+        <button type="button" className="btn wide" onClick={() => onIncluir(f)} data-testid="ficha-acao"><Plus size={17} /> {f.ativo ? (repetido ? `Incluir a ${tipoDaFicha(f).toLowerCase()} ${f.brinco}` : 'Incluir no manejo') : 'Incluir mesmo assim'}</button>
       )}
     </div>
   );
@@ -52,14 +53,29 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
   const [q, setQ] = useState('');
   const [abertas, setAbertas] = useState({}); // linhas da lista com o campo de observação aberto
   const [msg, setMsg] = useState(null);
+  const [escolha, setEscolha] = useState(null); // número repetido: pergunta qual animal é antes de marcar na lista
   const [letras, setLetras] = useState(false); // a maioria dos brincos é número; alguns têm letra ou barra (E5, 219/1413)
   const entrada = useRef(null);
   const b = q.trim();
   const fichas = useMemo(() => (b ? buscarAnimais(dados, lote, b, hoje, { indice, esperados }) : []), [dados, lote, b, hoje, indice, esperados]);
+  const repetidos = useMemo(() => brincosRepetidos(dados, indice, hoje), [dados, indice, hoje]);
+  const repetidoNaBusca = fichas.length > 1;
   const filtrados = useMemo(() => (b ? itens.filter((x) => String(x.brinco).toLowerCase().startsWith(b.toLowerCase())) : itens), [itens, b]);
   const n = itens.filter((x) => marcados.has(x.id)).length;
   const marcadoNaFicha = (f) => marcados.has(f.animal) || incluidos.some((i) => mesmaInclusao(i, f));
 
+  // Marcar na lista: se o número é de mais de um animal ativo (vaca e novilha/cria), pergunta qual é antes de marcar
+  function marcarDaLista(x) {
+    if (marcados.has(x.id) || !repetidos.has(chaveBrinco(x.brinco))) { onToggle(x.id); return; }
+    const fs = buscarAnimais(dados, lote, x.brinco, hoje, { indice, esperados }).filter((f) => f.ativo);
+    if (fs.length < 2) { onToggle(x.id); return; }
+    setMsg(null); setEscolha({ id: x.id, brinco: x.brinco, fichas: fs });
+  }
+  function escolher(f) {
+    setEscolha(null);
+    if (f.naLista) { if (!marcados.has(f.animal)) onToggle(f.animal); setMsg({ t: `${f.brinco}: marcada a ${tipoDaFicha(f).toLowerCase()}.`, tom: 'good' }); return; }
+    incluir(f);
+  }
   function marcar(f) {
     if (marcados.has(f.animal)) { onToggle(f.animal); setMsg({ t: `${f.brinco} desmarcada.`, tom: 'late' }); return; }
     onToggle(f.animal); setMsg({ t: `${f.brinco} marcada.`, tom: 'good' }); setQ('');
@@ -73,7 +89,7 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
   function enter() {
     if (!b) return;
     if (fichas.length === 1) { const f = fichas[0]; if (f.naLista) { if (!marcados.has(f.animal)) marcar(f); else setMsg({ t: `${f.brinco} já está marcada.`, tom: 'good' }); } else incluir(f); return; }
-    if (fichas.length > 1) { setMsg({ t: `Tem mais de um animal com o brinco ${b}. Toque no que é.`, tom: 'late' }); return; }
+    if (fichas.length > 1) { setMsg({ t: `Atenção: o número ${b} é de mais de um animal (${fichas.map((x) => tipoDaFicha(x).toLowerCase()).join(' e ')}). Toque no animal certo.`, tom: 'late' }); return; }
     incluir(fichaSemCadastro(b));
   }
 
@@ -92,8 +108,14 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
       </label>
       {msg && <div className={`hint ${msg.tom}`} role="status" data-testid="msg-marcar" style={{ margin: '6px 2px', fontSize: 13.5 }}>{msg.t}</div>}
 
+      {repetidoNaBusca && (
+        <div className="alerta-dup" role="alert" data-testid="alerta-duplicado-busca">
+          <div className="ad-tit"><AlertTriangle size={17} style={{ verticalAlign: -3 }} /> Atenção: o número {b} é de {fichas.length} animais</div>
+          <div className="ad-sub">{fichas.map((f) => tipoDaFicha(f).toLowerCase()).join(' e ')}. Veja a ficha de cada um abaixo e toque no animal certo para este manejo.</div>
+        </div>
+      )}
       {fichas.map((f) => (
-        <Ficha key={f.chave} f={f} lote={lote} nota={nts[chaveNota(f)]} onNota={onNota} marcado={marcadoNaFicha(f)} incluido={incluidos.some((i) => mesmaInclusao(i, f))} onMarcar={marcar} onIncluir={incluir} />
+        <Ficha key={f.chave} f={f} repetido={repetidoNaBusca} lote={lote} nota={nts[chaveNota(f)]} onNota={onNota} marcado={marcadoNaFicha(f)} incluido={incluidos.some((i) => mesmaInclusao(i, f))} onMarcar={marcar} onIncluir={incluir} />
       ))}
       {b && fichas.length === 0 && filtrados.length === 0 && (
         <div className="ficha-busca late" data-testid="ficha-sem-cadastro">
@@ -114,16 +136,29 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
           return (
             <div key={x.id} className={`marca-lin${on ? ' on' : ''}`}>
               <div className="marca-topo">
-                <button type="button" className="marca-bt" aria-pressed={on} aria-label={`${on ? 'Desmarcar' : 'Marcar'} ${x.brinco}`} onClick={() => onToggle(x.id)}>
+                <button type="button" className="marca-bt" aria-pressed={on} aria-label={`${on ? 'Desmarcar' : 'Marcar'} ${x.brinco}`} onClick={() => marcarDaLista(x)}>
                   <span className="caixa">{on ? <Check size={18} /> : null}</span>
                   <span className="b">{x.brinco}</span>
-                  <span className="two"><b>{x.linha1}</b><span className={x.nivel || 'mut'}>{x.linha2}</span></span>
+                  <span className="two"><b>{x.linha1}{repetidos.has(chaveBrinco(x.brinco)) && <> <span className="tag-dup" data-testid={`repetido-${x.brinco}`} title="Este número também é de outro animal">nº repetido</span></>}</b><span className={x.nivel || 'mut'}>{x.linha2}</span></span>
                 </button>
                 {onNota && (
                   <button type="button" className={`nota-bt${nota ? ' tem' : ''}`} aria-expanded={aberta} aria-label={`Observação do brinco ${x.brinco}${nota ? ' (tem observação)' : ''}`} data-testid={`nota-bt-${x.brinco}`}
                     onClick={() => setAbertas((a) => ({ ...a, [x.id]: !a[x.id] }))}><StickyNote size={19} /></button>
                 )}
               </div>
+              {escolha && escolha.id === x.id && (
+              <div className="alerta-dup" role="alertdialog" aria-label={`Qual animal é o ${escolha.brinco}?`} data-testid="escolha-duplicado">
+                <div className="ad-tit"><AlertTriangle size={17} style={{ verticalAlign: -3 }} /> O número {escolha.brinco} é de {escolha.fichas.length} animais</div>
+                <div className="ad-sub">Para qual deles é este manejo?</div>
+                {escolha.fichas.map((f) => (
+                  <button key={f.chave} type="button" className="ad-op" onClick={() => escolher(f)} data-testid={`escolher-${f.chave}`}>
+                    <b>{tipoDaFicha(f)} {f.brinco}</b>
+                    <span>{[f.situacao.texto, f.loteAtual ? `lote ${f.loteAtual}` : '', ...f.linhas.filter((l) => /^(Nascida|Mãe)/.test(l))].filter(Boolean).join(' · ')}</span>
+                  </button>
+                ))}
+                <button type="button" className="btn quiet sm" onClick={() => setEscolha(null)} data-testid="escolha-cancelar">Cancelar</button>
+              </div>
+            )}
               {onNota && aberta && <div className="nota-cx"><CampoNota brinco={x.brinco} valor={nota} onChange={(t) => onNota(x.id, t)} autoFocus /></div>}
               {onNota && !aberta && nota && <div className="nota-txt" data-testid={`nota-txt-${x.brinco}`}>{nota}</div>}
             </div>

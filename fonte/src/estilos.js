@@ -72,6 +72,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nota-corpo{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--amber)}
 .link-lin{display:block;text-align:left;background:none;border:none;padding:0;color:var(--mut);text-decoration:underline;text-decoration-color:var(--line)}
 .ficha-busca{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;background:var(--s2);padding:10px 12px;margin:10px 0}
+.tag-dup{font:600 11.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.alerta-dup{border:1px solid var(--amber);border-left:4px solid var(--amber);border-radius:8px;background:var(--amber-bg);padding:10px 12px;margin:10px 0}
+.alerta-dup .ad-tit{font-weight:700;font-size:15.5px;color:var(--amber)}
+.alerta-dup .ad-sub{font-size:14px;margin:4px 0 8px;line-height:1.4}
+.alerta-dup .ad-op{display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--tx);font-size:14px}
+.alerta-dup .ad-op b{display:block;font-size:16px}
+.alerta-dup .ad-op span{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.35}
 .ficha-busca.good{border-left-color:var(--green)}
 .ficha-busca.soon{border-left-color:var(--amber)}
 .ficha-busca.late{border-left-color:var(--late)}

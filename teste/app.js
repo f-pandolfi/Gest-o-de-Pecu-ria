@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.5.2 (29/11/26)";
+var VERSAO_APP = "11.6 (29/11/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -2681,6 +2681,29 @@ var mesmoNumeroBrinco = (a, b) => {
   if (!x || !y) return false;
   return x === y || /^\d+$/.test(x) && /^\d+$/.test(y) && Number(x) === Number(y);
 };
+var chaveBrinco = (b) => {
+  const x = normBrinco(b);
+  return /^\d+$/.test(x) ? String(Number(x)) : x;
+};
+function brincosRepetidos(estado, indice, hoje) {
+  const ix = indice || indiceBusca(estado, hoje || todayISO());
+  const cont = /* @__PURE__ */ new Map();
+  const soma = (b) => {
+    const k = chaveBrinco(b);
+    if (!k) return;
+    cont.set(k, (cont.get(k) || 0) + 1);
+  };
+  estado.matrizes.filter(ativa).forEach((m) => soma(m.brinco));
+  ix.crias.filter((c) => c.brinco && c.ativa && !c.novilha && c.situacao !== "touro" && c.situacao !== "boi").forEach((c) => soma(c.brinco));
+  (estado.touros || []).filter((t) => t.tipo === "Touro vivo" && t.situacao !== "Inativo" && String(t.brinco || "").trim()).forEach((t) => soma(t.brinco));
+  return new Set([...cont].filter(([, n]) => n > 1).map(([k]) => k));
+}
+function tipoDaFicha(f) {
+  if (!f) return "";
+  if (f.tipo === "touro") return "TOURO";
+  if (f.tipo === "cria") return f.titulo && /novilha/i.test(f.titulo) ? "NOVILHA/CRIA" : /desmam/i.test(f.titulo || "") ? "DESMAMADO(A)" : "CRIA";
+  return String(f.titulo || "Animal").toUpperCase();
+}
 function indiceBusca(estado, hoje) {
   const crias = listarCrias(estado, hoje || todayISO());
   const mamandoPorMae = /* @__PURE__ */ new Map();
@@ -2780,7 +2803,8 @@ function buscarAnimais(estado, lote, brinco, hoje, op) {
     const linhas = [
       ult && m.status === "Cheia" ? ult : "",
       cria ? `Cria ao p\xE9: ${cria.brinco || "s/ n\xBA"} (${cria.sexo === "F\xEAmea" ? "f\xEAmea" : "macho"}, nasceu em ${formatarDataBR(cria.nascData)})` : "",
-      m.raca ? `Ra\xE7a ${m.raca}` : ""
+      m.raca ? `Ra\xE7a ${m.raca}` : "",
+      m.dataNascimento ? `Nascida em ${formatarDataBR(m.dataNascimento)}` : ""
     ].filter(Boolean);
     const f = { chave: `m:${m.id}`, animal: m.id, brinco: String(m.brinco), tipo: "matriz", titulo: m.categoria || "Matriz", ativo: ativa(m), situacao: sit, loteAtual: atual, linhas, naLista: naRel(m.id), obs: "", mudar: "" };
     if (!ativa(m)) f.obs = `Consta como ${m.status === "Morta" ? "MORTA" : "VENDIDA"} no cadastro`;
@@ -2803,7 +2827,8 @@ function buscarAnimais(estado, lote, brinco, hoje, op) {
       `M\xE3e: ${c.maeBrinco || "?"}${loteMae ? ` (lote ${loteMae})` : ""}${c.orfa ? " \xB7 \xF3rf\xE3 (a m\xE3e morreu)" : ""}`,
       c.pesoAtual ? `\xDAltimo peso: ${String(c.pesoAtual).replace(".", ",")} kg em ${formatarDataBR(c.pesoData)}` : ""
     ].filter(Boolean);
-    const f = { chave: `c:${c.id}`, animal: `c:${c.id}`, brinco: c.brinco, tipo: "cria", titulo: c.sexo === "F\xEAmea" ? "Bezerra" : "Bezerro", ativo: c.ativa, situacao: sit, loteAtual: loteMae, linhas, naLista: naRel(`c:${c.id}`), obs: "", mudar: "" };
+    const tit = c.situacao === "mamando" ? c.sexo === "F\xEAmea" ? "Bezerra" : "Bezerro" : c.situacao === "desmamado" ? c.sexo === "F\xEAmea" ? "Desmamada" : "Desmamado" : c.sexo === "F\xEAmea" ? "Novilha/cria" : "Cria";
+    const f = { chave: `c:${c.id}`, animal: `c:${c.id}`, brinco: c.brinco, tipo: "cria", titulo: tit, ativo: c.ativa, situacao: sit, loteAtual: loteMae, linhas, naLista: naRel(`c:${c.id}`), obs: "", mudar: "" };
     if (!c.ativa) f.obs = `Consta como ${c.situacao === "morto" ? c.sexo === "F\xEAmea" ? "MORTA" : "MORTO" : c.sexo === "F\xEAmea" ? "VENDIDA" : "VENDIDO"} no cadastro`;
     else if (!f.naLista) {
       if (c.situacao === "mamando" && mae && mesmoLote(mae.lote, lote)) f.obs = `Cria ao p\xE9 deste lote (m\xE3e ${c.maeBrinco || "?"})`;
@@ -6269,22 +6294,47 @@ function CampoNota({ brinco, valor, onChange, autoFocus, id }) {
     }
   );
 }
-function Ficha({ f, marcado, incluido, lote, nota, onNota, onMarcar, onIncluir }) {
+function Ficha({ f, repetido, marcado, incluido, lote, nota, onNota, onMarcar, onIncluir }) {
   const cor = f.naLista ? "good" : f.obs ? f.ativo ? "soon" : "late" : "mut";
-  return /* @__PURE__ */ React9.createElement("div", { className: `ficha-busca ${cor}`, "data-testid": `ficha-${f.chave}` }, /* @__PURE__ */ React9.createElement("div", { className: "fb-topo" }, /* @__PURE__ */ React9.createElement("b", { className: "b" }, f.brinco), /* @__PURE__ */ React9.createElement("span", { className: "fb-tit" }, f.titulo)), /* @__PURE__ */ React9.createElement("div", { className: `fb-sit ${f.situacao.nivel}`, "data-testid": "ficha-situacao" }, f.situacao.texto), f.linhas.map((l) => /* @__PURE__ */ React9.createElement("div", { key: l, className: "fb-lin" }, l)), /* @__PURE__ */ React9.createElement("div", { className: "fb-lin" }, f.loteAtual ? /* @__PURE__ */ React9.createElement(React9.Fragment, null, "Lote atual: ", /* @__PURE__ */ React9.createElement("b", null, f.loteAtual)) : f.tipo === "cria" ? "Cria: n\xE3o tem lote pr\xF3prio" : "Sem lote no cadastro"), /* @__PURE__ */ React9.createElement("div", { className: `fb-obs ${f.naLista ? "good" : f.ativo ? "soon" : "late"}` }, f.naLista ? `Est\xE1 na lista do lote ${lote}.` : f.obs), /* @__PURE__ */ React9.createElement(CampoNota, { brinco: f.brinco, valor: nota, onChange: (t) => onNota(chaveNota(f), t) }), nota && !f.naLista && !incluido && /* @__PURE__ */ React9.createElement("div", { className: "fb-lin", style: { margin: "3px 0 0" } }, "A observa\xE7\xE3o \xE9 gravada quando voc\xEA incluir o brinco no manejo."), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), f.naLista ? /* @__PURE__ */ React9.createElement("button", { type: "button", className: `btn wide${marcado ? " quiet" : ""}`, onClick: () => onMarcar(f), "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Check3, { size: 17 }), " ", marcado ? "Marcada. Toque para desmarcar" : "Marcar como presente") : incluido ? /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide quiet", disabled: true, "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Check3, { size: 17 }), " J\xE1 inclu\xEDda no manejo") : /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide", onClick: () => onIncluir(f), "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Plus5, { size: 17 }), " ", f.ativo ? "Incluir no manejo" : "Incluir mesmo assim"));
+  return /* @__PURE__ */ React9.createElement("div", { className: `ficha-busca ${cor}`, "data-testid": `ficha-${f.chave}` }, /* @__PURE__ */ React9.createElement("div", { className: "fb-topo" }, /* @__PURE__ */ React9.createElement("b", { className: "b" }, f.brinco), /* @__PURE__ */ React9.createElement("span", { className: "fb-tit" }, f.titulo), repetido && /* @__PURE__ */ React9.createElement("span", { className: "tag-dup", "data-testid": "tag-tipo" }, tipoDaFicha(f))), /* @__PURE__ */ React9.createElement("div", { className: `fb-sit ${f.situacao.nivel}`, "data-testid": "ficha-situacao" }, f.situacao.texto), f.linhas.map((l) => /* @__PURE__ */ React9.createElement("div", { key: l, className: "fb-lin" }, l)), /* @__PURE__ */ React9.createElement("div", { className: "fb-lin" }, f.loteAtual ? /* @__PURE__ */ React9.createElement(React9.Fragment, null, "Lote atual: ", /* @__PURE__ */ React9.createElement("b", null, f.loteAtual)) : f.tipo === "cria" ? "Cria: n\xE3o tem lote pr\xF3prio" : "Sem lote no cadastro"), /* @__PURE__ */ React9.createElement("div", { className: `fb-obs ${f.naLista ? "good" : f.ativo ? "soon" : "late"}` }, f.naLista ? `Est\xE1 na lista do lote ${lote}.` : f.obs), /* @__PURE__ */ React9.createElement(CampoNota, { brinco: f.brinco, valor: nota, onChange: (t) => onNota(chaveNota(f), t) }), nota && !f.naLista && !incluido && /* @__PURE__ */ React9.createElement("div", { className: "fb-lin", style: { margin: "3px 0 0" } }, "A observa\xE7\xE3o \xE9 gravada quando voc\xEA incluir o brinco no manejo."), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), f.naLista ? /* @__PURE__ */ React9.createElement("button", { type: "button", className: `btn wide${marcado ? " quiet" : ""}`, onClick: () => onMarcar(f), "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Check3, { size: 17 }), " ", marcado ? "Marcada. Toque para desmarcar" : repetido ? `Marcar a ${tipoDaFicha(f).toLowerCase()} ${f.brinco}` : "Marcar como presente") : incluido ? /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide quiet", disabled: true, "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Check3, { size: 17 }), " J\xE1 inclu\xEDda no manejo") : /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide", onClick: () => onIncluir(f), "data-testid": "ficha-acao" }, /* @__PURE__ */ React9.createElement(Plus5, { size: 17 }), " ", f.ativo ? repetido ? `Incluir a ${tipoDaFicha(f).toLowerCase()} ${f.brinco}` : "Incluir no manejo" : "Incluir mesmo assim"));
 }
 function ConferirBrincos({ dados, lote, hoje, itens: itens2, marcados, onToggle, incluidos, onIncluir, indice, esperados, rotuloContador, notas, onNota }) {
   const nts = notas || {};
   const [q, setQ] = useState9("");
   const [abertas, setAbertas] = useState9({});
   const [msg, setMsg] = useState9(null);
+  const [escolha, setEscolha] = useState9(null);
   const [letras, setLetras] = useState9(false);
   const entrada = useRef4(null);
   const b = q.trim();
   const fichas = useMemo9(() => b ? buscarAnimais(dados, lote, b, hoje, { indice, esperados }) : [], [dados, lote, b, hoje, indice, esperados]);
+  const repetidos = useMemo9(() => brincosRepetidos(dados, indice, hoje), [dados, indice, hoje]);
+  const repetidoNaBusca = fichas.length > 1;
   const filtrados = useMemo9(() => b ? itens2.filter((x) => String(x.brinco).toLowerCase().startsWith(b.toLowerCase())) : itens2, [itens2, b]);
   const n = itens2.filter((x) => marcados.has(x.id)).length;
   const marcadoNaFicha = (f) => marcados.has(f.animal) || incluidos.some((i) => mesmaInclusao(i, f));
+  function marcarDaLista(x) {
+    if (marcados.has(x.id) || !repetidos.has(chaveBrinco(x.brinco))) {
+      onToggle(x.id);
+      return;
+    }
+    const fs = buscarAnimais(dados, lote, x.brinco, hoje, { indice, esperados }).filter((f) => f.ativo);
+    if (fs.length < 2) {
+      onToggle(x.id);
+      return;
+    }
+    setMsg(null);
+    setEscolha({ id: x.id, brinco: x.brinco, fichas: fs });
+  }
+  function escolher(f) {
+    setEscolha(null);
+    if (f.naLista) {
+      if (!marcados.has(f.animal)) onToggle(f.animal);
+      setMsg({ t: `${f.brinco}: marcada a ${tipoDaFicha(f).toLowerCase()}.`, tom: "good" });
+      return;
+    }
+    incluir(f);
+  }
   function marcar(f) {
     if (marcados.has(f.animal)) {
       onToggle(f.animal);
@@ -6315,7 +6365,7 @@ function ConferirBrincos({ dados, lote, hoje, itens: itens2, marcados, onToggle,
       return;
     }
     if (fichas.length > 1) {
-      setMsg({ t: `Tem mais de um animal com o brinco ${b}. Toque no que \xE9.`, tom: "late" });
+      setMsg({ t: `Aten\xE7\xE3o: o n\xFAmero ${b} \xE9 de mais de um animal (${fichas.map((x) => tipoDaFicha(x).toLowerCase()).join(" e ")}). Toque no animal certo.`, tom: "late" });
       return;
     }
     incluir(fichaSemCadastro(b));
@@ -6359,11 +6409,11 @@ function ConferirBrincos({ dados, lote, hoje, itens: itens2, marcados, onToggle,
       }
     },
     letras ? "123" : "ABC"
-  )), msg && /* @__PURE__ */ React9.createElement("div", { className: `hint ${msg.tom}`, role: "status", "data-testid": "msg-marcar", style: { margin: "6px 2px", fontSize: 13.5 } }, msg.t), fichas.map((f) => /* @__PURE__ */ React9.createElement(Ficha, { key: f.chave, f, lote, nota: nts[chaveNota(f)], onNota, marcado: marcadoNaFicha(f), incluido: incluidos.some((i) => mesmaInclusao(i, f)), onMarcar: marcar, onIncluir: incluir })), b && fichas.length === 0 && filtrados.length === 0 && /* @__PURE__ */ React9.createElement("div", { className: "ficha-busca late", "data-testid": "ficha-sem-cadastro" }, /* @__PURE__ */ React9.createElement("div", { className: "fb-topo" }, /* @__PURE__ */ React9.createElement("b", { className: "b" }, b), /* @__PURE__ */ React9.createElement("span", { className: "fb-tit" }, /* @__PURE__ */ React9.createElement(AlertTriangle, { size: 14, style: { verticalAlign: -2 } }), " Brinco sem cadastro")), /* @__PURE__ */ React9.createElement("div", { className: "fb-lin" }, "N\xE3o est\xE1 no banco de dados (matrizes, novilhas, crias e touros) nem em nenhum lote."), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), /* @__PURE__ */ React9.createElement(CampoNota, { brinco: b, valor: nts[`b:${b}`], onChange: (t) => onNota(`b:${b}`, t) }), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide", onClick: () => incluir(fichaSemCadastro(b)), "data-testid": "incluir-sem-cadastro" }, /* @__PURE__ */ React9.createElement(Plus5, { size: 17 }), " Incluir ", b, " mesmo assim")), /* @__PURE__ */ React9.createElement("div", { className: "marcar", "data-testid": "lista-marcar", hidden: filtrados.length === 0 && !!b }, filtrados.map((x) => {
+  )), msg && /* @__PURE__ */ React9.createElement("div", { className: `hint ${msg.tom}`, role: "status", "data-testid": "msg-marcar", style: { margin: "6px 2px", fontSize: 13.5 } }, msg.t), repetidoNaBusca && /* @__PURE__ */ React9.createElement("div", { className: "alerta-dup", role: "alert", "data-testid": "alerta-duplicado-busca" }, /* @__PURE__ */ React9.createElement("div", { className: "ad-tit" }, /* @__PURE__ */ React9.createElement(AlertTriangle, { size: 17, style: { verticalAlign: -3 } }), " Aten\xE7\xE3o: o n\xFAmero ", b, " \xE9 de ", fichas.length, " animais"), /* @__PURE__ */ React9.createElement("div", { className: "ad-sub" }, fichas.map((f) => tipoDaFicha(f).toLowerCase()).join(" e "), ". Veja a ficha de cada um abaixo e toque no animal certo para este manejo.")), fichas.map((f) => /* @__PURE__ */ React9.createElement(Ficha, { key: f.chave, f, repetido: repetidoNaBusca, lote, nota: nts[chaveNota(f)], onNota, marcado: marcadoNaFicha(f), incluido: incluidos.some((i) => mesmaInclusao(i, f)), onMarcar: marcar, onIncluir: incluir })), b && fichas.length === 0 && filtrados.length === 0 && /* @__PURE__ */ React9.createElement("div", { className: "ficha-busca late", "data-testid": "ficha-sem-cadastro" }, /* @__PURE__ */ React9.createElement("div", { className: "fb-topo" }, /* @__PURE__ */ React9.createElement("b", { className: "b" }, b), /* @__PURE__ */ React9.createElement("span", { className: "fb-tit" }, /* @__PURE__ */ React9.createElement(AlertTriangle, { size: 14, style: { verticalAlign: -2 } }), " Brinco sem cadastro")), /* @__PURE__ */ React9.createElement("div", { className: "fb-lin" }, "N\xE3o est\xE1 no banco de dados (matrizes, novilhas, crias e touros) nem em nenhum lote."), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), /* @__PURE__ */ React9.createElement(CampoNota, { brinco: b, valor: nts[`b:${b}`], onChange: (t) => onNota(`b:${b}`, t) }), /* @__PURE__ */ React9.createElement("div", { style: { height: 8 } }), /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn wide", onClick: () => incluir(fichaSemCadastro(b)), "data-testid": "incluir-sem-cadastro" }, /* @__PURE__ */ React9.createElement(Plus5, { size: 17 }), " Incluir ", b, " mesmo assim")), /* @__PURE__ */ React9.createElement("div", { className: "marcar", "data-testid": "lista-marcar", hidden: filtrados.length === 0 && !!b }, filtrados.map((x) => {
     const on = marcados.has(x.id);
     const nota = nts[x.id] || "";
     const aberta = !!abertas[x.id];
-    return /* @__PURE__ */ React9.createElement("div", { key: x.id, className: `marca-lin${on ? " on" : ""}` }, /* @__PURE__ */ React9.createElement("div", { className: "marca-topo" }, /* @__PURE__ */ React9.createElement("button", { type: "button", className: "marca-bt", "aria-pressed": on, "aria-label": `${on ? "Desmarcar" : "Marcar"} ${x.brinco}`, onClick: () => onToggle(x.id) }, /* @__PURE__ */ React9.createElement("span", { className: "caixa" }, on ? /* @__PURE__ */ React9.createElement(Check3, { size: 18 }) : null), /* @__PURE__ */ React9.createElement("span", { className: "b" }, x.brinco), /* @__PURE__ */ React9.createElement("span", { className: "two" }, /* @__PURE__ */ React9.createElement("b", null, x.linha1), /* @__PURE__ */ React9.createElement("span", { className: x.nivel || "mut" }, x.linha2))), onNota && /* @__PURE__ */ React9.createElement(
+    return /* @__PURE__ */ React9.createElement("div", { key: x.id, className: `marca-lin${on ? " on" : ""}` }, /* @__PURE__ */ React9.createElement("div", { className: "marca-topo" }, /* @__PURE__ */ React9.createElement("button", { type: "button", className: "marca-bt", "aria-pressed": on, "aria-label": `${on ? "Desmarcar" : "Marcar"} ${x.brinco}`, onClick: () => marcarDaLista(x) }, /* @__PURE__ */ React9.createElement("span", { className: "caixa" }, on ? /* @__PURE__ */ React9.createElement(Check3, { size: 18 }) : null), /* @__PURE__ */ React9.createElement("span", { className: "b" }, x.brinco), /* @__PURE__ */ React9.createElement("span", { className: "two" }, /* @__PURE__ */ React9.createElement("b", null, x.linha1, repetidos.has(chaveBrinco(x.brinco)) && /* @__PURE__ */ React9.createElement(React9.Fragment, null, " ", /* @__PURE__ */ React9.createElement("span", { className: "tag-dup", "data-testid": `repetido-${x.brinco}`, title: "Este n\xFAmero tamb\xE9m \xE9 de outro animal" }, "n\xBA repetido"))), /* @__PURE__ */ React9.createElement("span", { className: x.nivel || "mut" }, x.linha2))), onNota && /* @__PURE__ */ React9.createElement(
       "button",
       {
         type: "button",
@@ -6374,7 +6424,7 @@ function ConferirBrincos({ dados, lote, hoje, itens: itens2, marcados, onToggle,
         onClick: () => setAbertas((a) => ({ ...a, [x.id]: !a[x.id] }))
       },
       /* @__PURE__ */ React9.createElement(StickyNote, { size: 19 })
-    )), onNota && aberta && /* @__PURE__ */ React9.createElement("div", { className: "nota-cx" }, /* @__PURE__ */ React9.createElement(CampoNota, { brinco: x.brinco, valor: nota, onChange: (t) => onNota(x.id, t), autoFocus: true })), onNota && !aberta && nota && /* @__PURE__ */ React9.createElement("div", { className: "nota-txt", "data-testid": `nota-txt-${x.brinco}` }, nota));
+    )), escolha && escolha.id === x.id && /* @__PURE__ */ React9.createElement("div", { className: "alerta-dup", role: "alertdialog", "aria-label": `Qual animal \xE9 o ${escolha.brinco}?`, "data-testid": "escolha-duplicado" }, /* @__PURE__ */ React9.createElement("div", { className: "ad-tit" }, /* @__PURE__ */ React9.createElement(AlertTriangle, { size: 17, style: { verticalAlign: -3 } }), " O n\xFAmero ", escolha.brinco, " \xE9 de ", escolha.fichas.length, " animais"), /* @__PURE__ */ React9.createElement("div", { className: "ad-sub" }, "Para qual deles \xE9 este manejo?"), escolha.fichas.map((f) => /* @__PURE__ */ React9.createElement("button", { key: f.chave, type: "button", className: "ad-op", onClick: () => escolher(f), "data-testid": `escolher-${f.chave}` }, /* @__PURE__ */ React9.createElement("b", null, tipoDaFicha(f), " ", f.brinco), /* @__PURE__ */ React9.createElement("span", null, [f.situacao.texto, f.loteAtual ? `lote ${f.loteAtual}` : "", ...f.linhas.filter((l) => /^(Nascida|Mãe)/.test(l))].filter(Boolean).join(" \xB7 ")))), /* @__PURE__ */ React9.createElement("button", { type: "button", className: "btn quiet sm", onClick: () => setEscolha(null), "data-testid": "escolha-cancelar" }, "Cancelar")), onNota && aberta && /* @__PURE__ */ React9.createElement("div", { className: "nota-cx" }, /* @__PURE__ */ React9.createElement(CampoNota, { brinco: x.brinco, valor: nota, onChange: (t) => onNota(x.id, t), autoFocus: true })), onNota && !aberta && nota && /* @__PURE__ */ React9.createElement("div", { className: "nota-txt", "data-testid": `nota-txt-${x.brinco}` }, nota));
   }), filtrados.length === 0 && !b && /* @__PURE__ */ React9.createElement("div", { className: "empty" }, "Nenhum animal cadastrado neste lote ainda.")));
 }
 
@@ -6748,6 +6798,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nota-corpo{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--amber)}
 .link-lin{display:block;text-align:left;background:none;border:none;padding:0;color:var(--mut);text-decoration:underline;text-decoration-color:var(--line)}
 .ficha-busca{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;background:var(--s2);padding:10px 12px;margin:10px 0}
+.tag-dup{font:600 11.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--amber);background:var(--amber-bg);border:1px solid var(--amber);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.alerta-dup{border:1px solid var(--amber);border-left:4px solid var(--amber);border-radius:8px;background:var(--amber-bg);padding:10px 12px;margin:10px 0}
+.alerta-dup .ad-tit{font-weight:700;font-size:15.5px;color:var(--amber)}
+.alerta-dup .ad-sub{font-size:14px;margin:4px 0 8px;line-height:1.4}
+.alerta-dup .ad-op{display:block;width:100%;text-align:left;min-height:48px;margin:0 0 8px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--tx);font-size:14px}
+.alerta-dup .ad-op b{display:block;font-size:16px}
+.alerta-dup .ad-op span{display:block;color:var(--mut);font-size:13px;margin-top:2px;line-height:1.35}
 .ficha-busca.good{border-left-color:var(--green)}
 .ficha-busca.soon{border-left-color:var(--amber)}
 .ficha-busca.late{border-left-color:var(--late)}

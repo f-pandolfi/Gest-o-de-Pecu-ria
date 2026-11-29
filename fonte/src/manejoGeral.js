@@ -59,6 +59,30 @@ const mesmoNumeroBrinco = (a, b) => {
   return x === y || (/^\d+$/.test(x) && /^\d+$/.test(y) && Number(x) === Number(y));
 };
 
+// Número repetido (11.6): a primeira casa do brinco é o último dígito do ano de nascimento, então o 4064 pode ser a vaca
+// nascida em 2014 e também a novilha nascida em 2024. Chave única do número (4064 = 04064) para comparar.
+export const chaveBrinco = (b) => { const x = normBrinco(b); return /^\d+$/.test(x) ? String(Number(x)) : x; };
+
+// Brincos que existem em mais de um animal ATIVO (vaca e novilha/cria, matriz e touro...). Set de chaveBrinco.
+// A cria que já virou novilha no cadastro só conta como a novilha (não duplica).
+export function brincosRepetidos(estado, indice, hoje) {
+  const ix = indice || indiceBusca(estado, hoje || todayISO());
+  const cont = new Map();
+  const soma = (b) => { const k = chaveBrinco(b); if (!k) return; cont.set(k, (cont.get(k) || 0) + 1); };
+  estado.matrizes.filter(ativa).forEach((m) => soma(m.brinco));
+  ix.crias.filter((c) => c.brinco && c.ativa && !c.novilha && c.situacao !== 'touro' && c.situacao !== 'boi').forEach((c) => soma(c.brinco));
+  (estado.touros || []).filter((t) => t.tipo === 'Touro vivo' && t.situacao !== 'Inativo' && String(t.brinco || '').trim()).forEach((t) => soma(t.brinco));
+  return new Set([...cont].filter(([, n]) => n > 1).map(([k]) => k));
+}
+
+// Palavra curta para dizer QUAL animal é, usada no alerta de número repetido ("VACA", "NOVILHA", "CRIA"...)
+export function tipoDaFicha(f) {
+  if (!f) return '';
+  if (f.tipo === 'touro') return 'TOURO';
+  if (f.tipo === 'cria') return f.titulo && /novilha/i.test(f.titulo) ? 'NOVILHA/CRIA' : /desmam/i.test(f.titulo || '') ? 'DESMAMADO(A)' : 'CRIA';
+  return String(f.titulo || 'Animal').toUpperCase();
+}
+
 // Índice para a busca (monta uma vez por mudança nos dados): crias com a mãe, crias mamando por mãe
 export function indiceBusca(estado, hoje) {
   const crias = listarCrias(estado, hoje || todayISO());
@@ -161,6 +185,7 @@ export function buscarAnimais(estado, lote, brinco, hoje, op) {
       ult && m.status === 'Cheia' ? ult : '',
       cria ? `Cria ao pé: ${cria.brinco || 's/ nº'} (${cria.sexo === 'Fêmea' ? 'fêmea' : 'macho'}, nasceu em ${formatarDataBR(cria.nascData)})` : '',
       m.raca ? `Raça ${m.raca}` : '',
+      m.dataNascimento ? `Nascida em ${formatarDataBR(m.dataNascimento)}` : '',
     ].filter(Boolean);
     const f = { chave: `m:${m.id}`, animal: m.id, brinco: String(m.brinco), tipo: 'matriz', titulo: m.categoria || 'Matriz', ativo: ativa(m), situacao: sit, loteAtual: atual, linhas, naLista: naRel(m.id), obs: '', mudar: '' };
     if (!ativa(m)) f.obs = `Consta como ${m.status === 'Morta' ? 'MORTA' : 'VENDIDA'} no cadastro`;
@@ -180,7 +205,8 @@ export function buscarAnimais(estado, lote, brinco, hoje, op) {
       `Mãe: ${c.maeBrinco || '?'}${loteMae ? ` (lote ${loteMae})` : ''}${c.orfa ? ' · órfã (a mãe morreu)' : ''}`,
       c.pesoAtual ? `Último peso: ${String(c.pesoAtual).replace('.', ',')} kg em ${formatarDataBR(c.pesoData)}` : '',
     ].filter(Boolean);
-    const f = { chave: `c:${c.id}`, animal: `c:${c.id}`, brinco: c.brinco, tipo: 'cria', titulo: c.sexo === 'Fêmea' ? 'Bezerra' : 'Bezerro', ativo: c.ativa, situacao: sit, loteAtual: loteMae, linhas, naLista: naRel(`c:${c.id}`), obs: '', mudar: '' };
+    const tit = c.situacao === 'mamando' ? (c.sexo === 'Fêmea' ? 'Bezerra' : 'Bezerro') : c.situacao === 'desmamado' ? (c.sexo === 'Fêmea' ? 'Desmamada' : 'Desmamado') : c.sexo === 'Fêmea' ? 'Novilha/cria' : 'Cria';
+    const f = { chave: `c:${c.id}`, animal: `c:${c.id}`, brinco: c.brinco, tipo: 'cria', titulo: tit, ativo: c.ativa, situacao: sit, loteAtual: loteMae, linhas, naLista: naRel(`c:${c.id}`), obs: '', mudar: '' };
     if (!c.ativa) f.obs = `Consta como ${c.situacao === 'morto' ? (c.sexo === 'Fêmea' ? 'MORTA' : 'MORTO') : (c.sexo === 'Fêmea' ? 'VENDIDA' : 'VENDIDO')} no cadastro`;
     else if (!f.naLista) {
       if (c.situacao === 'mamando' && mae && mesmoLote(mae.lote, lote)) f.obs = `Cria ao pé deste lote (mãe ${c.maeBrinco || '?'})`;
