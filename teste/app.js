@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.5.1 (29/11/26)";
+var VERSAO_APP = "11.5.2 (29/11/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -9437,7 +9437,7 @@ var br3 = (d) => d ? formatarDataBR(d) : "";
 var ordemBrinco6 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
 var pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : "\u2014";
 var colunas = (pares) => pares.map(([k, label, extra]) => ({ k, label, ...extra || {} }));
-var txtVisto = (v) => v ? `${br3(v.data)} \xB7 ${v.fonte}${v.lote ? ` \xB7 lote ${v.lote}` : ""}` : "nunca aparece em registro";
+var txtVisto = (v) => v ? `${br3(v.data)} \xB7 ${String(v.fonte).replace("(Prenhe)", "(Cheia)")}${v.lote ? ` \xB7 lote ${v.lote}` : ""}` : "nunca aparece em registro";
 function oQueFazer(l, hoje) {
   const base = "Se saiu da fazenda: lan\xE7ar venda ou morte. Se est\xE1: anotar o brinco no pr\xF3ximo manejo.";
   if (l.cat === "vaca" || l.cat === "novilha") {

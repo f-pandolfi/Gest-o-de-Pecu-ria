@@ -10,7 +10,7 @@ const br = (d) => (d ? formatarDataBR(d) : '');
 const ordemBrinco = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true });
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
 const colunas = (pares) => pares.map(([k, label, extra]) => ({ k, label, ...(extra || {}) }));
-const txtVisto = (v) => (v ? `${br(v.data)} · ${v.fonte}${v.lote ? ` · lote ${v.lote}` : ''}` : 'nunca aparece em registro');
+const txtVisto = (v) => (v ? `${br(v.data)} · ${String(v.fonte).replace('(Prenhe)', '(Cheia)')}${v.lote ? ` · lote ${v.lote}` : ''}` : 'nunca aparece em registro');
 
 // Texto "o que fazer" de cada animal (sugestão; a decisão é do dono)
 export function oQueFazer(l, hoje) {
