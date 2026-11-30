@@ -13,7 +13,8 @@ export const rotuloEvento = (tipo) => (TIPOS_EVENTO.find((t) => t.id === tipo) |
 export const ORDEM_LANCAR = ['nascimento', 'morte', 'desmama', 'descarte', 'insumo', 'iatf', 'diagnostico', 'recria', 'cadastro'];
 
 // Texto curto de um evento, para listas ("Nascimento · mãe 3012 · cria 6001")
-export function descreverEvento(e, dados) {
+// opc.semValores: o funcionário não vê dinheiro (valor total da venda)
+export function descreverEvento(e, dados, opc = {}) {
   const brincos = mapaBrincos(dados.matrizes);
   const mae = e.matrizId ? brincos[e.matrizId] || '?' : '';
   const partes = [];
@@ -42,7 +43,7 @@ export function descreverEvento(e, dados) {
     if (e.peso) partes.push(`${fmtKg(e.peso)}`);
   } else if (e.tipo === 'venda') {
     if (e.animais) partes.push(e.animais);
-    if (e.valorTotal) partes.push(fmtBRL(parseFloat(e.valorTotal)));
+    if (e.valorTotal && !opc.semValores) partes.push(fmtBRL(parseFloat(e.valorTotal)));
   } else if (e.tipo === 'morte') {
     if (e.tipoAnimal) partes.push(e.brinco ? `${e.tipoAnimal.toLowerCase()} ${e.brinco}` : `${e.tipoAnimal.toLowerCase()} sem número`);
     if (e.causa) partes.push(e.causa.toLowerCase());

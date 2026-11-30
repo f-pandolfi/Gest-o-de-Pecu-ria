@@ -539,7 +539,7 @@ function GestaoPecuaria() {
   }
   function sairDoModoDono() {
     setOwnerMode(false);
-    if (tab === 'painel' || tab === 'cadastros' || tab === 'sociedade') setTab('lancar');
+    if (tab === 'cadastros' || tab === 'sociedade') setTab('lancar');
   }
 
   function mudarTab(t) { setPreset(null); setNovoProt(null); setTab(t); }
@@ -548,7 +548,7 @@ function GestaoPecuaria() {
   const anos = useMemo(() => anosDisponiveis(dados.eventos, hoje), [dados.eventos, hoje]);
 
   const itensNav = [
-    ownerMode && { id: 'painel', label: 'Painel', Icon: LayoutDashboard },
+    { id: 'painel', label: 'Painel', Icon: LayoutDashboard }, // v11.12: o funcionário também vê (só leitura, sem dinheiro)
     { id: 'lancar', label: 'Lançar', Icon: Plus },
     { id: 'manejo', label: 'Manejo', Icon: Syringe },
     { id: 'parto', label: 'Diagnóstico', curto: 'Diagnóst.', micro: 'Diagn.', Icon: ClipboardCheck },
@@ -649,9 +649,9 @@ function GestaoPecuaria() {
           />
         )}
         {tab === 'rebanho' && <Rebanho dados={dados} hoje={hoje} ownerMode={ownerMode} onSalvarMatriz={salvarMatriz} onSalvarTouro={salvarTouro} onNovasMatrizes={salvarNovasMatrizes} />}
-        {tab === 'painel' && ownerMode && (
+        {tab === 'painel' && (
           <Painel
-            anoSel={anoSel} dados={dados} ano={ano} hoje={hoje} go={mudarTab} modoTeste={MODO_TESTE} sincronizando={sincronizando}
+            anoSel={anoSel} dados={dados} ano={ano} hoje={hoje} go={mudarTab} ownerMode={ownerMode} modoTeste={MODO_TESTE} sincronizando={sincronizando}
             onExcel={() => exportarExcel(dadosRef.current, ano, hoje)} onSync={sincronizarTudo} onRecarregar={carregar}
           />
         )}

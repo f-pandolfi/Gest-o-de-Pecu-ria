@@ -210,7 +210,7 @@ export default function Lancar({
           <div className="sheet">
             {recentes.length === 0 ? <div className="empty">Nada lançado ainda.</div> : recentes.map((e) => (
               <div className="led-r" key={e.id} style={{ '--cols': '1fr auto', minHeight: 48 }}>
-                <span style={{ fontSize: 14.5 }}>{descreverEvento(e, dados)}</span>
+                <span style={{ fontSize: 14.5 }}>{descreverEvento(e, dados, { semValores: !ownerMode })}</span>
                 <span className="m mut">{formatarDataBR(e.data)}</span>
               </div>
             ))}
