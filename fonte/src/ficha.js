@@ -124,7 +124,7 @@ export function resumoAnimal(ix, k, fmt) {
       return {
         brinco: m.brinco, rot: 'Novilha', cat: 'Novilhas', peso: u ? u.peso : null, pesoData: u ? u.data : '', titulo: ind ? `Induzida em ${br(ind.data)}` : 'Não induzida', cor: ind ? 'green' : 'amber',
         linha: [u ? `${u.peso} kg em ${br(u.data)}` : 'sem peso', nasc ? anosTxt(nasc, ix.hoje) : '', m.lote].filter(Boolean).join(' · '),
-        pill: { t: m.status, cor: corStatus(m.status) },
+        pill: { t: m.status, cor: corStatus(m.status) }, lote: m.lote || '',
       };
     }
     const prev = m.status === 'Cheia' ? previsaoPartoInfo(m.id, ix.dados.eventos) : null;
@@ -134,7 +134,7 @@ export function resumoAnimal(ix, k, fmt) {
     return {
       brinco: m.brinco, rot: m.categoria || 'Matriz', cat: 'Vacas', peso: up ? up.peso : null, pesoData: up ? up.data : '', titulo: prev && prev.data ? `Previsão ${br(prev.data)}` : ult, cor: prev && prev.data ? (atras ? 'late' : 'green') : '',
       linha: [prev && prev.data ? ult : '', `${p.length} parto${p.length === 1 ? '' : 's'}`, m.lote].filter(Boolean).join(' · '),
-      pill: { t: m.status, cor: corStatus(m.status) },
+      pill: { t: m.status, cor: corStatus(m.status) }, lote: m.lote || '',
     };
   }
   if (t === 'c') {
@@ -144,7 +144,7 @@ export function resumoAnimal(ix, k, fmt) {
     return {
       brinco: c.brinco || 's/ nº', rot: categoriaCria(c), cat: PLURAL_CATEGORIA[categoriaCria(c)] || categoriaCria(c), peso: pesoOk ? c.pesoAtual : null, pesoData: pesoOk ? c.pesoData : '', titulo: pesoOk ? `${c.pesoAtual} kg em ${br(c.pesoData)}` : 'Ainda não pesado', cor: pesoOk ? 'green' : '',
       linha: `${idadeTexto(c.nascData, ix.hoje) || `nasc. ${br(c.nascData)}`} · mãe ${c.maeBrinco || '?'}`,
-      pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) },
+      pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) }, lote: loteDaCria(ix, c),
     };
   }
   const tt = (ix.dados.touros || []).find((x) => x.id === id);
@@ -154,14 +154,19 @@ export function resumoAnimal(ix, k, fmt) {
     return {
       brinco: tt.brinco || '—', rot: 'Boi', cat: 'Bois', peso: u ? u.peso : (Number(tt.pesoAtual) > 0 ? Number(tt.pesoAtual) : null), pesoData: u ? u.data : '', titulo: u ? `${u.peso} kg em ${br(u.data)}` : (tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : 'Sem peso'), cor: u ? 'green' : '',
       linha: [tt.nome && tt.nome !== tt.brinco ? tt.nome : '', tt.raca, tt.origem, tt.lote].filter(Boolean).join(' · ') || 'Boi',
-      pill: { t: boiAtivo(tt) ? 'Na fazenda' : 'Saiu', cor: boiAtivo(tt) ? 'green' : 'gray' },
+      pill: { t: boiAtivo(tt) ? 'Na fazenda' : 'Saiu', cor: boiAtivo(tt) ? 'green' : 'gray' }, lote: tt.lote || '',
     };
   }
   return {
     brinco: tt.brinco || '♂', rot: 'Touro', cat: 'Touros', peso: null, pesoData: '', titulo: tt.nome, cor: '',
     linha: [tt.tipo || 'Touro / sêmen', tt.raca].filter(Boolean).join(' · '),
-    pill: { t: tt.tipo === 'Touro vivo' ? 'Touro vivo' : 'Sêmen', cor: 'blue' },
+    pill: { t: tt.tipo === 'Touro vivo' ? 'Touro vivo' : 'Sêmen', cor: 'blue' }, lote: tt.lote || '',
   };
+}
+// v11.13: lote do animal no cadastro. Bezerro mamando acompanha o lote da mãe ("(ao pé)"); os demais crias não têm lote próprio.
+export function loteDaCria(ix, c) {
+  const mae = c.situacao === 'mamando' ? ix.matPorId.get(c.matrizId) : null;
+  return mae && mae.lote ? `${mae.lote} (ao pé)` : '';
 }
 export const corStatus = (s) => ({ Cheia: 'green', Vazia: 'amber', Descarte: 'late', Vendida: 'gray', Morta: 'gray' }[s] || 'gray');
 export const corSituacao = (s) => ({ mamando: 'blue', desmamado: 'green', novilha: 'green', matriz: 'green', vendido: 'gray', morto: 'late', confirmar: 'amber', touro: 'blue', boi: 'blue' }[s] || 'gray');

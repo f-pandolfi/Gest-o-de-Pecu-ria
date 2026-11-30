@@ -171,11 +171,17 @@ export function ordenarAnimais(rs, ordem) {
 }
 export function relatorioAnimais(rs, { titulo = 'Animais', subtitulo = '', ordemRotulo = '' } = {}) {
   const t = totaisAnimais(rs);
+  // v11.13: na tela Rebanho a lista traz o último manejo (nome e data) e o lote; o PDF acompanha
+  const comManejo = rs.length > 0 && rs[0].r.manejoNome !== undefined;
   const colunas = [
     { k: 'brinco', label: 'Brinco', mono: true, largura: 15 }, { k: 'rot', label: 'Categoria' }, { k: 'sit', label: 'Situação' }, { k: 'det', label: 'Detalhes', quebra: true },
+    ...(comManejo ? [{ k: 'manejo', label: 'Último manejo', quebra: true }, { k: 'dataManejo', label: 'Data do manejo', mono: true }, { k: 'lote', label: 'Lote', quebra: true }] : []),
     { k: 'peso', label: 'Último peso', align: 'right', mono: true }, { k: 'dataPeso', label: 'Pesado em', mono: true },
   ];
-  const linhas = rs.map(({ r }) => ({ brinco: r.brinco, rot: r.rot, sit: r.pill ? r.pill.t : '', det: [r.titulo, r.linha].filter(Boolean).join(' · '), peso: r.peso === null || r.peso === undefined ? '—' : fmtKg(r.peso), dataPeso: r.pesoData ? dataBR(r.pesoData) : '—' }));
+  const linhas = rs.map(({ r }) => ({
+    brinco: r.brinco, rot: r.rot, sit: r.pill ? r.pill.t : '', det: [r.titulo, r.linha].filter(Boolean).join(' · '), peso: r.peso === null || r.peso === undefined ? '—' : fmtKg(r.peso), dataPeso: r.pesoData ? dataBR(r.pesoData) : '—',
+    ...(comManejo ? { manejo: r.manejoNome || '—', dataManejo: r.manejoData ? dataBR(r.manejoData) : '—', lote: r.lote || '—' } : {}),
+  }));
   return {
     titulo, subtitulo: subtitulo || `Fazenda Ibiraçu${ordemRotulo ? ` · ordem: ${ordemRotulo.toLowerCase()}` : ''}`,
     resumo: [{ rotulo: 'Animais', valor: t.n }, ...t.porCat.map(([c, n]) => ({ rotulo: c, valor: n })), { rotulo: 'Com peso', valor: t.comPeso }, { rotulo: 'Sem peso', valor: t.semPeso }, { rotulo: 'Peso total', valor: t.comPeso ? fmtKg(t.kg) : '—' }, { rotulo: 'Peso médio', valor: t.media === null ? '—' : fmtKg(t.media) }],

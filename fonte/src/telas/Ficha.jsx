@@ -8,6 +8,7 @@ import {
   idadeTexto, idadeCurta, rotuloSit, corSituacao, corStatus, chaveDaCria, ehBoi, pesagensBoi, boiAtivo, situacaoHistorica, nomeTouroEvento, infoAnimalVenda, categoriaBoi,
 } from '../ficha.js';
 import { vistoNoCurral } from '../conferencia.js';
+import { mapaUltimoManejo, comUltimoManejo } from '../ultimoManejo.js';
 import { baixarPDF } from '../pdfloader.js';
 import { fmtKg } from '../util.js';
 import { planoExcluirAnimal } from '../exclusao.js';
@@ -23,16 +24,27 @@ export const useFicha = () => useContext(Ctx);
 export function Pill({ t, cor }) { return <span className={`fx-pill p-${cor || 'gray'}`}>{t}</span>; }
 
 // Linha de lista usada no Rebanho, na busca e no Diagnóstico. v11.10: n = número da linha; mostra o último peso
-export function LinhaAnimal({ k, extra, n }) {
+// v11.13: com `resumo` (já calculado, com o último manejo) a linha ganha as colunas "Último manejo" (com a data) e "Lote"
+export function LinhaAnimal({ k, extra, n, resumo }) {
   const { abrir, ix } = useFicha();
-  const r = ix && resumoAnimal(ix, k, br);
+  const r = resumo || (ix && resumoAnimal(ix, k, br));
   if (!r) return null;
   const temPeso = r.peso !== null && r.peso !== undefined;
+  const colunas = resumo && resumo.manejoNome !== undefined;
   return (
-    <button className={`fx-li${n ? ' fx-li-n' : ''}`} onClick={() => abrir(k)} data-testid={`animal-${r.brinco}`} aria-label={`Abrir ficha do ${r.rot} ${r.brinco}`}>
+    <button className={`fx-li${n ? ' fx-li-n' : ''}${colunas ? ' fx-li-c' : ''}`} onClick={() => abrir(k)} data-testid={`animal-${r.brinco}`} aria-label={`Abrir ficha do ${r.rot} ${r.brinco}`}>
       {n ? <span className="fx-n">{n}</span> : null}
       <span className="fx-bb">{r.brinco}<small>{r.rot}</small></span>
       <span className="fx-two"><b style={r.cor ? { color: `var(--${r.cor === 'late' ? 'late' : r.cor})` } : undefined}>{r.titulo}</b><span>{r.linha}</span></span>
+      {colunas && (
+        <span className="fx-cx">
+          <span className="fx-cm" data-testid="ult-manejo" title={r.manejoLote ? `Lote em que foi feito: ${r.manejoLote}` : undefined}>
+            <i className="fx-cr">Último manejo</i>
+            {r.manejoData ? <><b>{r.manejoNome}</b><span className="fx-cd">{br(r.manejoData)}</span></> : <em>nenhum manejo registrado</em>}
+          </span>
+          <span className="fx-cl" data-testid="lote-linha"><i className="fx-cr">Lote</i>{r.lote ? <b>{r.lote}</b> : <em>sem lote</em>}</span>
+        </span>
+      )}
       {extra || (
         <span className="fx-dir">
           {n ? <b className="fx-pk" data-testid="peso-linha">{temPeso ? fmtKg(r.peso) : 'sem peso'}</b> : null}
@@ -44,13 +56,18 @@ export function LinhaAnimal({ k, extra, n }) {
 }
 
 // v11.10: lista com número da linha, totais por categoria, peso (soma e média), ordem e PDF. Aparece em todas as telas que listam animais.
-export function ListaAnimais({ chaves, vazio, passo = 60, titulo = 'Animais', subtitulo = '', arquivo = 'animais', semPdf = false, hoje }) {
+export function ListaAnimais({ chaves, vazio, passo = 60, titulo = 'Animais', subtitulo = '', arquivo = 'animais', semPdf = false, hoje, colunasManejo = false }) {
   const { ix } = useFicha();
   const [lim, setLim] = useState(passo);
   const [ordem, setOrdem] = useState('padrao');
   const [gerando, setGerando] = useState(false);
   useEffect(() => setLim(passo), [chaves.length, passo, ordem]);
-  const rs = useMemo(() => (ix ? chaves.map((k) => ({ k, r: resumoAnimal(ix, k, br) })).filter((x) => x.r) : []), [ix, chaves]);
+  const mapaManejo = useMemo(() => (ix && colunasManejo ? mapaUltimoManejo(ix) : null), [ix, colunasManejo]);
+  const rs = useMemo(() => {
+    if (!ix) return [];
+    const base = chaves.map((k) => ({ k, r: resumoAnimal(ix, k, br) })).filter((x) => x.r);
+    return mapaManejo ? comUltimoManejo(base, mapaManejo) : base;
+  }, [ix, chaves, mapaManejo]);
   const ord = useMemo(() => ordenarAnimais(rs, ordem), [rs, ordem]);
   const t = useMemo(() => totaisAnimais(rs), [rs]);
   if (!chaves.length) return <div className="fx-lista"><div className="empty">{vazio || 'Nenhum animal com esse filtro.'}</div></div>;
@@ -72,7 +89,12 @@ export function ListaAnimais({ chaves, vazio, passo = 60, titulo = 'Animais', su
         </span>
       </div>
       <div className="fx-lista">
-        {ord.slice(0, lim).map((x, i) => <LinhaAnimal key={x.k} k={x.k} n={i + 1} />)}
+        {mapaManejo && (
+          <div className="fx-cab" aria-hidden="true" data-testid="lista-cabecalho">
+            <span>Nº</span><span>Brinco</span><span>Animal</span><span>Último manejo</span><span>Lote</span><span>Peso · situação</span>
+          </div>
+        )}
+        {ord.slice(0, lim).map((x, i) => <LinhaAnimal key={x.k} k={x.k} n={i + 1} resumo={mapaManejo ? x.r : undefined} />)}
         {ord.length > lim && <button className="fx-mais" onClick={() => setLim((n) => n + 200)}>Mostrar mais ({ord.length - lim})</button>}
       </div>
     </>

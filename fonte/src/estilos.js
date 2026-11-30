@@ -550,6 +550,26 @@ button.fx-kpi{cursor:pointer} button.fx-kpi:hover{border-color:var(--line)}
 .pd-tabela th.nn{z-index:3}
 .pd-tabela td.nn + td.br{left:34px}
 .fx-li.fx-li-n{grid-template-columns:30px 82px minmax(0,1fr) auto}
+/* v11.13: colunas Último manejo e Lote (tela Rebanho). Tela larga: colunas com cabeçalho. Celular: uma segunda linha embaixo. */
+.fx-li-c .fx-n{grid-column:1;grid-row:1}.fx-li-c .fx-bb{grid-column:2;grid-row:1}.fx-li-c .fx-two{grid-column:3;grid-row:1}.fx-li-c .fx-dir{grid-column:4;grid-row:1}
+.fx-cx{grid-column:2 / -1;grid-row:2;display:flex;gap:14px;min-width:0;padding-top:2px;border-top:1px dotted var(--line2)}
+.fx-cm,.fx-cl{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.fx-cm{flex:1 1 60%}.fx-cl{flex:1 1 40%}
+.fx-cr{font:600 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-style:normal}
+.fx-cm b,.fx-cl b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-cd{font:500 12px var(--mono);color:var(--mut)}
+.fx-cm em,.fx-cl em{font-size:12.5px;font-style:normal;color:var(--mut)}
+.fx-cab{display:none}
+@media (min-width:860px){
+  .fx-li.fx-li-c,.fx-cab{grid-template-columns:30px 82px minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.8fr) 112px}
+  .fx-li.fx-li-c{min-height:56px}
+  .fx-cx{display:contents}
+  .fx-cr{display:none}
+  .fx-cm{grid-column:4;grid-row:1}.fx-cl{grid-column:5;grid-row:1}.fx-li-c .fx-dir{grid-column:6}
+  .fx-cab{display:grid;gap:12px;padding:7px 14px;background:var(--bg);border-bottom:1px solid var(--line2);font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  .fx-cab span:first-child{text-align:right}
+  .fx-cab span:last-child{text-align:right}
+}
 .sug-brinco{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .sug-b{display:inline-flex;flex-direction:column;align-items:flex-start;min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--tx);cursor:pointer;line-height:1.1}
 .sug-b b{font:600 16px var(--mono)}

@@ -278,7 +278,7 @@ export default function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovas
       )}
 
       {aba === 'touros' ? <Touros dados={dados} ownerMode={ownerMode} onSalvarTouro={onSalvarTouro} /> : (
-        <ListaAnimais chaves={chaves} titulo={tituloLista} subtitulo={`Fazenda Ibiraçu · ${formatarDataBR(hoje)}${q ? ` · brinco começando com ${q}` : ''}`} arquivo={`rebanho-${aba}`} hoje={hoje} vazio={aba === 'bois' ? (ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : 'Nenhum boi cadastrado ainda.') : undefined} />
+        <ListaAnimais colunasManejo chaves={chaves} titulo={tituloLista} subtitulo={`Fazenda Ibiraçu · ${formatarDataBR(hoje)}${q ? ` · brinco começando com ${q}` : ''}`} arquivo={`rebanho-${aba}`} hoje={hoje} vazio={aba === 'bois' ? (ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : 'Nenhum boi cadastrado ainda.') : undefined} />
       )}
 
       {!ownerMode && (

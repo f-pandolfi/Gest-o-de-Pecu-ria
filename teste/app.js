@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.12 (30/11/26)";
+var VERSAO_APP = "11.13 (30/11/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -4282,7 +4282,8 @@ function resumoAnimal(ix, k, fmt) {
         titulo: ind ? `Induzida em ${br7(ind.data)}` : "N\xE3o induzida",
         cor: ind ? "green" : "amber",
         linha: [u ? `${u.peso} kg em ${br7(u.data)}` : "sem peso", nasc ? anosTxt(nasc, ix.hoje) : "", m.lote].filter(Boolean).join(" \xB7 "),
-        pill: { t: m.status, cor: corStatus(m.status) }
+        pill: { t: m.status, cor: corStatus(m.status) },
+        lote: m.lote || ""
       };
     }
     const prev = m.status === "Cheia" ? previsaoPartoInfo(m.id, ix.dados.eventos) : null;
@@ -4298,7 +4299,8 @@ function resumoAnimal(ix, k, fmt) {
       titulo: prev && prev.data ? `Previs\xE3o ${br7(prev.data)}` : ult,
       cor: prev && prev.data ? atras ? "late" : "green" : "",
       linha: [prev && prev.data ? ult : "", `${p.length} parto${p.length === 1 ? "" : "s"}`, m.lote].filter(Boolean).join(" \xB7 "),
-      pill: { t: m.status, cor: corStatus(m.status) }
+      pill: { t: m.status, cor: corStatus(m.status) },
+      lote: m.lote || ""
     };
   }
   if (t === "c") {
@@ -4314,7 +4316,8 @@ function resumoAnimal(ix, k, fmt) {
       titulo: pesoOk ? `${c.pesoAtual} kg em ${br7(c.pesoData)}` : "Ainda n\xE3o pesado",
       cor: pesoOk ? "green" : "",
       linha: `${idadeTexto(c.nascData, ix.hoje) || `nasc. ${br7(c.nascData)}`} \xB7 m\xE3e ${c.maeBrinco || "?"}`,
-      pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) }
+      pill: { t: rotuloSit(c), cor: corSituacao(c.situacao) },
+      lote: loteDaCria(ix, c)
     };
   }
   const tt = (ix.dados.touros || []).find((x) => x.id === id);
@@ -4330,7 +4333,8 @@ function resumoAnimal(ix, k, fmt) {
       titulo: u ? `${u.peso} kg em ${br7(u.data)}` : tt.pesoAtual ? `${tt.pesoAtual} kg (entrada)` : "Sem peso",
       cor: u ? "green" : "",
       linha: [tt.nome && tt.nome !== tt.brinco ? tt.nome : "", tt.raca, tt.origem, tt.lote].filter(Boolean).join(" \xB7 ") || "Boi",
-      pill: { t: boiAtivo(tt) ? "Na fazenda" : "Saiu", cor: boiAtivo(tt) ? "green" : "gray" }
+      pill: { t: boiAtivo(tt) ? "Na fazenda" : "Saiu", cor: boiAtivo(tt) ? "green" : "gray" },
+      lote: tt.lote || ""
     };
   }
   return {
@@ -4342,8 +4346,13 @@ function resumoAnimal(ix, k, fmt) {
     titulo: tt.nome,
     cor: "",
     linha: [tt.tipo || "Touro / s\xEAmen", tt.raca].filter(Boolean).join(" \xB7 "),
-    pill: { t: tt.tipo === "Touro vivo" ? "Touro vivo" : "S\xEAmen", cor: "blue" }
+    pill: { t: tt.tipo === "Touro vivo" ? "Touro vivo" : "S\xEAmen", cor: "blue" },
+    lote: tt.lote || ""
   };
+}
+function loteDaCria(ix, c) {
+  const mae = c.situacao === "mamando" ? ix.matPorId.get(c.matrizId) : null;
+  return mae && mae.lote ? `${mae.lote} (ao p\xE9)` : "";
 }
 var corStatus = (s2) => ({ Cheia: "green", Vazia: "amber", Descarte: "late", Vendida: "gray", Morta: "gray" })[s2] || "gray";
 var corSituacao = (s2) => ({ mamando: "blue", desmamado: "green", novilha: "green", matriz: "green", vendido: "gray", morto: "late", confirmar: "amber", touro: "blue", boi: "blue" })[s2] || "gray";
@@ -6267,6 +6276,28 @@ function confirmarNaFazenda(ix, idsNasc, lote, agora) {
   return out;
 }
 
+// src/ultimoManejo.js
+var SEM_CADASTRO = / \(anotado sem cadastro\)$/;
+function mapaUltimoManejo(ix) {
+  const { vistos } = avistamentos(ix, "");
+  const out = /* @__PURE__ */ new Map();
+  vistos.forEach((lista5, k) => {
+    const ms = lista5.filter((v) => v.manejo);
+    if (!ms.length) return;
+    const data = ms[0].data;
+    const doDia = ms.filter((v) => v.data === data);
+    const nomes = [...new Set(doDia.map((v) => String(v.fonte || "Manejo").replace(SEM_CADASTRO, "")))];
+    out.set(k, { data, nome: nomes.join(" + "), lote: (doDia.find((v) => v.lote) || {}).lote || "", vezes: ms.length });
+  });
+  return out;
+}
+function comUltimoManejo(rs2, mapa) {
+  return rs2.map((x) => {
+    const m = mapa.get(x.k);
+    return { ...x, r: { ...x.r, manejoNome: m ? m.nome : "", manejoData: m ? m.data : "", manejoLote: m ? m.lote : "" } };
+  });
+}
+
 // src/util.js
 var ROTULO_CURTO = {
   cadastro: "Nova matriz",
@@ -6559,15 +6590,25 @@ function ordenarAnimais(rs2, ordem) {
 }
 function relatorioAnimais(rs2, { titulo = "Animais", subtitulo = "", ordemRotulo = "" } = {}) {
   const t = totaisAnimais(rs2);
+  const comManejo = rs2.length > 0 && rs2[0].r.manejoNome !== void 0;
   const colunas2 = [
     { k: "brinco", label: "Brinco", mono: true, largura: 15 },
     { k: "rot", label: "Categoria" },
     { k: "sit", label: "Situa\xE7\xE3o" },
     { k: "det", label: "Detalhes", quebra: true },
+    ...comManejo ? [{ k: "manejo", label: "\xDAltimo manejo", quebra: true }, { k: "dataManejo", label: "Data do manejo", mono: true }, { k: "lote", label: "Lote", quebra: true }] : [],
     { k: "peso", label: "\xDAltimo peso", align: "right", mono: true },
     { k: "dataPeso", label: "Pesado em", mono: true }
   ];
-  const linhas = rs2.map(({ r }) => ({ brinco: r.brinco, rot: r.rot, sit: r.pill ? r.pill.t : "", det: [r.titulo, r.linha].filter(Boolean).join(" \xB7 "), peso: r.peso === null || r.peso === void 0 ? "\u2014" : fmtKg(r.peso), dataPeso: r.pesoData ? dataBR(r.pesoData) : "\u2014" }));
+  const linhas = rs2.map(({ r }) => ({
+    brinco: r.brinco,
+    rot: r.rot,
+    sit: r.pill ? r.pill.t : "",
+    det: [r.titulo, r.linha].filter(Boolean).join(" \xB7 "),
+    peso: r.peso === null || r.peso === void 0 ? "\u2014" : fmtKg(r.peso),
+    dataPeso: r.pesoData ? dataBR(r.pesoData) : "\u2014",
+    ...comManejo ? { manejo: r.manejoNome || "\u2014", dataManejo: r.manejoData ? dataBR(r.manejoData) : "\u2014", lote: r.lote || "\u2014" } : {}
+  }));
   return {
     titulo,
     subtitulo: subtitulo || `Fazenda Ibira\xE7u${ordemRotulo ? ` \xB7 ordem: ${ordemRotulo.toLowerCase()}` : ""}`,
@@ -6717,20 +6758,26 @@ var useFicha = () => useContext(Ctx);
 function Pill({ t, cor }) {
   return /* @__PURE__ */ React6.createElement("span", { className: `fx-pill p-${cor || "gray"}` }, t);
 }
-function LinhaAnimal({ k, extra, n }) {
+function LinhaAnimal({ k, extra, n, resumo }) {
   const { abrir, ix } = useFicha();
-  const r = ix && resumoAnimal(ix, k, br);
+  const r = resumo || ix && resumoAnimal(ix, k, br);
   if (!r) return null;
   const temPeso = r.peso !== null && r.peso !== void 0;
-  return /* @__PURE__ */ React6.createElement("button", { className: `fx-li${n ? " fx-li-n" : ""}`, onClick: () => abrir(k), "data-testid": `animal-${r.brinco}`, "aria-label": `Abrir ficha do ${r.rot} ${r.brinco}` }, n ? /* @__PURE__ */ React6.createElement("span", { className: "fx-n" }, n) : null, /* @__PURE__ */ React6.createElement("span", { className: "fx-bb" }, r.brinco, /* @__PURE__ */ React6.createElement("small", null, r.rot)), /* @__PURE__ */ React6.createElement("span", { className: "fx-two" }, /* @__PURE__ */ React6.createElement("b", { style: r.cor ? { color: `var(--${r.cor === "late" ? "late" : r.cor})` } : void 0 }, r.titulo), /* @__PURE__ */ React6.createElement("span", null, r.linha)), extra || /* @__PURE__ */ React6.createElement("span", { className: "fx-dir" }, n ? /* @__PURE__ */ React6.createElement("b", { className: "fx-pk", "data-testid": "peso-linha" }, temPeso ? fmtKg(r.peso) : "sem peso") : null, /* @__PURE__ */ React6.createElement(Pill, { t: r.pill.t, cor: r.pill.cor })));
+  const colunas2 = resumo && resumo.manejoNome !== void 0;
+  return /* @__PURE__ */ React6.createElement("button", { className: `fx-li${n ? " fx-li-n" : ""}${colunas2 ? " fx-li-c" : ""}`, onClick: () => abrir(k), "data-testid": `animal-${r.brinco}`, "aria-label": `Abrir ficha do ${r.rot} ${r.brinco}` }, n ? /* @__PURE__ */ React6.createElement("span", { className: "fx-n" }, n) : null, /* @__PURE__ */ React6.createElement("span", { className: "fx-bb" }, r.brinco, /* @__PURE__ */ React6.createElement("small", null, r.rot)), /* @__PURE__ */ React6.createElement("span", { className: "fx-two" }, /* @__PURE__ */ React6.createElement("b", { style: r.cor ? { color: `var(--${r.cor === "late" ? "late" : r.cor})` } : void 0 }, r.titulo), /* @__PURE__ */ React6.createElement("span", null, r.linha)), colunas2 && /* @__PURE__ */ React6.createElement("span", { className: "fx-cx" }, /* @__PURE__ */ React6.createElement("span", { className: "fx-cm", "data-testid": "ult-manejo", title: r.manejoLote ? `Lote em que foi feito: ${r.manejoLote}` : void 0 }, /* @__PURE__ */ React6.createElement("i", { className: "fx-cr" }, "\xDAltimo manejo"), r.manejoData ? /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement("b", null, r.manejoNome), /* @__PURE__ */ React6.createElement("span", { className: "fx-cd" }, br(r.manejoData))) : /* @__PURE__ */ React6.createElement("em", null, "nenhum manejo registrado")), /* @__PURE__ */ React6.createElement("span", { className: "fx-cl", "data-testid": "lote-linha" }, /* @__PURE__ */ React6.createElement("i", { className: "fx-cr" }, "Lote"), r.lote ? /* @__PURE__ */ React6.createElement("b", null, r.lote) : /* @__PURE__ */ React6.createElement("em", null, "sem lote"))), extra || /* @__PURE__ */ React6.createElement("span", { className: "fx-dir" }, n ? /* @__PURE__ */ React6.createElement("b", { className: "fx-pk", "data-testid": "peso-linha" }, temPeso ? fmtKg(r.peso) : "sem peso") : null, /* @__PURE__ */ React6.createElement(Pill, { t: r.pill.t, cor: r.pill.cor })));
 }
-function ListaAnimais({ chaves, vazio: vazio2, passo = 60, titulo = "Animais", subtitulo = "", arquivo = "animais", semPdf = false, hoje }) {
+function ListaAnimais({ chaves, vazio: vazio2, passo = 60, titulo = "Animais", subtitulo = "", arquivo = "animais", semPdf = false, hoje, colunasManejo = false }) {
   const { ix } = useFicha();
   const [lim, setLim] = useState6(passo);
   const [ordem, setOrdem] = useState6("padrao");
   const [gerando, setGerando] = useState6(false);
   useEffect3(() => setLim(passo), [chaves.length, passo, ordem]);
-  const rs2 = useMemo6(() => ix ? chaves.map((k) => ({ k, r: resumoAnimal(ix, k, br) })).filter((x) => x.r) : [], [ix, chaves]);
+  const mapaManejo = useMemo6(() => ix && colunasManejo ? mapaUltimoManejo(ix) : null, [ix, colunasManejo]);
+  const rs2 = useMemo6(() => {
+    if (!ix) return [];
+    const base = chaves.map((k) => ({ k, r: resumoAnimal(ix, k, br) })).filter((x) => x.r);
+    return mapaManejo ? comUltimoManejo(base, mapaManejo) : base;
+  }, [ix, chaves, mapaManejo]);
   const ord = useMemo6(() => ordenarAnimais(rs2, ordem), [rs2, ordem]);
   const t = useMemo6(() => totaisAnimais(rs2), [rs2]);
   if (!chaves.length) return /* @__PURE__ */ React6.createElement("div", { className: "fx-lista" }, /* @__PURE__ */ React6.createElement("div", { className: "empty" }, vazio2 || "Nenhum animal com esse filtro."));
@@ -6744,7 +6791,7 @@ function ListaAnimais({ chaves, vazio: vazio2, passo = 60, titulo = "Animais", s
     }
     setGerando(false);
   }
-  return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement("div", { className: "fx-tot", "data-testid": "lista-totais", role: "status" }, /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-n" }, /* @__PURE__ */ React6.createElement("b", { "data-testid": "lista-qtd" }, t.n), " animal(is)"), t.porCat.length > 1 && t.porCat.map(([c, n]) => /* @__PURE__ */ React6.createElement("span", { key: c, className: "fx-tot-c", "data-testid": `tot-${c}` }, n, " ", c.toLowerCase())), /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-p", "data-testid": "lista-peso" }, t.comPeso ? `${fmtKg(t.kg)} em ${t.comPeso} com peso \xB7 m\xE9dia ${fmtKg(t.media)}` : "nenhum com peso", t.semPeso && t.comPeso ? ` \xB7 ${t.semPeso} sem peso` : ""), /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-a" }, /* @__PURE__ */ React6.createElement("label", { className: "fx-ord" }, "Ordem", /* @__PURE__ */ React6.createElement("select", { value: ordem, onChange: (e) => setOrdem(e.target.value), "aria-label": "Ordem da lista", "data-testid": "lista-ordem" }, ORDENS_ANIMAIS.map(([v, rot]) => /* @__PURE__ */ React6.createElement("option", { key: v, value: v }, rot)))), !semPdf && /* @__PURE__ */ React6.createElement("button", { className: "btn quiet sm", onClick: pdf, disabled: gerando, "data-testid": "lista-pdf" }, gerando ? /* @__PURE__ */ React6.createElement(Loader23, { size: 15, className: "spin" }) : /* @__PURE__ */ React6.createElement(FileDown2, { size: 15 }), " PDF"))), /* @__PURE__ */ React6.createElement("div", { className: "fx-lista" }, ord.slice(0, lim).map((x, i) => /* @__PURE__ */ React6.createElement(LinhaAnimal, { key: x.k, k: x.k, n: i + 1 })), ord.length > lim && /* @__PURE__ */ React6.createElement("button", { className: "fx-mais", onClick: () => setLim((n) => n + 200) }, "Mostrar mais (", ord.length - lim, ")")));
+  return /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement("div", { className: "fx-tot", "data-testid": "lista-totais", role: "status" }, /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-n" }, /* @__PURE__ */ React6.createElement("b", { "data-testid": "lista-qtd" }, t.n), " animal(is)"), t.porCat.length > 1 && t.porCat.map(([c, n]) => /* @__PURE__ */ React6.createElement("span", { key: c, className: "fx-tot-c", "data-testid": `tot-${c}` }, n, " ", c.toLowerCase())), /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-p", "data-testid": "lista-peso" }, t.comPeso ? `${fmtKg(t.kg)} em ${t.comPeso} com peso \xB7 m\xE9dia ${fmtKg(t.media)}` : "nenhum com peso", t.semPeso && t.comPeso ? ` \xB7 ${t.semPeso} sem peso` : ""), /* @__PURE__ */ React6.createElement("span", { className: "fx-tot-a" }, /* @__PURE__ */ React6.createElement("label", { className: "fx-ord" }, "Ordem", /* @__PURE__ */ React6.createElement("select", { value: ordem, onChange: (e) => setOrdem(e.target.value), "aria-label": "Ordem da lista", "data-testid": "lista-ordem" }, ORDENS_ANIMAIS.map(([v, rot]) => /* @__PURE__ */ React6.createElement("option", { key: v, value: v }, rot)))), !semPdf && /* @__PURE__ */ React6.createElement("button", { className: "btn quiet sm", onClick: pdf, disabled: gerando, "data-testid": "lista-pdf" }, gerando ? /* @__PURE__ */ React6.createElement(Loader23, { size: 15, className: "spin" }) : /* @__PURE__ */ React6.createElement(FileDown2, { size: 15 }), " PDF"))), /* @__PURE__ */ React6.createElement("div", { className: "fx-lista" }, mapaManejo && /* @__PURE__ */ React6.createElement("div", { className: "fx-cab", "aria-hidden": "true", "data-testid": "lista-cabecalho" }, /* @__PURE__ */ React6.createElement("span", null, "N\xBA"), /* @__PURE__ */ React6.createElement("span", null, "Brinco"), /* @__PURE__ */ React6.createElement("span", null, "Animal"), /* @__PURE__ */ React6.createElement("span", null, "\xDAltimo manejo"), /* @__PURE__ */ React6.createElement("span", null, "Lote"), /* @__PURE__ */ React6.createElement("span", null, "Peso \xB7 situa\xE7\xE3o")), ord.slice(0, lim).map((x, i) => /* @__PURE__ */ React6.createElement(LinhaAnimal, { key: x.k, k: x.k, n: i + 1, resumo: mapaManejo ? x.r : void 0 })), ord.length > lim && /* @__PURE__ */ React6.createElement("button", { className: "fx-mais", onClick: () => setLim((n) => n + 200) }, "Mostrar mais (", ord.length - lim, ")")));
 }
 function Card({ titulo, n, children, full }) {
   return /* @__PURE__ */ React6.createElement("section", { className: `fx-card${full ? " full" : ""}` }, /* @__PURE__ */ React6.createElement("h3", null, titulo, n !== void 0 && /* @__PURE__ */ React6.createElement("span", null, n)), children);
@@ -8361,6 +8408,26 @@ button.fx-kpi{cursor:pointer} button.fx-kpi:hover{border-color:var(--line)}
 .pd-tabela th.nn{z-index:3}
 .pd-tabela td.nn + td.br{left:34px}
 .fx-li.fx-li-n{grid-template-columns:30px 82px minmax(0,1fr) auto}
+/* v11.13: colunas \xDAltimo manejo e Lote (tela Rebanho). Tela larga: colunas com cabe\xE7alho. Celular: uma segunda linha embaixo. */
+.fx-li-c .fx-n{grid-column:1;grid-row:1}.fx-li-c .fx-bb{grid-column:2;grid-row:1}.fx-li-c .fx-two{grid-column:3;grid-row:1}.fx-li-c .fx-dir{grid-column:4;grid-row:1}
+.fx-cx{grid-column:2 / -1;grid-row:2;display:flex;gap:14px;min-width:0;padding-top:2px;border-top:1px dotted var(--line2)}
+.fx-cm,.fx-cl{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.fx-cm{flex:1 1 60%}.fx-cl{flex:1 1 40%}
+.fx-cr{font:600 9.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-style:normal}
+.fx-cm b,.fx-cl b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-cd{font:500 12px var(--mono);color:var(--mut)}
+.fx-cm em,.fx-cl em{font-size:12.5px;font-style:normal;color:var(--mut)}
+.fx-cab{display:none}
+@media (min-width:860px){
+  .fx-li.fx-li-c,.fx-cab{grid-template-columns:30px 82px minmax(0,1.15fr) minmax(0,1.1fr) minmax(0,.8fr) 112px}
+  .fx-li.fx-li-c{min-height:56px}
+  .fx-cx{display:contents}
+  .fx-cr{display:none}
+  .fx-cm{grid-column:4;grid-row:1}.fx-cl{grid-column:5;grid-row:1}.fx-li-c .fx-dir{grid-column:6}
+  .fx-cab{display:grid;gap:12px;padding:7px 14px;background:var(--bg);border-bottom:1px solid var(--line2);font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+  .fx-cab span:first-child{text-align:right}
+  .fx-cab span:last-child{text-align:right}
+}
 .sug-brinco{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .sug-b{display:inline-flex;flex-direction:column;align-items:flex-start;min-height:40px;padding:3px 12px;border-radius:10px;border:1px solid var(--line);background:var(--s1);color:var(--tx);cursor:pointer;line-height:1.1}
 .sug-b b{font:600 16px var(--mono)}
@@ -10360,7 +10427,7 @@ function Rebanho({ dados, hoje, ownerMode, onSalvarTouro, onNovasMatrizes }) {
         { id: "bois", label: "Bois", count: boisAtivos.length }
       ]
     }
-  ), aba !== "touros" && /* @__PURE__ */ React29.createElement("label", { className: "search fx-search" }, /* @__PURE__ */ React29.createElement(Search9, null), /* @__PURE__ */ React29.createElement("input", { placeholder: "Filtrar pelo brinco (do 2\xBA n\xFAmero em diante acha tamb\xE9m o meio)", "aria-label": "Filtrar pelo brinco", inputMode: "numeric", value: busca, onChange: (e) => setBusca(e.target.value) })), aba === "todos" && /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["todos", "Todos"], ["vacas", "Vacas", vacas.length], ["novilhas", "Novilhas", novs.length], ["bezerros", "Bezerros(as)", bezerros.length], ["bois", "Bois", boisAtivos.length], ["touros", "Touros", touros.length]].map(([v, t, n]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: reb === v, onClick: () => setReb(v) }, t, n !== void 0 && /* @__PURE__ */ React29.createElement("b", null, n)))), aba === "matrizes" && /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, STATUS_MATRIZ.filter(([v]) => v === "todos" || contar(v) > 0 || v === "Descarte").map(([v, t]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: stat === v, onClick: () => setStat(v) }, t, v !== "todos" && /* @__PURE__ */ React29.createElement("b", null, contar(v))))), aba === "crias" && /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["fazenda", "Na fazenda", ix.crias.filter(naFazenda).length], ["confirmar", "A confirmar", confirmar.length], ["vendidas", "Vendidas", ix.crias.filter((c) => !c.novilha && c.situacao === "vendido").length], ["mortas", "Mortas", ix.crias.filter((c) => !c.novilha && c.situacao === "morto").length], ["todas", "Todas", ix.crias.length]].map(([v, t, n]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: fc === v, onClick: () => setFc(v) }, t, /* @__PURE__ */ React29.createElement("b", null, n)))), /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["", "Machos e f\xEAmeas"], ["Macho", "Machos"], ["F\xEAmea", "F\xEAmeas"]].map(([v, t]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: sexo === v, onClick: () => setSexo(v) }, t, /* @__PURE__ */ React29.createElement("b", null, contaSexo(v)))), fc !== "fazenda" && anos.map((a) => /* @__PURE__ */ React29.createElement(Chip2, { key: a, on: ano === a, onClick: () => setAno(ano === a ? "" : a) }, a)))), aba === "bois" && /* @__PURE__ */ React29.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, ownerMode && /* @__PURE__ */ React29.createElement("button", { className: "btn", onClick: () => setBoiAberto("novo"), "data-testid": "cadastrar-boi" }, /* @__PURE__ */ React29.createElement(Plus10, { size: 17 }), " Cadastrar boi"), bois.length > boisAtivos.length && /* @__PURE__ */ React29.createElement(Chip2, { on: verSaiu, onClick: () => setVerSaiu(!verSaiu) }, "Mostrar os que sa\xEDram")), aba === "touros" ? /* @__PURE__ */ React29.createElement(Touros, { dados, ownerMode, onSalvarTouro }) : /* @__PURE__ */ React29.createElement(ListaAnimais, { chaves, titulo: tituloLista, subtitulo: `Fazenda Ibira\xE7u \xB7 ${formatarDataBR(hoje)}${q ? ` \xB7 brinco come\xE7ando com ${q}` : ""}`, arquivo: `rebanho-${aba}`, hoje, vazio: aba === "bois" ? ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : "Nenhum boi cadastrado ainda." : void 0 }), !ownerMode && /* @__PURE__ */ React29.createElement("p", { className: "sub", style: { marginTop: 14, display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React29.createElement(Lock2, { size: 15, style: { flex: "none" } }), " Modo funcion\xE1rio: aqui voc\xEA consulta. Alterar cadastro \xE9 s\xF3 com a senha do propriet\xE1rio."), boiAberto && /* @__PURE__ */ React29.createElement(ModalBoi, { boi: boiAberto === "novo" ? null : boiAberto, dados, onSalvar: onSalvarTouro, onFechar: () => setBoiAberto(null) }));
+  ), aba !== "touros" && /* @__PURE__ */ React29.createElement("label", { className: "search fx-search" }, /* @__PURE__ */ React29.createElement(Search9, null), /* @__PURE__ */ React29.createElement("input", { placeholder: "Filtrar pelo brinco (do 2\xBA n\xFAmero em diante acha tamb\xE9m o meio)", "aria-label": "Filtrar pelo brinco", inputMode: "numeric", value: busca, onChange: (e) => setBusca(e.target.value) })), aba === "todos" && /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["todos", "Todos"], ["vacas", "Vacas", vacas.length], ["novilhas", "Novilhas", novs.length], ["bezerros", "Bezerros(as)", bezerros.length], ["bois", "Bois", boisAtivos.length], ["touros", "Touros", touros.length]].map(([v, t, n]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: reb === v, onClick: () => setReb(v) }, t, n !== void 0 && /* @__PURE__ */ React29.createElement("b", null, n)))), aba === "matrizes" && /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, STATUS_MATRIZ.filter(([v]) => v === "todos" || contar(v) > 0 || v === "Descarte").map(([v, t]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: stat === v, onClick: () => setStat(v) }, t, v !== "todos" && /* @__PURE__ */ React29.createElement("b", null, contar(v))))), aba === "crias" && /* @__PURE__ */ React29.createElement(React29.Fragment, null, /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["fazenda", "Na fazenda", ix.crias.filter(naFazenda).length], ["confirmar", "A confirmar", confirmar.length], ["vendidas", "Vendidas", ix.crias.filter((c) => !c.novilha && c.situacao === "vendido").length], ["mortas", "Mortas", ix.crias.filter((c) => !c.novilha && c.situacao === "morto").length], ["todas", "Todas", ix.crias.length]].map(([v, t, n]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: fc === v, onClick: () => setFc(v) }, t, /* @__PURE__ */ React29.createElement("b", null, n)))), /* @__PURE__ */ React29.createElement("div", { className: "fx-chips" }, [["", "Machos e f\xEAmeas"], ["Macho", "Machos"], ["F\xEAmea", "F\xEAmeas"]].map(([v, t]) => /* @__PURE__ */ React29.createElement(Chip2, { key: v, on: sexo === v, onClick: () => setSexo(v) }, t, /* @__PURE__ */ React29.createElement("b", null, contaSexo(v)))), fc !== "fazenda" && anos.map((a) => /* @__PURE__ */ React29.createElement(Chip2, { key: a, on: ano === a, onClick: () => setAno(ano === a ? "" : a) }, a)))), aba === "bois" && /* @__PURE__ */ React29.createElement("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 } }, ownerMode && /* @__PURE__ */ React29.createElement("button", { className: "btn", onClick: () => setBoiAberto("novo"), "data-testid": "cadastrar-boi" }, /* @__PURE__ */ React29.createElement(Plus10, { size: 17 }), " Cadastrar boi"), bois.length > boisAtivos.length && /* @__PURE__ */ React29.createElement(Chip2, { on: verSaiu, onClick: () => setVerSaiu(!verSaiu) }, "Mostrar os que sa\xEDram")), aba === "touros" ? /* @__PURE__ */ React29.createElement(Touros, { dados, ownerMode, onSalvarTouro }) : /* @__PURE__ */ React29.createElement(ListaAnimais, { colunasManejo: true, chaves, titulo: tituloLista, subtitulo: `Fazenda Ibira\xE7u \xB7 ${formatarDataBR(hoje)}${q ? ` \xB7 brinco come\xE7ando com ${q}` : ""}`, arquivo: `rebanho-${aba}`, hoje, vazio: aba === "bois" ? ownerMode ? 'Nenhum boi cadastrado ainda. Toque em "Cadastrar boi".' : "Nenhum boi cadastrado ainda." : void 0 }), !ownerMode && /* @__PURE__ */ React29.createElement("p", { className: "sub", style: { marginTop: 14, display: "flex", gap: 8, alignItems: "center" } }, /* @__PURE__ */ React29.createElement(Lock2, { size: 15, style: { flex: "none" } }), " Modo funcion\xE1rio: aqui voc\xEA consulta. Alterar cadastro \xE9 s\xF3 com a senha do propriet\xE1rio."), boiAberto && /* @__PURE__ */ React29.createElement(ModalBoi, { boi: boiAberto === "novo" ? null : boiAberto, dados, onSalvar: onSalvarTouro, onFechar: () => setBoiAberto(null) }));
 }
 
 // src/telas/Painel.jsx
