@@ -64,6 +64,14 @@ t('vendas do ano: animais, kg e preço médio por kg só com os itens que têm p
   assert.deepStrictEqual(vendasDoAno([]), { n: 0, kg: 0, precoKg: null });
 });
 
+t('crias do painel seguem a tela Rebanho: só as que estão na fazenda (não conta cria antiga "a confirmar")', () => {
+  const d = base(); const r = resumoPainel(d, 'todos', '2026-11-29'); const crias = L.listarCrias(d, '2026-11-29');
+  const naFaz = crias.filter((c) => !c.novilha && (c.situacao === 'mamando' || c.situacao === 'desmamado'));
+  assert.strictEqual(r.crias.ativas, naFaz.length); assert.strictEqual(r.crias.ativas, r.rebanho.bezerros);
+  assert.strictEqual(r.crias.semPeso, naFaz.filter((c) => c.pesoAtual === null).length);
+  assert.strictEqual(r.crias.machos + r.crias.femeas, r.crias.ativas);
+});
+
 t('atenção hoje: do mais urgente ao menos, com a tela de destino de cada item', () => {
   const d = base(); const r = resumoPainel(d, 'todos', '2026-11-29');
   assert.strictEqual(r.pendencias[0].id, 'atrasadas'); assert.strictEqual(r.pendencias[0].destino, 'parto');

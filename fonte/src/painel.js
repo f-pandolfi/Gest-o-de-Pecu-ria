@@ -67,6 +67,7 @@ export function resumoPainel(dados, ano, hoje) {
   const k = calcularKPIs(dados.matrizes, evsAno);
   const crias = listarCrias(dados, hoje);
   const ativas = crias.filter((c) => c.ativa);
+  const naFaz = crias.filter(naFazenda); // mesma regra da tela Rebanho (mamando ou desmamado, fora as novilhas): não conta cria antiga ainda "a confirmar"
   const rebanho = composicaoRebanho(dados, crias);
   const agenda = agendaPartos(dados, hoje);
   const machos = analiseMachos(crias, dados.config);
@@ -79,7 +80,7 @@ export function resumoPainel(dados, ano, hoje) {
 
   const nascIncompletos = evsAno.filter((e) => e.tipo === 'nascimento' && (!e.matrizId || !e.sexo || !String(e.brincoBezerro ?? '').trim())).length;
   const semRacaLote = plantel.filter((m) => m.status !== 'Descarte' && (!m.raca || !m.lote)).length;
-  const semPesoCrias = ativas.filter((c) => c.pesoAtual === null).length;
+  const semPesoCrias = naFaz.filter((c) => c.pesoAtual === null).length;
   const orfas = ativas.filter((c) => c.orfa).length;
   const aConfirmar = crias.filter((c) => !c.novilha && c.situacao === 'confirmar').length;
   const duplicados = Object.values(brincos).filter((n) => n > 1).length;
@@ -93,7 +94,7 @@ export function resumoPainel(dados, ano, hoje) {
     aConfirmar > 0 && { id: 'confirmar', rotulo: 'Crias com a situação a confirmar', valor: aConfirmar, destino: 'rebanho', cor: 'amber' },
     agenda.semPrevisao > 0 && { id: 'semPrev', rotulo: 'Cheias sem previsão calculada', valor: agenda.semPrevisao, destino: 'parto' },
     nascIncompletos > 0 && { id: 'incompletos', rotulo: `Nascimentos de ${rot} com mãe, sexo ou brinco faltando (corrigir em Lançar)`, valor: nascIncompletos, destino: 'lancar' },
-    semPesoCrias > 0 && { id: 'semPeso', rotulo: 'Crias no rebanho ainda sem nenhuma pesagem', valor: semPesoCrias, destino: 'crias' },
+    semPesoCrias > 0 && { id: 'semPeso', rotulo: 'Bezerros(as) na fazenda ainda sem nenhuma pesagem', valor: semPesoCrias, destino: 'crias' },
     semRacaLote > 0 && { id: 'semRacaLote', rotulo: 'Matrizes sem raça ou lote no cadastro', valor: semRacaLote, destino: 'rebanho' },
     duplicados > 0 && { id: 'duplicados', rotulo: 'Brincos repetidos no cadastro', valor: duplicados, destino: null, cor: 'late' },
   ].filter(Boolean);
@@ -103,7 +104,7 @@ export function resumoPainel(dados, ano, hoje) {
   return {
     ano, rot, hoje, k, evsAno, rebanho, agenda, pendencias,
     crias: {
-      ativas: ativas.length, machos: ativas.filter((c) => c.sexo === 'Macho').length, femeas: ativas.filter((c) => c.sexo === 'Fêmea').length,
+      ativas: naFaz.length, machos: naFaz.filter((c) => c.sexo === 'Macho').length, femeas: naFaz.filter((c) => c.sexo === 'Fêmea').length,
       semPeso: semPesoCrias, orfas, prontos: machos.prontos, cfgMachos: machos.cfg, novilhasAptas: novilhas.filter((n) => n.apta).length, novilhasTotal: novilhas.length,
     },
     nascPorMes: Object.entries(porMesNasc).sort().slice(-12),
@@ -153,10 +154,10 @@ export function relatorioPainel(r, { dono = false } = {}) {
       titulo: `Crias e novilhas`,
       colunas: [{ k: 'item', label: 'Indicador' }, { k: 'qtd', label: 'Valor', align: 'right', mono: true }, { k: 'det', label: 'Detalhe', quebra: true }],
       linhas: [
-        { item: 'Crias no rebanho', qtd: c.ativas, det: `${c.machos} machos · ${c.femeas} fêmeas` },
+        { item: 'Bezerros(as) na fazenda', qtd: c.ativas, det: `${c.machos} machos · ${c.femeas} fêmeas` },
         { item: c.cfgMachos.metaPesoMacho ? `Machos com ${c.cfgMachos.metaPesoMacho} kg ou mais` : 'Machos no peso alvo', qtd: c.cfgMachos.metaPesoMacho ? c.prontos : '—', det: c.cfgMachos.metaQtdMacho ? `meta ${c.cfgMachos.metaQtdMacho}` : '' },
         { item: 'Novilhas aptas', qtd: c.novilhasAptas, det: c.novilhasTotal ? `de ${c.novilhasTotal} no lote` : '' },
-        { item: 'Crias sem pesagem', qtd: c.semPeso, det: '' },
+        { item: 'Bezerros(as) sem pesagem', qtd: c.semPeso, det: '' },
       ],
     },
     {

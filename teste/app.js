@@ -10453,6 +10453,7 @@ function resumoPainel(dados, ano, hoje) {
   const k = calcularKPIs(dados.matrizes, evsAno);
   const crias = listarCrias(dados, hoje);
   const ativas = crias.filter((c) => c.ativa);
+  const naFaz = crias.filter(naFazenda);
   const rebanho = composicaoRebanho(dados, crias);
   const agenda = agendaPartos(dados, hoje);
   const machos = analiseMachos(crias, dados.config);
@@ -10470,7 +10471,7 @@ function resumoPainel(dados, ano, hoje) {
   }
   const nascIncompletos = evsAno.filter((e) => e.tipo === "nascimento" && (!e.matrizId || !e.sexo || !String(e.brincoBezerro ?? "").trim())).length;
   const semRacaLote = plantel.filter((m) => m.status !== "Descarte" && (!m.raca || !m.lote)).length;
-  const semPesoCrias = ativas.filter((c) => c.pesoAtual === null).length;
+  const semPesoCrias = naFaz.filter((c) => c.pesoAtual === null).length;
   const orfas = ativas.filter((c) => c.orfa).length;
   const aConfirmar = crias.filter((c) => !c.novilha && c.situacao === "confirmar").length;
   const duplicados = Object.values(brincos).filter((n) => n > 1).length;
@@ -10482,7 +10483,7 @@ function resumoPainel(dados, ano, hoje) {
     aConfirmar > 0 && { id: "confirmar", rotulo: "Crias com a situa\xE7\xE3o a confirmar", valor: aConfirmar, destino: "rebanho", cor: "amber" },
     agenda.semPrevisao > 0 && { id: "semPrev", rotulo: "Cheias sem previs\xE3o calculada", valor: agenda.semPrevisao, destino: "parto" },
     nascIncompletos > 0 && { id: "incompletos", rotulo: `Nascimentos de ${rot} com m\xE3e, sexo ou brinco faltando (corrigir em Lan\xE7ar)`, valor: nascIncompletos, destino: "lancar" },
-    semPesoCrias > 0 && { id: "semPeso", rotulo: "Crias no rebanho ainda sem nenhuma pesagem", valor: semPesoCrias, destino: "crias" },
+    semPesoCrias > 0 && { id: "semPeso", rotulo: "Bezerros(as) na fazenda ainda sem nenhuma pesagem", valor: semPesoCrias, destino: "crias" },
     semRacaLote > 0 && { id: "semRacaLote", rotulo: "Matrizes sem ra\xE7a ou lote no cadastro", valor: semRacaLote, destino: "rebanho" },
     duplicados > 0 && { id: "duplicados", rotulo: "Brincos repetidos no cadastro", valor: duplicados, destino: null, cor: "late" }
   ].filter(Boolean);
@@ -10501,9 +10502,9 @@ function resumoPainel(dados, ano, hoje) {
     agenda,
     pendencias,
     crias: {
-      ativas: ativas.length,
-      machos: ativas.filter((c) => c.sexo === "Macho").length,
-      femeas: ativas.filter((c) => c.sexo === "F\xEAmea").length,
+      ativas: naFaz.length,
+      machos: naFaz.filter((c) => c.sexo === "Macho").length,
+      femeas: naFaz.filter((c) => c.sexo === "F\xEAmea").length,
       semPeso: semPesoCrias,
       orfas,
       prontos: machos.prontos,
@@ -10557,10 +10558,10 @@ function relatorioPainel(r, { dono = false } = {}) {
       titulo: `Crias e novilhas`,
       colunas: [{ k: "item", label: "Indicador" }, { k: "qtd", label: "Valor", align: "right", mono: true }, { k: "det", label: "Detalhe", quebra: true }],
       linhas: [
-        { item: "Crias no rebanho", qtd: c.ativas, det: `${c.machos} machos \xB7 ${c.femeas} f\xEAmeas` },
+        { item: "Bezerros(as) na fazenda", qtd: c.ativas, det: `${c.machos} machos \xB7 ${c.femeas} f\xEAmeas` },
         { item: c.cfgMachos.metaPesoMacho ? `Machos com ${c.cfgMachos.metaPesoMacho} kg ou mais` : "Machos no peso alvo", qtd: c.cfgMachos.metaPesoMacho ? c.prontos : "\u2014", det: c.cfgMachos.metaQtdMacho ? `meta ${c.cfgMachos.metaQtdMacho}` : "" },
         { item: "Novilhas aptas", qtd: c.novilhasAptas, det: c.novilhasTotal ? `de ${c.novilhasTotal} no lote` : "" },
-        { item: "Crias sem pesagem", qtd: c.semPeso, det: "" }
+        { item: "Bezerros(as) sem pesagem", qtd: c.semPeso, det: "" }
       ]
     },
     {
@@ -10651,10 +10652,10 @@ function Painel({ anoSel, dados, ano, hoje, go, ownerMode, onExcel, onSync, onRe
     { rotulo: "Descarte", valor: k.descartes, cor: "var(--late)" },
     { rotulo: "Novilhas em recria", valor: k.emRecria }
   ] }), /* @__PURE__ */ React30.createElement("div", { className: "panel", style: { marginTop: 12 } }, /* @__PURE__ */ React30.createElement("div", { className: "sbar", role: "img", "aria-label": `${k.cheias} cheias, ${k.vazias} vazias, ${k.descartes} em descarte` }, /* @__PURE__ */ React30.createElement("i", { style: { width: `${k.total ? k.cheias / k.total * 100 : 0}%`, background: "var(--green)" } }), /* @__PURE__ */ React30.createElement("i", { style: { width: `${k.total ? k.vazias / k.total * 100 : 0}%`, background: "var(--amber)" } }), /* @__PURE__ */ React30.createElement("i", { style: { width: `${k.total ? k.descartes / k.total * 100 : 0}%`, background: "var(--late)" } })), /* @__PURE__ */ React30.createElement("div", { className: "legend" }, /* @__PURE__ */ React30.createElement("span", { style: { "--c": "var(--green)" } }, "Cheias"), /* @__PURE__ */ React30.createElement("span", { style: { "--c": "var(--amber)" } }, "Vazias"), /* @__PURE__ */ React30.createElement("span", { style: { "--c": "var(--late)" } }, "Descarte"))), /* @__PURE__ */ React30.createElement("h2", { className: "h2" }, "Agenda de partos", /* @__PURE__ */ React30.createElement("small", null, a.cheias, " cheias")), /* @__PURE__ */ React30.createElement("div", { className: "cols2", "data-testid": "painel-agenda" }, /* @__PURE__ */ React30.createElement("div", { className: "panel" }, /* @__PURE__ */ React30.createElement("h3", null, "Pr\xF3ximos partos"), a.proximos.length === 0 ? /* @__PURE__ */ React30.createElement("p", { className: "sub" }, "Nenhuma cheia com previs\xE3o daqui para frente.") : /* @__PURE__ */ React30.createElement("div", { className: "sheet", style: { marginBottom: 8 } }, a.proximos.map((p) => /* @__PURE__ */ React30.createElement("button", { key: p.id, className: "led-r", style: { "--cols": "auto 1fr auto", minHeight: 44, width: "100%", textAlign: "left", background: "none", border: 0, color: "inherit", font: "inherit", cursor: "pointer" }, onClick: () => abrir(`m:${p.id}`), "data-testid": `proximo-parto-${p.brinco}`, "aria-label": `Abrir a ficha da vaca ${p.brinco}` }, /* @__PURE__ */ React30.createElement("b", { className: "m" }, p.brinco), /* @__PURE__ */ React30.createElement("span", { className: "m mut" }, formatarDataBR(p.previsao)), /* @__PURE__ */ React30.createElement("span", { className: "m", style: { color: p.dias <= 7 ? "var(--amber)" : void 0 } }, p.dias === 0 ? "hoje" : p.dias === 1 ? "amanh\xE3" : `em ${p.dias} dias`)))), /* @__PURE__ */ React30.createElement(Lead, { rotulo: "Nos pr\xF3ximos 7 dias", valor: a.em7, onClick: () => go("parto") }), /* @__PURE__ */ React30.createElement(Lead, { rotulo: "Nos pr\xF3ximos 30 dias", valor: a.em30, onClick: () => go("parto") })), /* @__PURE__ */ React30.createElement("div", { className: "panel" }, /* @__PURE__ */ React30.createElement("h3", null, "Partos previstos por m\xEAs"), /* @__PURE__ */ React30.createElement("div", { className: "mbars", role: "img", "aria-label": "Partos previstos por m\xEAs" }, a.porMes.map(([mes, n]) => /* @__PURE__ */ React30.createElement("div", { className: "c", key: mes }, /* @__PURE__ */ React30.createElement("b", null, n), /* @__PURE__ */ React30.createElement("i", { style: { height: `${n / maxPrev * 100}%`, background: "var(--green)" } }), /* @__PURE__ */ React30.createElement("span", null, mesCurto(mes))))), a.depois > 0 && /* @__PURE__ */ React30.createElement(Lead, { rotulo: "Depois desses meses", valor: a.depois }))), /* @__PURE__ */ React30.createElement("h2", { className: "h2" }, "Crias e novilhas", /* @__PURE__ */ React30.createElement("small", null, "hoje")), /* @__PURE__ */ React30.createElement(Kpis, { itens: [
-    { rotulo: "Crias no rebanho", valor: c.ativas, sub: `${c.machos} machos \xB7 ${c.femeas} f\xEAmeas` },
+    { rotulo: "Bezerros(as) na fazenda", valor: c.ativas, sub: `${c.machos} machos \xB7 ${c.femeas} f\xEAmeas` },
     { rotulo: c.cfgMachos.metaPesoMacho ? `Machos com ${c.cfgMachos.metaPesoMacho} kg ou mais` : "Machos no peso alvo", valor: c.cfgMachos.metaPesoMacho ? c.prontos : "\u2014", cor: c.prontos ? "var(--green)" : void 0, sub: c.cfgMachos.metaQtdMacho ? `meta ${c.cfgMachos.metaQtdMacho}` : ownerMode ? "defina a meta em Crias" : "" },
     { rotulo: `Novilhas aptas (${c.novilhasTotal ? "de " + c.novilhasTotal : "nenhuma no lote"})`, valor: c.novilhasAptas, cor: c.novilhasAptas ? "var(--green)" : void 0 },
-    { rotulo: "Sem pesagem", valor: c.semPeso, cor: c.semPeso ? "var(--amber)" : void 0, sub: "crias no rebanho" }
+    { rotulo: "Sem pesagem", valor: c.semPeso, cor: c.semPeso ? "var(--amber)" : void 0, sub: "bezerros(as) na fazenda" }
   ] }), /* @__PURE__ */ React30.createElement("h2", { className: "h2" }, "Movimento de ", rot), /* @__PURE__ */ React30.createElement(Kpis, { itens: [
     { rotulo: "Nascimentos", valor: k.nascimentos + k.natimortos, sub: `${k.machos} machos \xB7 ${k.femeas} f\xEAmeas` },
     { rotulo: "IATF / coberturas", valor: k.iatfs },

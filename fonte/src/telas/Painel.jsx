@@ -121,10 +121,10 @@ export default function Painel({ anoSel, dados, ano, hoje, go, ownerMode, onExce
 
       <h2 className="h2">Crias e novilhas<small>hoje</small></h2>
       <Kpis itens={[
-        { rotulo: 'Crias no rebanho', valor: c.ativas, sub: `${c.machos} machos · ${c.femeas} fêmeas` },
+        { rotulo: 'Bezerros(as) na fazenda', valor: c.ativas, sub: `${c.machos} machos · ${c.femeas} fêmeas` },
         { rotulo: c.cfgMachos.metaPesoMacho ? `Machos com ${c.cfgMachos.metaPesoMacho} kg ou mais` : 'Machos no peso alvo', valor: c.cfgMachos.metaPesoMacho ? c.prontos : '—', cor: c.prontos ? 'var(--green)' : undefined, sub: c.cfgMachos.metaQtdMacho ? `meta ${c.cfgMachos.metaQtdMacho}` : (ownerMode ? 'defina a meta em Crias' : '') },
         { rotulo: `Novilhas aptas (${c.novilhasTotal ? 'de ' + c.novilhasTotal : 'nenhuma no lote'})`, valor: c.novilhasAptas, cor: c.novilhasAptas ? 'var(--green)' : undefined },
-        { rotulo: 'Sem pesagem', valor: c.semPeso, cor: c.semPeso ? 'var(--amber)' : undefined, sub: 'crias no rebanho' },
+        { rotulo: 'Sem pesagem', valor: c.semPeso, cor: c.semPeso ? 'var(--amber)' : undefined, sub: 'bezerros(as) na fazenda' },
       ]} />
 
       <h2 className="h2">Movimento de {rot}</h2>
