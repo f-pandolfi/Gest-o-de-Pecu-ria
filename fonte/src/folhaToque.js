@@ -6,6 +6,7 @@
 // Saída: uma linha por linha da folha com o destino (ok, segurar, sem marca, ignorada, sem cadastro, ambígua) e as marcações prontas para aplicarToque.
 // NÃO grava nada. O que gera dúvida de verdade (dias ilegíveis, descarte, animal fora do cadastro) fica como "segurar" para o dono decidir.
 import { lerRegras, achaPalavra, semAcento } from './regrasToque.js';
+import { addDias, diasEntre, ultimoPartoDe, formatarDataBR } from './logica.js';
 
 const CATEGORIAS = { v: 'Vaca', vaca: 'Vaca', p: 'Primípara', primipara: 'Primípara', n: 'Novilha', novilha: 'Novilha', g: 'Garrote', garrote: 'Garrote', t: 'Touro', touro: 'Touro', b: 'Boi', boi: 'Boi' };
 export const categoriaDaFolha = (c) => CATEGORIAS[semAcento(c).trim()] || '';
@@ -108,6 +109,12 @@ export function mapearFolha(dados, leitura, opc) {
         if (dias.dias > R.diasPrenhezMax) L.confirmar.push({ nivel: 'alta', texto: `${dias.dias} dias de prenhez (limite ${R.diasPrenhezMax}): confira o número` });
         else if (dias.dias < R.diasPrenhezMin) L.confirmar.push({ nivel: 'media', texto: `${dias.dias} dias de prenhez (muito poucos): confira` });
         else if (dias.dias >= 270) L.confirmar.push({ nivel: 'alta', texto: `${dias.dias} dias de prenhez: parto praticamente agora. Confira se não é 180 ou 120` });
+        const dataToque = leitura.data || op.data || '';
+        const parto = ultimoPartoDe(m.id, dados.eventos.filter((e) => !dataToque || !e.data || e.data <= dataToque));
+        if (dataToque && parto) {
+          const conc = addDias(dataToque, -dias.dias);
+          if (conc <= parto) L.confirmar.push({ nivel: 'alta', texto: `${dias.dias} dias de prenhez dá concepção em ${formatarDataBR(conc)}, antes do parto de ${formatarDataBR(parto)}: o número pode ser de outro animal (ex.: novilha com o mesmo brinco)` });
+        }
       } else { L.marca = { ...base, resultado: 'Cheia', dg: '' }; L.confirmar.push({ nivel: 'alta', texto: dias.tipo === 'invalido' ? `Dias ilegíveis ("${dias.texto}")` : 'Cheia sem os dias de prenhez' }); }
       if (String(l.nota || '').match(/rasur|ileg|duvid|dúvid|prov/i)) L.confirmar.push({ nivel: 'alta', texto: `Dias com dúvida na leitura: ${limpa(l.nota)}` });
     } else {
