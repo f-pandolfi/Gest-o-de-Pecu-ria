@@ -2,14 +2,21 @@
 import React, { useMemo, useState } from 'react';
 import { Printer, Download, FileDown, Loader2 } from 'lucide-react';
 import { ABAS_EXCEL, linhasPlanilha, filtrarPorAno, rotuloAno } from '../logica.js';
-import { RELATORIOS_APP, montarRelatorioApp } from '../manejo.js';
+import { RELATORIOS_APP, montarRelatorioApp, listarToques } from '../manejo.js';
+import { RELATORIOS_POS_TOQUE, montarRelatorioPosToque } from '../tratamentoToque.js';
+import { lerRegras } from '../regrasToque.js';
 import { IndexTabs, Kpis, SecaoRelatorio, TabelaLinhas } from '../ui.jsx';
 import { baixarPDF } from '../pdfloader.js';
 import { indiceRebanho } from '../ficha.js';
 import { relatorioNaoPassaram } from '../naoPassaram.js';
 
 export default function Relatorios({ anoSel, dados, ano, hoje, ownerMode, onExcel, onExcelRelatorio }) {
-  const lista = RELATORIOS_APP.filter((r) => ownerMode || r.todos);
+  // v11.14: os 5 relatórios do pós-toque aparecem logo depois do "Último toque" quando já existe um toque
+  const temToque = useMemo(() => listarToques(dados).length > 0, [dados]);
+  const posToque = temToque ? RELATORIOS_POS_TOQUE.map((r) => ({ id: r.id, titulo: r.titulo, curto: r.curto, porAno: false, todos: true })) : [];
+  const base = RELATORIOS_APP.filter((r) => ownerMode || r.todos);
+  const iT = base.findIndex((r) => r.id === 'toque');
+  const lista = [...base.slice(0, iT + 1), ...posToque, ...base.slice(iT + 1)];
   const [aba, setAba] = useState(lista[0].id);
   const [tipoPlan, setTipoPlan] = useState('matrizes');
   const [gerando, setGerando] = useState(false);
@@ -20,6 +27,7 @@ export default function Relatorios({ anoSel, dados, ano, hoje, ownerMode, onExce
   const rel = useMemo(() => {
     if (!def) return null;
     if (def.id === 'curral') return relatorioNaoPassaram(indiceRebanho(dados, hoje), {}); // v11.5
+    if (def.id.startsWith('tq-')) return montarRelatorioPosToque(def.id, dados, hoje, lerRegras(dados.config)); // v11.14
     return montarRelatorioApp(def.id, dados, ano, hoje, { dono: ownerMode });
   }, [def && def.id, dados, ano, hoje, ownerMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const evsAno = useMemo(() => filtrarPorAno(dados.eventos, ano), [dados.eventos, ano]);

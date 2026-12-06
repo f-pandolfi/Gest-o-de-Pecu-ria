@@ -17,7 +17,7 @@ fs.writeFileSync(`${OUT}/vendor/react.js`, embrulho('R', nomes('react'), true));
 fs.writeFileSync(`${OUT}/vendor/react-dom-client.js`, embrulho('RDC', nomes('react-dom/client'), true));
 fs.writeFileSync(`${OUT}/vendor/lucide-react.js`, embrulho('LUC', nomes('lucide-react'), false));
 fs.writeFileSync(`${OUT}/vendor/xlsx.js`, embrulho('X', nomes('xlsx'), false));
-for (const f of ['app.js', 'logica.js', 'pdf.js', 'sw.js']) fs.copyFileSync(`site9/${f}`, `${OUT}/${f}`);
+for (const f of ['app.js', 'logica.js', 'pdf.js', 'pdfdividir.js', 'sw.js']) fs.copyFileSync(`site9/${f}`, `${OUT}/${f}`);
 const modo = process.argv[2] || 'producao';
 let html = fs.readFileSync('../teste/index.html', 'utf8');
 if (modo === 'producao') html = html.replace(/<!-- MODO TESTE[^\n]*\n<script>window.MODO_TESTE = true;<\/script>\n/, '');

@@ -5,7 +5,7 @@ export const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbyDBTMVGJ
 export const MODO_TESTE = typeof window !== 'undefined' && window.MODO_TESTE === true;
 
 // Nos testes automáticos a página pode trocar o endereço da planilha por um simulador local.
-const URL_API = (typeof window !== 'undefined' && window.__URL_PLANILHA__) || SHEETS_API_URL;
+export const URL_API = (typeof window !== 'undefined' && window.__URL_PLANILHA__) || SHEETS_API_URL;
 
 // No modo teste guardamos aqui o que SERIA gravado (serve para conferir nos testes automáticos).
 if (typeof window !== 'undefined') window.__gravacoesSimuladas = window.__gravacoesSimuladas || [];

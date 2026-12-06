@@ -131,14 +131,19 @@ export function mapearFolha(dados, leitura, opc) {
 
   // buracos na numeração impressa (a folha pode ter sido impressa sem alguns animais)
   const ns = linhas.filter((x) => !x.rodape && Number.isFinite(Number(x.n))).map((x) => Number(x.n));
-  for (let i = 1; i < ns.length; i++) if (ns[i] - ns[i - 1] > 1) alertasLeitura.push({ nivel: 'media', assunto: 'Numeração da folha pula', detalhe: `Do Nº ${ns[i - 1]} vai para ${ns[i]}: ${ns[i] - ns[i - 1] - 1} números não aparecem na folha.` });
+  for (let i = 1; i < ns.length; i++) if (ns[i] - ns[i - 1] > 1) alertasLeitura.push({ nivel: 'media', assunto: 'Numeração da folha pula', detalhe: `Do Nº ${ns[i - 1]} vai para ${ns[i]}: ${ns[i] - ns[i - 1] - 1} ${ns[i] - ns[i - 1] - 1 === 1 ? 'número não aparece' : 'números não aparecem'} na folha.` });
 
-  linhas.forEach((L) => { if (L.status === 'ok' || L.status === 'segurar') { if (L.status === 'ok') marcas.push(L.marca); } });
+  const forcar = op.forcar instanceof Set ? op.forcar : new Set();
+  linhas.forEach((L) => {
+    if (L.status === 'segurar' && forcar.has(L.idx) && L.marca) { L.status = 'ok'; L.forcada = true; }
+    if (L.status === 'ok') marcas.push(L.marca);
+  });
   const por = (s) => linhas.filter((x) => x.status === s);
   const naFolha = new Set(linhas.filter((x) => x.matrizId).map((x) => x.matrizId));
   return {
     data: leitura.data || '', regras: R, linhas, marcas, alertasLeitura, naFolha,
-    segurados: por('segurar').map((x) => ({ matrizId: x.matrizId, motivo: x.motivo, marca: x.marca })),
+    segurados: por('segurar').map((x) => ({ matrizId: x.matrizId, brinco: x.brinco, motivo: x.motivo, marca: x.marca })),
+    semCadastro: linhas.filter((x) => x.status === 'sem cadastro' || x.status === 'ambigua').map((x) => ({ brinco: x.brinco, categoria: x.categoriaFolha, cv: x.cv, dias: x.diasTexto, obs: x.obs, motivo: x.motivo })),
     resumo: {
       linhas: linhas.length, ok: por('ok').length, segurar: por('segurar').length, semMarca: por('sem marca').length, ignoradas: por('ignorada').length,
       semCadastro: por('sem cadastro').length, ambiguas: por('ambigua').length,

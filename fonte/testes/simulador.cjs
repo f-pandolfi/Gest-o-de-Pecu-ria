@@ -50,8 +50,11 @@ function criarPlanilha() {
 }
 
 // Carrega o script .gs e devolve funções para chamar como se fosse o app (doGet / doPost)
-function carregarScript(arquivoGs, existente) {
+function carregarScript(arquivoGs, existente, extras) {
   const { ss, abas } = existente || criarPlanilha();
+  const ex = extras || {};
+  const propriedades = Object.assign({}, ex.propriedades || {});
+  const chamadasFetch = [];
   const p2 = (n) => String(n).padStart(2, '0');
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, BandingTheme: { LIGHT_GREEN: 'LG' } },
@@ -61,7 +64,10 @@ function carregarScript(arquivoGs, existente) {
       // datas guardadas ao meio-dia UTC (evita virar o dia por causa do fuso)
       parseDate: (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); },
       formatDate: (d) => `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`,
+      sleep: () => {},
     },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in propriedades ? propriedades[k] : null), setProperty: (k, v) => { propriedades[k] = String(v); } }) },
+    UrlFetchApp: { fetch: (url, opc) => { chamadasFetch.push({ url, opc }); const r = ex.fetch ? ex.fetch(url, opc, chamadasFetch.length) : { codigo: 500, texto: '{}' }; return { getResponseCode: () => r.codigo, getContentText: () => (typeof r.texto === 'string' ? r.texto : JSON.stringify(r.texto)) }; } },
     Session: { getScriptTimeZone: () => 'America/Sao_Paulo' },
     console, Date, JSON, Math, Object, String, Number, Array, Error, RegExp, parseInt, parseFloat, isNaN,
   };
@@ -69,7 +75,7 @@ function carregarScript(arquivoGs, existente) {
   vm.runInContext(fs.readFileSync(arquivoGs, 'utf8'), ctx, { filename: path.basename(arquivoGs) });
   const resp = (o) => JSON.parse(o._t);
   return {
-    ss, abas,
+    ss, abas, propriedades, chamadasFetch,
     get: (action) => resp(ctx.doGet({ parameter: { action: action || 'getAll' } })),
     post: (body) => resp(ctx.doPost({ postData: { contents: JSON.stringify(body) } })),
     linhas: (aba) => { const sh = ss.getSheetByName(aba); if (!sh) return 0; return Math.max(0, sh.getLastRow() - 1); },

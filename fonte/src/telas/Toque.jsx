@@ -3,7 +3,7 @@
 // As marcações ficam guardadas no celular; "Gravar" manda as marcadas para a planilha e dá para continuar depois.
 import { opcoesAtuais } from '../ficha.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Save, Loader2, FileDown, Search, ClipboardList } from 'lucide-react';
+import { Save, Loader2, FileDown, Search, ClipboardList, FileUp } from 'lucide-react';
 import { formatarDataBR, previsaoPartoInfo, novoId } from '../logica.js';
 import {
   elegiveisToque, infoVaca, avisosToque, aplicarToque, concepcaoPeloToque, previsaoPeloToque, origemDaPrenhez, MOTIVOS_DESCARTE,
@@ -14,6 +14,7 @@ import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { lerLocal, gravarNoCelular, apagarLocal } from '../fila.js';
 import { baixarPDF } from '../pdfloader.js';
 import { AplicacoesEditor } from './ManejoComum.jsx';
+import ToqueFolha from './ToqueFolha.jsx';
 
 const CHAVE = 'toque-sessao-v1';
 
@@ -107,8 +108,9 @@ function ResumoToque({ dados, toqueId, ownerMode, onMontarProtocolo, onVoltar })
   );
 }
 
-export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote, onMontarProtocolo }) {
+export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote, onMontarProtocolo, onSalvarConfig, onAbrirPosToque, scriptV19Faltando }) {
   const [sessao, setSessao] = useState(() => lerLocal(CHAVE, null));
+  const [folha, setFolha] = useState(() => !!lerLocal('toque-folha-v1', null)); // v11.14: leitura da folha guardada no celular reabre na conferência
   const [cab, setCab] = useState({ data: hoje, veterinario: '', metodo: 'Toque retal', aplicacoes: [], observacoes: '' });
   const [filtro, setFiltro] = useState('faltam');
   const [busca, setBusca] = useState('');
@@ -124,6 +126,7 @@ export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote,
   const infos = useMemo(() => new Map(eleg.map((m) => [m.id, infoVaca(dados, m, sessao ? sessao.data : hoje)])), [eleg, dados, sessao && sessao.data, hoje]); // eslint-disable-line react-hooks/exhaustive-deps
   const toques = useMemo(() => listarToques(dados), [dados]);
 
+  if (folha && ownerMode) return <ToqueFolha dados={dados} hoje={hoje} modoTeste={modoTeste} onGravarLote={onGravarLote} onSalvarConfig={onSalvarConfig} onFechar={() => setFolha(false)} onAbrirPosToque={onAbrirPosToque} scriptV19Faltando={scriptV19Faltando} />;
   if (verResumo) return <ResumoToque dados={dados} toqueId={verResumo} ownerMode={ownerMode} onMontarProtocolo={onMontarProtocolo} onVoltar={() => setVerResumo(null)} />;
 
   if (!sessao) {
@@ -140,6 +143,7 @@ export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote,
         </div>
         <AplicacoesEditor valor={cab.aplicacoes} onChange={(a) => setCab({ ...cab, aplicacoes: a })} />
         <button className="btn wide" onClick={() => setSessao({ ...cab, id: `tq-${novoId()}`, marcas: {}, gravadas: [] })} disabled={!cab.data}>Começar o toque</button>
+        {ownerMode && <button className="btn ghost wide" style={{ marginTop: 8 }} onClick={() => setFolha(true)} data-testid="abrir-folha"><FileUp size={18} /> Anexar foto ou PDF da folha (o sistema lê e lança)</button>}
 
         {toques.length > 0 && (
           <>

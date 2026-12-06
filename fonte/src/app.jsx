@@ -632,6 +632,7 @@ function GestaoPecuaria() {
         )}
         {tab === 'parto' && (
           <Parto dados={dados} hoje={hoje} ownerMode={ownerMode} modoTeste={MODO_TESTE} onLancar={lancarDaVaca} onGravarLote={gravarManejo}
+            onSalvarConfig={salvarConfig} onExcelRelatorio={(rel) => exportarRelatorioExcel(rel, ano, hoje)} scriptV19Faltando={scriptAntes(19)}
             onMontarProtocolo={(ids) => { setNovoProt({ tipo: 'IATF', animais: ids, nome: '', n: Date.now() }); setTab('manejo'); }}
             onAbrirProdutividade={(f) => { setProdFiltro(`${f}:${Date.now()}`); setTab('produtividade'); }} />
         )}

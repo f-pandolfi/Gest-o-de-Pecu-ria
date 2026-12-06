@@ -205,7 +205,7 @@ export function tratarToque(dados, toque, opc) {
   const avaliadasPrenhez = linhas.filter((l) => l.resultado === 'Cheia' || l.resultado === 'Vazia');
   const nCheias = cheias.length; const nVaz = linhas.filter((l) => l.resultado === 'Vazia').length;
   return {
-    data, hoje, regras: R, temToque, linhas, ausentes, alertas,
+    data, hoje, regras: R, temToque, linhas, ausentes, alertas, semCadastro: toque.semCadastro || [],
     grupos: { cheia: cheias, inseminacao: insem, naoApta: dos('naoApta'), inducao: dos('inducao'), vaziaExposta: dos('vaziaExposta'), semAvaliacao: dos('semAvaliacao'), descarte: dos('descarte'), segurado: por('segurado'), ausente: por('ausente') },
     porMes: [...porMes.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([mes, n]) => ({ mes, rotulo: rotuloMes(`${mes}-01`), n })),
     kpis: {
@@ -276,7 +276,7 @@ export function relatorioAusentesToque(tr) {
   return {
     titulo: `Animais que não passaram no toque de ${br(tr.data)}`,
     resumo: [{ rotulo: 'Não passaram', valor: tr.ausentes.length }, { rotulo: 'Vacas e primíparas', valor: tr.ausentes.filter((l) => l.categoria !== 'Novilha').length }, { rotulo: 'Novilhas', valor: cat('Novilha') }, { rotulo: 'Cheias no cadastro', valor: por((l) => l.statusCadastro === 'Cheia').length }, { rotulo: 'Sem nenhum manejo desde 01/10', valor: por((l) => !l.visto).length }],
-    secoes: [{ titulo: 'Lista (ordem do brinco)', nota: 'Elegíveis do toque (matrizes e novilhas ativas) sem marcação. "Visto no curral" mostra a última passagem em qualquer manejo, toque, IATF ou pesagem desde 01/10/26. Ausência não prova venda ou morte.', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['status', 'Situação no cadastro'], ['parto', 'Último parto', { mono: true }], ['previsao', 'Previsão de parto', { mono: true }], ['visto', 'Visto no curral'], ['atencao', 'Atenção']]), linhas: tr.ausentes.slice().sort((a, b) => ordemBrinco(a.brinco, b.brinco)).map((l) => ({ ...linhaBasica(l), status: l.statusCadastro, parto: br(l.ultimoParto), previsao: br(l.previsao), visto: l.visto || 'nenhum desde 01/10/26' })) }],
+    secoes: [{ titulo: 'Lista (ordem do brinco)', nota: 'Elegíveis do toque (matrizes e novilhas ativas) sem marcação. "Visto no curral" mostra a última passagem em qualquer manejo, toque, IATF ou pesagem desde 01/10/26. Ausência não prova venda ou morte.', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['status', 'Situação no cadastro'], ['parto', 'Último parto', { mono: true }], ['previsao', 'Previsão de parto', { mono: true }], ['folha', 'Na folha'], ['visto', 'Visto no curral'], ['atencao', 'Atenção']]), linhas: tr.ausentes.slice().sort((a, b) => ordemBrinco(a.brinco, b.brinco)).map((l) => ({ ...linhaBasica(l), status: l.statusCadastro, parto: br(l.ultimoParto), previsao: br(l.previsao), folha: l.naFolha === false ? 'não estava impressa' : l.naFolha ? 'sem marcação' : '', visto: l.visto || 'nenhum desde 01/10/26' })) }],
   };
 }
 
@@ -286,8 +286,10 @@ export function relatorioAtencaoToque(tr) {
   const g = (nivel) => ({ titulo: `${rot[nivel]} (${n(nivel)})`, colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['assunto', 'Situação'], ['detalhe', 'Detalhe']]), linhas: tr.alertas.filter((a) => a.nivel === nivel) });
   return {
     titulo: `Pontos de atenção do toque de ${br(tr.data)}`,
-    resumo: [{ rotulo: 'Corrigir', valor: n('alta') }, { rotulo: 'Analisar', valor: n('media') }, { rotulo: 'Informação', valor: n('info') }, { rotulo: 'Vazias que já estavam com touro', valor: tr.kpis.vaziaExposta }, { rotulo: 'Novilhas sem avaliação', valor: tr.kpis.semAvaliacao }],
+    resumo: [{ rotulo: 'Corrigir', valor: n('alta') }, { rotulo: 'Analisar', valor: n('media') }, { rotulo: 'Informação', valor: n('info') }, { rotulo: 'Aguardando confirmação', valor: tr.kpis.segurados }, { rotulo: 'Sem cadastro', valor: (tr.semCadastro || []).length }, { rotulo: 'Vazias que já estavam com touro', valor: tr.kpis.vaziaExposta }, { rotulo: 'Novilhas sem avaliação', valor: tr.kpis.semAvaliacao }],
     secoes: [g('alta'), g('media'), g('info'),
+      { titulo: 'Aguardando sua confirmação (lidos da folha, ainda não gravados)', nota: 'Ficaram de fora do lançamento de propósito: dias rasurados ou impossíveis, descarte e prenhez que não bate com o parto. Confirme cada um para gravar.', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['lida', 'Lido na folha'], ['obs', 'Observação'], ['detalhe', 'Por que ficou de fora']]), linhas: tr.grupos.segurado.map((l) => ({ brinco: l.brinco, categoria: l.categoria, lote: l.lote, lida: `${l.resultado || ''}${l.dg ? ` ${l.dg} dias` : ''}`.trim(), obs: l.obs, detalhe: l.detalhe })) },
+      { titulo: 'Animais da folha que não estão cadastrados como matriz', nota: 'Não dá para lançar o toque deles sem o cadastro. Cadastre (ou confirme a cria como novilha) e lance depois.', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['cv', 'C/V'], ['dias', 'Dias'], ['obs', 'Observação'], ['motivo', 'Situação no sistema']]), linhas: (tr.semCadastro || []).map((x) => ({ brinco: x.brinco, categoria: x.categoria, cv: x.cv, dias: x.dias, obs: x.obs, motivo: x.motivo })) },
       { titulo: 'Vazias que já estavam com o touro (decidir o destino)', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['detalhe', 'Situação'], ['apta', 'Aptidão'], ['obs', 'Observação do toque']]), linhas: tr.grupos.vaziaExposta.map((l) => ({ brinco: l.brinco, categoria: l.categoria, lote: l.lote, detalhe: l.detalhe, apta: l.apta === 'Sim' ? 'apta' : l.apta === 'Não' ? 'não apta' : '', obs: l.obs })) },
       { titulo: 'Descartes do toque', colunas: col([['brinco', 'Brinco', { mono: true }], ['categoria', 'Categoria'], ['lote', 'Lote'], ['detalhe', 'Motivo'], ['obs', 'Observação']]), linhas: tr.grupos.descarte.map((l) => ({ brinco: l.brinco, categoria: l.categoria, lote: l.lote, detalhe: l.detalhe, obs: l.obs })) }],
   };
@@ -301,12 +303,23 @@ export const RELATORIOS_POS_TOQUE = [
   { id: 'tq-atencao', titulo: 'Pontos de atenção do toque', curto: 'Atenção', fn: (tr) => relatorioAtencaoToque(tr) },
 ];
 
+// Pendências do toque lido da folha (config "toquePendencias"): o que foi segurado para o dono decidir, o que não tem cadastro e quem nem estava na folha impressa
+export function lerPendencias(config) {
+  let g = config && config.toquePendencias;
+  if (typeof g === 'string') { try { g = JSON.parse(g); } catch (e) { g = null; } }
+  return g && typeof g === 'object' && g.toqueId ? { toqueId: g.toqueId, data: g.data || '', itens: Array.isArray(g.itens) ? g.itens : [], semCadastro: Array.isArray(g.semCadastro) ? g.semCadastro : [], foraDaFolha: Array.isArray(g.foraDaFolha) ? g.foraDaFolha : [], leitura: g.leitura || null } : null;
+}
 // Toque mais recente já gravado (ou nenhum): o tratamento usa as marcações gravadas
 export function tratamentoDoUltimoToque(dados, hoje, regras) {
   const id = ultimoToqueId(dados);
   if (!id) return tratarToque(dados, { data: hoje, marcas: [] }, { hoje, regras });
   const t = listarToques(dados).find((x) => x.id === id);
-  return tratarToque(dados, { data: t.data, marcas: marcasDoToque(dados, id) }, { hoje, regras });
+  const pend = lerPendencias(dados.config);
+  const aqui = pend && pend.toqueId === id ? pend : null;
+  const fora = new Set(aqui ? aqui.foraDaFolha : []);
+  const naFolha = aqui ? new Set(elegiveisToque(dados).filter((m) => !fora.has(m.id)).map((m) => m.id)) : null;
+  const segurados = aqui ? aqui.itens.filter((x) => x && x.matrizId && !dados.eventos.some((e) => e.tipo === 'diagnostico' && e.toqueId === id && e.matrizId === x.matrizId)) : [];
+  return tratarToque(dados, { data: t.data, marcas: marcasDoToque(dados, id), segurados, naFolha, semCadastro: aqui ? aqui.semCadastro : [] }, { hoje, regras });
 }
 export function montarRelatorioPosToque(id, dados, hoje, regras) {
   const def = RELATORIOS_POS_TOQUE.find((r) => r.id === id);

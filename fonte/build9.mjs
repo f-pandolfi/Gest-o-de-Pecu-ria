@@ -14,6 +14,11 @@ await build({
   // partes opcionais do jsPDF que o app não usa (HTML, SVG, comprimir imagem)
   external: ['html2canvas', 'dompurify', 'canvg'],
 });
+// v11.14: separa o PDF da folha em páginas (pdf-lib), carregado só quando alguém anexa um PDF
+await build({
+  entryPoints: ['src/pdfdividir.js'], bundle: true, format: 'esm', outfile: 'site9/pdfdividir.js', minify: true,
+  target: 'es2020', logLevel: 'info', legalComments: 'none',
+});
 fs.copyFileSync('src/logica.js', 'site9/logica.js');
 fs.copyFileSync('src/sw.js', 'site9/sw.js');
-for (const f of ['app.js', 'pdf.js', 'sw.js']) console.log(f, fs.statSync(`site9/${f}`).size, 'bytes');
+for (const f of ['app.js', 'pdf.js', 'pdfdividir.js', 'sw.js']) console.log(f, fs.statSync(`site9/${f}`).size, 'bytes');

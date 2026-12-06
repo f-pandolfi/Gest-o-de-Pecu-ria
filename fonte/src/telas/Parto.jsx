@@ -6,6 +6,7 @@ import { IndexTabs, Aviso } from '../ui.jsx';
 import { aplicacoesPorAnimal, situacaoVacinaVaca, manejoConfirmacaoVacina } from '../manejo.js';
 import { useFicha } from './Ficha.jsx';
 import Toque from './Toque.jsx';
+import PosToque from './PosToque.jsx';
 import { MESES_SEM_EMPRENHAR } from '../produtividade.js';
 
 const DIAS_6_MESES = MESES_SEM_EMPRENHAR * 30.44;
@@ -77,7 +78,7 @@ function PartoDetalhe({ e, c, hoje }) {
 }
 
 // v11: a aba Parto passou a se chamar Diagnóstico e ganhou o Toque (que antes ficava em Manejo).
-export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onGravarLote, onMontarProtocolo, onAbrirProdutividade }) {
+export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onGravarLote, onMontarProtocolo, onAbrirProdutividade, onSalvarConfig, onExcelRelatorio, scriptV19Faltando }) {
   const { abrir } = useFicha();
   const [aba, setAba] = useState('Cheia');
   const [so6, setSo6] = useState(false); // v11.1: só as vazias com mais de 6 meses sem emprenhar
@@ -122,9 +123,9 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
         rotulo="Situação"
         value={aba}
         onChange={(v) => { setAba(v); setAberta(null); }}
-        tabs={[{ id: 'Cheia', label: 'Cheias', count: todasCheias.length }, { id: 'Vazia', label: 'Vazias', count: nVazias }, { id: 'Toque', label: 'Toque' }]}
+        tabs={[{ id: 'Cheia', label: 'Cheias', count: todasCheias.length }, { id: 'Vazia', label: 'Vazias', count: nVazias }, { id: 'Toque', label: 'Toque' }, { id: 'Pos', label: 'Pós-toque' }]}
       />
-      {seisMeses > 0 && aba !== 'Toque' && (
+      {seisMeses > 0 && aba !== 'Toque' && aba !== 'Pos' && (
         <div className="pd-alerta" role="status" data-testid="alerta-6meses">
           <span><b>{seisMeses}</b> vaca(s) com mais de {MESES_SEM_EMPRENHAR} meses sem emprenhar (vazias, último parto há mais de {MESES_SEM_EMPRENHAR} meses).</span>
           <span className="acts">
@@ -133,8 +134,9 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
           </span>
         </div>
       )}
-      {aba === 'Toque' && <Toque dados={dados} hoje={hoje} ownerMode={ownerMode} modoTeste={modoTeste} onGravarLote={onGravarLote} onMontarProtocolo={onMontarProtocolo} />}
-      {aba !== 'Toque' && <section className="sheet">
+      {aba === 'Toque' && <Toque dados={dados} hoje={hoje} ownerMode={ownerMode} modoTeste={modoTeste} onGravarLote={onGravarLote} onMontarProtocolo={onMontarProtocolo} onSalvarConfig={onSalvarConfig} onAbrirPosToque={() => setAba('Pos')} scriptV19Faltando={scriptV19Faltando} />}
+      {aba === 'Pos' && <PosToque dados={dados} hoje={hoje} ownerMode={ownerMode} onSalvarConfig={onSalvarConfig} onExcelRelatorio={onExcelRelatorio} onAbrirToque={() => setAba('Toque')} scriptV19Faltando={scriptV19Faltando} />}
+      {aba !== 'Toque' && aba !== 'Pos' && <section className="sheet">
         <label className="search">
           <Search />
           <input placeholder="Buscar pelo brinco da vaca ou da cria" aria-label="Buscar pelo brinco" value={busca} onChange={(e) => setBusca(e.target.value)} />
