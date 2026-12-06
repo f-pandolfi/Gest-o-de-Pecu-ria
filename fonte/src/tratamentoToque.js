@@ -108,7 +108,8 @@ export function tratarToque(dados, toque, opc) {
         else if (L.concepcao <= R.retiradaTouros) L.origem = `Monta natural (touros no pasto até ${br(R.retiradaTouros)})`;
         else { L.origem = 'Sem IATF nem monta registrada'; alertar(alertas, L, 'media', 'Concepção depois da retirada dos touros', `Concepção calculada em ${br(L.concepcao)} (touros saíram em ${br(R.retiradaTouros)}) e não há IATF registrada. Confira os dias.`); }
         const ant = previsaoPartoInfo(m.id, dadosAntes.eventos);
-        if (ant && ant.data && Math.abs(diasEntre(ant.data, L.previsao)) > 20) alertar(alertas, L, 'media', 'Previsão mudou em relação ao toque anterior', `Era ${br(ant.data)}, agora ${br(L.previsao)} (${nDias(Math.abs(diasEntre(ant.data, L.previsao)))} de diferença).`);
+        if (ant && ant.origem === 'iatf' && ant.data && L.origem && !/IATF/.test(L.origem)) L.iatfNaoPegou = ant.base;
+        if (ant && ant.origem === 'toque' && ant.data && Math.abs(diasEntre(ant.data, L.previsao)) > 20) alertar(alertas, L, 'media', 'Previsão mudou em relação ao toque anterior', `Era ${br(ant.data)}, agora ${br(L.previsao)} (${nDias(Math.abs(diasEntre(ant.data, L.previsao)))} de diferença).`);
         L.detalhe = `${dgN} dias de prenhez`;
       }
       if (L.diasParida !== null && L.diasParida < 20 && L.ultimoParto > data) alertar(alertas, L, 'alta', 'Parto lançado depois do toque', `Parto em ${br(L.ultimoParto)}, depois do toque que a marcou cheia.`);
@@ -117,8 +118,11 @@ export function tratarToque(dados, toque, opc) {
       L.grupo = 'descarte'; L.detalhe = L.motivo || 'descarte no toque';
       if (L.diasParida !== null && L.diasParida < 120) alertar(alertas, L, 'info', 'Descarte de vaca parida recentemente', `Parto em ${br(L.ultimoParto)}; veja se a cria ao pé vai junto.`);
     } else { // Vazia
-      const anteriorCheia = (() => { const p = previsaoPartoInfo(m.id, dadosAntes.eventos); return p && p.data && p.data >= addDias(data, -30) ? p : null; })();
-      if (anteriorCheia) alertar(alertas, L, 'alta', 'Estava cheia e deu vazia', `Previsão anterior ${br(anteriorCheia.data)}. Perda de prenhez ou erro de anotação?`);
+      const prevAnt = previsaoPartoInfo(m.id, dadosAntes.eventos);
+      if (prevAnt && prevAnt.data && prevAnt.data >= addDias(data, -30)) {
+        if (prevAnt.origem === 'toque') alertar(alertas, L, 'alta', 'Estava cheia e deu vazia', `Prenhez confirmada em toque (previsão ${br(prevAnt.data)}). Perda de prenhez ou erro de anotação?`);
+        else if (prevAnt.origem === 'iatf') { L.iatfSemPrenhez = prevAnt.base; alertar(alertas, L, 'info', 'IATF sem prenhez confirmada', `A IATF de ${br(prevAnt.base)} (previsão ${br(prevAnt.data)}) não se confirmou: vazia no toque.`); }
+      }
       if (novilha) {
         if (fraca || L.apta === 'Não') {
           L.grupo = 'inducao'; L.detalhe = fraca ? `observação: "${L.obs}"` : 'marcada não apta';
