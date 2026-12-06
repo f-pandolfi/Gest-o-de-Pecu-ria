@@ -580,7 +580,7 @@ function GestaoPecuaria() {
 
   definirDadosCadastro(dados);
   return (
-    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onEditarPesagem={editarPesagemFicha} onExcluirPesagem={excluirPesagemFicha} onExcluirAnimal={excluirAnimalFicha} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
+    <FichaProvider dados={dados} hoje={hoje} ownerMode={ownerMode} onSalvarConfig={salvarConfig} onEditarPesagem={editarPesagemFicha} onExcluirPesagem={excluirPesagemFicha} onExcluirAnimal={excluirAnimalFicha} onEditarMatriz={(m) => setEditMatriz(m)} onEditarBoi={(t) => setEditBoi(t)}
       onSalvarMatriz={salvarMatriz} onCorrigirNascimento={corrigirNascimento} onSalvarTouro={salvarTouro} onAlterarSituacao={alterarSituacaoCria} onReativar={reativarAnimal}>
     <div className="app">
       <style>{CSS}</style>

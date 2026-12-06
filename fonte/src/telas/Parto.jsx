@@ -135,7 +135,7 @@ export default function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onG
         </div>
       )}
       {aba === 'Toque' && <Toque dados={dados} hoje={hoje} ownerMode={ownerMode} modoTeste={modoTeste} onGravarLote={onGravarLote} onMontarProtocolo={onMontarProtocolo} onSalvarConfig={onSalvarConfig} onAbrirPosToque={() => setAba('Pos')} scriptV19Faltando={scriptV19Faltando} />}
-      {aba === 'Pos' && <PosToque dados={dados} hoje={hoje} ownerMode={ownerMode} onSalvarConfig={onSalvarConfig} onExcelRelatorio={onExcelRelatorio} onAbrirToque={() => setAba('Toque')} scriptV19Faltando={scriptV19Faltando} />}
+      {aba === 'Pos' && <PosToque dados={dados} hoje={hoje} ownerMode={ownerMode} onSalvarConfig={onSalvarConfig} onExcelRelatorio={onExcelRelatorio} onMontarProtocolo={onMontarProtocolo} onAbrirToque={() => setAba('Toque')} scriptV19Faltando={scriptV19Faltando} />}
       {aba !== 'Toque' && aba !== 'Pos' && <section className="sheet">
         <label className="search">
           <Search />

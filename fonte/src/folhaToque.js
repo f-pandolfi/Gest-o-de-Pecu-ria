@@ -6,6 +6,7 @@
 // Saída: uma linha por linha da folha com o destino (ok, segurar, sem marca, ignorada, sem cadastro, ambígua) e as marcações prontas para aplicarToque.
 // NÃO grava nada. O que gera dúvida de verdade (dias ilegíveis, descarte, animal fora do cadastro) fica como "segurar" para o dono decidir.
 import { lerRegras, achaPalavra, semAcento } from './regrasToque.js';
+import { alertasAtivosDoBrinco } from './alertasBrinco.js';
 import { addDias, diasEntre, ultimoPartoDe, formatarDataBR } from './logica.js';
 
 const CATEGORIAS = { v: 'Vaca', vaca: 'Vaca', p: 'Primípara', primipara: 'Primípara', n: 'Novilha', novilha: 'Novilha', g: 'Garrote', garrote: 'Garrote', t: 'Touro', touro: 'Touro', b: 'Boi', boi: 'Boi' };
@@ -52,6 +53,7 @@ export function mapearFolha(dados, leitura, opc) {
       nota: limpa(l.nota), status: '', motivo: '', confirmar: [], matrizId: '', marca: null, matriz: null,
     };
     linhas.push(L);
+    alertasAtivosDoBrinco(dados.config, L.brinco).forEach((a) => L.confirmar.push({ nivel: 'media', texto: `Alerta do dono neste brinco: ${a.texto}` }));
 
     if (['Garrote', 'Touro', 'Boi'].includes(cat)) {
       L.status = 'ignorada'; L.motivo = `${cat} não é matriz e não entra no toque`;

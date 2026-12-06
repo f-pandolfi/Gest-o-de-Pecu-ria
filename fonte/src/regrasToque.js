@@ -9,7 +9,7 @@ export const REGRAS_PADRAO = {
   diasPrenhezMin: 20,
   idadeNovilhaVelhaMeses: 36, // novilha acima disso sem ter parido vai para a lista de atenção
   palavrasApta: 'boa, bom, apta, apto',
-  palavrasFraca: 'fraca, fraco, magra, magro, leve, pequena, pequeno, baixo peso, baixa condição, induzir, indução, implante',
+  palavrasFraca: 'fraca, fraco, fundo, magra, magro, leve, pequena, pequeno, baixo peso, baixa condição, induzir, indução, implante', // FUNDO = novilha fraca também (decisão do dono, 06/12/26)
   palavrasDescarte: 'descarte, descartar, velha, velho, sem dente, úbere, ubere, casco, cega, cego',
   nomeLoteInseminacao: 'Inseminação',
   nomeLoteInducao: 'Indução',

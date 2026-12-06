@@ -2,12 +2,13 @@
 // cheias com previsão de parto, quem não passou no curral) e o que precisa da sua decisão. As regras são ajustáveis pelo proprietário.
 // Os lotes do rebanho NÃO mudam sozinhos: "lote de inseminação" e "indução" são grupos de trabalho calculados aqui.
 import React, { useMemo, useState } from 'react';
-import { FileDown, Download, Loader2 } from 'lucide-react';
+import { FileDown, Download, Loader2, ClipboardList } from 'lucide-react';
 import { formatarDataBR } from '../logica.js';
 import { IndexTabs, Kpis, SecaoRelatorio, Aviso } from '../ui.jsx';
 import { baixarPDF } from '../pdfloader.js';
 import { lerRegras, regrasParaPlanilha, REGRAS_PADRAO, ROTULOS_REGRAS } from '../regrasToque.js';
 import { tratamentoDoUltimoToque, RELATORIOS_POS_TOQUE } from '../tratamentoToque.js';
+import { alertasAtivos } from '../alertasBrinco.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '—');
 
@@ -66,7 +67,7 @@ function EditorRegras({ dados, onSalvarConfig, scriptV19Faltando }) {
   );
 }
 
-export default function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onAbrirToque, scriptV19Faltando }) {
+export default function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onAbrirToque, onMontarProtocolo, scriptV19Faltando }) {
   const [aba, setAba] = useState('painel');
   const [gerando, setGerando] = useState('');
   const [erroPdf, setErroPdf] = useState('');
@@ -91,6 +92,8 @@ export default function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExc
   const faixas = [{ rotulo: 'Aptas agora', n: prontasAgora }, { rotulo: 'Em até 15 dias', n: faixa(1, 15) }, { rotulo: 'De 16 a 30 dias', n: faixa(16, 30) }, { rotulo: 'Mais de 30 dias', n: insem.filter((l) => l.diasParaApta > 30).length }].filter((x) => x.n > 0);
   const altas = tr.alertas.filter((a) => a.nivel === 'alta');
   const pendDecisao = k.segurados + (tr.semCadastro || []).length;
+  const idsVaziasAptas = [...new Set([...insem.filter((l) => l.origem === 'Novilha apta'), ...G.vaziaExposta].map((l) => l.m.id))];
+  const alertasBr = alertasAtivos(dados.config);
 
   const abas = [{ id: 'painel', label: 'Painel' }, ...RELATORIOS_POS_TOQUE.map((d) => ({ id: d.id, label: d.curto })), ...(ownerMode ? [{ id: 'regras', label: 'Regras' }] : [])];
   const def = RELATORIOS_POS_TOQUE.find((d) => d.id === aba);
@@ -141,6 +144,12 @@ export default function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExc
             <h2 className="h2">Lote de inseminação<small>{insem.length} animais</small></h2>
             <p className="sub" style={{ marginTop: 0 }}>{k.novilhasAptas} novilha(s) apta(s) + {k.paridasAposRetirada} vaca(s) parida(s) depois de {br(regras.retiradaTouros)} (apta = parida há {regras.diasMinPosParto} dias ou mais).</p>
             <Barras itens={faixas} vazio="Nenhum animal no lote de inseminação ainda." />
+            {onMontarProtocolo && idsVaziasAptas.length > 0 && (
+              <div className="noprint" style={{ marginTop: 8 }}>
+                <button className="btn sm" onClick={() => onMontarProtocolo(idsVaziasAptas)} data-testid="pt-montar-protocolo"><ClipboardList size={15} /> Montar protocolo (implante + IATF) com as vazias aptas ({idsVaziasAptas.length})</button>
+                <p className="sub" style={{ marginBottom: 0 }}>{k.novilhasAptas} novilha(s) apta(s) + {k.vaziaExposta} vaca(s) vazia(s) que já estavam com o touro. A lista pode ser ajustada na tela do protocolo.</p>
+              </div>
+            )}
 
             <h2 className="h2">Indução das novilhas fracas<small>{k.inducao} novilhas</small></h2>
             <p className="sub" style={{ marginTop: 0 }}>Janela de {regras.diasInducao} dias: de {br(tr.data)} até <b>{br(k.janelaInducaoAte)}</b>. Depois dela as novilhas induzidas entram no lote de inseminação junto com as vacas paridas. {G.inducao.filter((l) => l.peso === null).length > 0 && `${G.inducao.filter((l) => l.peso === null).length} sem peso registrado.`}</p>
@@ -160,6 +169,15 @@ export default function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExc
                   {altas.slice(0, 8).map((a, i) => <li key={i}><b className="m">{a.brinco}</b> {a.assunto}{a.detalhe ? <span className="mut"> · {a.detalhe}</span> : null}</li>)}
                 </ul>
                 {altas.length > 8 && <button className="link" onClick={() => setAba('tq-atencao')}>Ver os outros {altas.length - 8}</button>}
+              </>
+            )}
+
+            {alertasBr.length > 0 && (
+              <>
+                <h2 className="h2">Alertas por brinco<small>{alertasBr.length}</small></h2>
+                <ul className="pt-lista" data-testid="pt-alertas-brinco">
+                  {alertasBr.map((a) => <li key={a.id}><b className="m">{a.brinco}</b> {a.texto}{a.data ? <span className="mut"> · {br(a.data)}</span> : null}</li>)}
+                </ul>
               </>
             )}
 

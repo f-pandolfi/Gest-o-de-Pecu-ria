@@ -16,6 +16,7 @@ import { totaisAnimais, ordenarAnimais, ORDENS_ANIMAIS, relatorioAnimais } from 
 import { sociedadesDoAnimal, SIT_COM_SOCIO } from '../sociedade.js';
 import { ESCOLHAS_SITUACAO, planoSituacaoCria, planoReativar, STATUS_REATIVAR } from '../situacao.js';
 import EditorCadastro from './EditorCadastro.jsx';
+import { alertasAtivosDoBrinco, comBaixaNoAlerta } from '../alertasBrinco.js';
 
 const br = (d) => (d ? formatarDataBR(d) : '—');
 const Ctx = createContext({ abrir: () => {}, buscar: () => {}, ix: null, ownerMode: false });
@@ -292,6 +293,20 @@ function SociedadeDoAnimal({ ix, matrizId, criaId }) {
   ));
 }
 
+// v11.15: alerta do dono por brinco (número repetido, dúvida de cadastro). Aparece na ficha da matriz e da cria até o dono dar baixa.
+function AlertasDoBrinco({ brinco }) {
+  const { ix, ownerMode, salvarConfig } = useFicha();
+  if (!ix) return null;
+  const lista = alertasAtivosDoBrinco(ix.dados.config, brinco);
+  if (!lista.length) return null;
+  return lista.map((a) => (
+    <div key={a.id} className="fx-alerta ruim" data-testid="ficha-alerta-brinco">
+      <b>Observar:</b> {a.texto}{a.origem || a.data ? <span className="mut"> ({[a.origem, a.data ? br(a.data) : ''].filter(Boolean).join(' · ')})</span> : null}
+      {ownerMode && salvarConfig && <> <button className="link" onClick={() => salvarConfig({ alertasBrinco: comBaixaNoAlerta(ix.dados.config, a.id, ix.hoje) })} data-testid="ficha-alerta-baixa">Dar baixa</button></>}
+    </div>
+  ));
+}
+
 function FichaMatriz({ ix, m }) {
   const r = reproducaoDaMatriz(ix, m);
   const info = infoAnimalVenda(ix.dados, m.brinco, ix.hoje, ix.crias);
@@ -319,6 +334,7 @@ function FichaMatriz({ ix, m }) {
       <EditorCadastro key={`m:${m.id}`} k={`m:${m.id}`} />
       <SociedadeDoAnimal ix={ix} matrizId={m.id} criaId={(ix.criaDaMatriz.get(m.id) || {}).id || ''} />
       {m.status === 'Vendida' && <ReativarAnimal key={`r:${m.id}`} ix={ix} tipo="m" id={m.id} />}
+      <AlertasDoBrinco brinco={m.brinco} />
       {r.alertas.map((a, i) => <div key={i} className={`fx-alerta${a.ruim ? ' ruim' : ''}`}>{a.t}</div>)}
       {m.status !== 'Vendida' && m.status !== 'Morta' && <NoCurral ix={ix} k={`m:${m.id}`} />}
       <div className="fx-grid">
@@ -471,6 +487,7 @@ function FichaCria({ ix, c }) {
       />
       <EditorCadastro key={`c:${c.id}`} k={`c:${c.id}`} />
       <SociedadeDoAnimal ix={ix} matrizId={c.novilha ? c.novilha.id : ''} criaId={c.id} />
+      <AlertasDoBrinco brinco={c.brinco} />
       {c.situacao === 'confirmar' && <div className="fx-alerta">Situação a confirmar: não se sabe se virou novilha, foi apartada, vendida ou está a meia.</div>}
       {c.situacaoDono && <div className="fx-alerta ok">Situação definida pelo dono{c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : ''}.</div>}
       <AlterarSituacao ix={ix} c={c} />
@@ -570,16 +587,16 @@ function FichaBoi({ ix, t }) {
 }
 
 // ---------------------------------------------------------------- provedor: guarda a pilha de fichas abertas e a busca
-export function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+export function FichaProvider({ dados, hoje, ownerMode, children, onSalvarConfig, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState([]);
   const [busca, setBusca] = useState(null);
   const caixa = useRef(null);
   const valor = useMemo(() => ({
-    ix, ownerMode, editarPesagem: onEditarPesagem, excluirPesagem: onExcluirPesagem, excluirAnimal: onExcluirAnimal, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
+    ix, ownerMode, salvarConfig: onSalvarConfig, editarPesagem: onEditarPesagem, excluirPesagem: onExcluirPesagem, excluirAnimal: onExcluirAnimal, alterarSituacao: onAlterarSituacao, reativar: onReativar, salvarMatriz: onSalvarMatriz, corrigirNascimento: onCorrigirNascimento, salvarTouro: onSalvarTouro,
     abrir: (k) => { setBusca(null); setPilha((p) => [...p, k]); setTimeout(() => caixa.current && caixa.current.scrollTo(0, 0), 0); },
     buscar: (q) => { setPilha([]); setBusca(q || ''); },
-  }), [ix, ownerMode, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onSalvarConfig, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect(() => {
     document.body.style.overflow = aberto ? 'hidden' : '';

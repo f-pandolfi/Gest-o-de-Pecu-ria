@@ -21,9 +21,10 @@ t('lê a planilha da v18 sem perder nada', () => {
   const d = v19.get(); assert.strictEqual(d.versao, 19);
   assert.deepStrictEqual(d.matrizes, antes.matrizes); assert.deepStrictEqual(d.eventos, antes.eventos);
 });
-t('guarda regrasToque e toquePendencias na aba Config', () => {
-  const r = v19.post({ action: 'setConfig', config: { regrasToque: '{"diasInducao":25}', toquePendencias: '{"toqueId":"tq-1"}', chaveInventada: 'x' } });
-  assert.strictEqual(r.gravadas, 2);
+t('guarda regrasToque, toquePendencias e alertasBrinco na aba Config', () => {
+  const r = v19.post({ action: 'setConfig', config: { regrasToque: '{"diasInducao":25}', toquePendencias: '{"toqueId":"tq-1"}', alertasBrinco: '[{"id":"a1","brinco":"4049","texto":"observar"}]', chaveInventada: 'x' } });
+  assert.strictEqual(r.gravadas, 3);
+  assert.strictEqual(v19.get().config.alertasBrinco, '[{"id":"a1","brinco":"4049","texto":"observar"}]');
   const c = v19.get().config; assert.strictEqual(c.regrasToque, '{"diasInducao":25}'); assert.strictEqual(c.toquePendencias, '{"toqueId":"tq-1"}'); assert.ok(!('chaveInventada' in c));
 });
 t('lerFolha devolve a leitura e NÃO grava nada na planilha', () => {

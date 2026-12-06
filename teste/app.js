@@ -20,12 +20,12 @@ import {
   Search as Search12,
   Settings,
   TrendingUp,
-  ClipboardList as ClipboardList2,
+  ClipboardList as ClipboardList3,
   Handshake
 } from "lucide-react";
 
 // src/logica.js
-var VERSAO_APP = "11.14 (06/12/26)";
+var VERSAO_APP = "11.15 (06/12/26)";
 var VERSAO_MINIMA_SCRIPT = 12;
 var PERIODO_GESTACAO_DIAS = 285;
 var TIPOS_FUNCIONARIO = ["nascimento", "desmama", "insumo", "descarte", "pesagem", "morte"];
@@ -6750,6 +6750,32 @@ function EditorCadastro({ k }) {
   } }, "Desfazer"), msg && /* @__PURE__ */ React5.createElement("span", { className: "sub", style: { margin: 0, color: msg.erro ? "var(--late)" : "var(--green)" }, "data-testid": "editor-msg" }, msg.t)));
 }
 
+// src/alertasBrinco.js
+var chaveBrinco2 = (b) => {
+  const s2 = String(b ?? "").trim().replace(/\s+/g, "");
+  return /^\d+$/.test(s2) ? String(Number(s2)) : s2.toLowerCase();
+};
+function lerAlertasBrinco(config) {
+  let g = config && config.alertasBrinco;
+  if (typeof g === "string") {
+    try {
+      g = JSON.parse(g);
+    } catch (e) {
+      g = null;
+    }
+  }
+  if (!Array.isArray(g)) return [];
+  return g.filter((a) => a && a.id && a.brinco !== void 0 && a.brinco !== "" && String(a.texto || "").trim()).map((a) => ({ id: String(a.id), brinco: String(a.brinco).trim(), texto: String(a.texto).trim(), origem: String(a.origem || ""), data: String(a.data || ""), resolvido: String(a.resolvido || "") }));
+}
+var alertasAtivos = (config) => lerAlertasBrinco(config).filter((a) => !a.resolvido);
+var alertasAtivosDoBrinco = (config, brinco) => {
+  const k = chaveBrinco2(brinco);
+  return k ? alertasAtivos(config).filter((a) => chaveBrinco2(a.brinco) === k) : [];
+};
+function comBaixaNoAlerta(config, id, hoje) {
+  return JSON.stringify(lerAlertasBrinco(config).map((a) => a.id === id ? { ...a, resolvido: hoje || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) } : a));
+}
+
 // src/telas/Ficha.jsx
 var br = (d) => d ? formatarDataBR(d) : "\u2014";
 var Ctx = createContext({ abrir: () => {
@@ -6899,6 +6925,13 @@ function SociedadeDoAnimal({ ix, matrizId, criaId }) {
   if (!ls.length) return null;
   return ls.map((x) => /* @__PURE__ */ React6.createElement("div", { key: x.id, className: `fx-alerta${x.situacao === SIT_COM_SOCIO ? "" : " ok"}`, "data-testid": "ficha-sociedade" }, x.situacao === SIT_COM_SOCIO ? `Em sociedade com ${x.socio} desde ${br(x.dataSaida)}: saiu com ${x.pesoSaida ? `${x.pesoSaida} kg` : "peso n\xE3o informado"}. N\xE3o est\xE1 na fazenda.` : `Esteve em sociedade com ${x.socio} (saiu em ${br(x.dataSaida)} com ${x.pesoSaida ? `${x.pesoSaida} kg` : "peso n\xE3o informado"}): ${x.situacao.toLowerCase()} em ${br(x.dataFim)}${x.pesoFinal ? `, ${x.pesoFinal} kg, rendimento de ${x.ganho} kg` : ""}.`));
 }
+function AlertasDoBrinco({ brinco }) {
+  const { ix, ownerMode, salvarConfig } = useFicha();
+  if (!ix) return null;
+  const lista5 = alertasAtivosDoBrinco(ix.dados.config, brinco);
+  if (!lista5.length) return null;
+  return lista5.map((a) => /* @__PURE__ */ React6.createElement("div", { key: a.id, className: "fx-alerta ruim", "data-testid": "ficha-alerta-brinco" }, /* @__PURE__ */ React6.createElement("b", null, "Observar:"), " ", a.texto, a.origem || a.data ? /* @__PURE__ */ React6.createElement("span", { className: "mut" }, " (", [a.origem, a.data ? br(a.data) : ""].filter(Boolean).join(" \xB7 "), ")") : null, ownerMode && salvarConfig && /* @__PURE__ */ React6.createElement(React6.Fragment, null, " ", /* @__PURE__ */ React6.createElement("button", { className: "link", onClick: () => salvarConfig({ alertasBrinco: comBaixaNoAlerta(ix.dados.config, a.id, ix.hoje) }), "data-testid": "ficha-alerta-baixa" }, "Dar baixa"))));
+}
 function FichaMatriz({ ix, m }) {
   const r = reproducaoDaMatriz(ix, m);
   const info = infoAnimalVenda(ix.dados, m.brinco, ix.hoje, ix.crias);
@@ -6924,7 +6957,7 @@ function FichaMatriz({ ix, m }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: m.status, cor: corStatus(m.status) }), m.lote && /* @__PURE__ */ React6.createElement(Pill, { t: m.lote }), r.ps.length > 0 && /* @__PURE__ */ React6.createElement(Pill, { t: `${r.ps.length} parto${r.ps.length > 1 ? "s" : ""}`, cor: "blue" }), m.destino && /* @__PURE__ */ React6.createElement(Pill, { t: `recria: ${m.destino}`, cor: "amber" })),
       linha: r.nasc ? `Nascida em ${br(r.nasc)} \xB7 ${idadeCurta(r.nasc, ix.hoje)}` : "Nascimento n\xE3o informado"
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: m.id, criaId: (ix.criaDaMatriz.get(m.id) || {}).id || "" }), m.status === "Vendida" && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${m.id}`, ix, tipo: "m", id: m.id }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `m:${m.id}`, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: m.id, criaId: (ix.criaDaMatriz.get(m.id) || {}).id || "" }), m.status === "Vendida" && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${m.id}`, ix, tipo: "m", id: m.id }), /* @__PURE__ */ React6.createElement(AlertasDoBrinco, { brinco: m.brinco }), r.alertas.map((a, i) => /* @__PURE__ */ React6.createElement("div", { key: i, className: `fx-alerta${a.ruim ? " ruim" : ""}` }, a.t)), m.status !== "Vendida" && m.status !== "Morta" && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `m:${m.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(r.nasc)],
     ["Idade", idadeCurta(r.nasc, ix.hoje) || "\u2014"],
     ["Ra\xE7a", m.raca || cria && racaDoHistorico(cria.nasc) || "\u2014"],
@@ -7024,7 +7057,7 @@ function FichaCria({ ix, c }) {
       pills: /* @__PURE__ */ React6.createElement(React6.Fragment, null, /* @__PURE__ */ React6.createElement(Pill, { t: rotuloSit(c), cor: corSituacao(c.situacao) }), /* @__PURE__ */ React6.createElement(Pill, { t: c.sexo || "sexo?", cor: c.sexo === "F\xEAmea" ? "amber" : "blue" }), c.orfa && /* @__PURE__ */ React6.createElement(Pill, { t: "\xD3rf\xE3", cor: "late" }), c.historico && /* @__PURE__ */ React6.createElement(Pill, { t: "Hist\xF3rico" })),
       linha: `Nasceu em ${br(c.nascData)} \xB7 ${idadeTexto(c.nascData, ix.hoje)}`
     }
-  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: c.novilha ? c.novilha.id : "", criaId: c.id }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.situacao === "vendido" && !c.novilha && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${c.id}`, ix, tipo: "c", id: c.id }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
+  ), /* @__PURE__ */ React6.createElement(EditorCadastro, { key: `c:${c.id}`, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement(SociedadeDoAnimal, { ix, matrizId: c.novilha ? c.novilha.id : "", criaId: c.id }), /* @__PURE__ */ React6.createElement(AlertasDoBrinco, { brinco: c.brinco }), c.situacao === "confirmar" && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta" }, "Situa\xE7\xE3o a confirmar: n\xE3o se sabe se virou novilha, foi apartada, vendida ou est\xE1 a meia."), c.situacaoDono && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ok" }, "Situa\xE7\xE3o definida pelo dono", c.situacaoDono.data ? ` (${br(c.situacaoDono.data)})` : "", "."), /* @__PURE__ */ React6.createElement(AlterarSituacao, { ix, c }), c.situacao === "vendido" && !c.novilha && /* @__PURE__ */ React6.createElement(ReativarAnimal, { key: `r:${c.id}`, ix, tipo: "c", id: c.id }), c.orfa && /* @__PURE__ */ React6.createElement("div", { className: "fx-alerta ruim" }, "A m\xE3e morreu: cria \xF3rf\xE3, mamando."), (c.situacao === "mamando" || c.situacao === "desmamado" || c.situacao === "confirmar") && /* @__PURE__ */ React6.createElement(NoCurral, { ix, k: `c:${c.id}` }), /* @__PURE__ */ React6.createElement("div", { className: "fx-grid" }, /* @__PURE__ */ React6.createElement(Card, { titulo: "Identifica\xE7\xE3o" }, /* @__PURE__ */ React6.createElement(Dl, { itens: [
     ["Nascimento", br(c.nascData)],
     ["Idade", idadeTexto(c.nascData, ix.hoje) || "\u2014"],
     ["Sexo", c.sexo || "\u2014"],
@@ -7080,7 +7113,7 @@ function FichaBoi({ ix, t }) {
     !ativo && ["Sa\xEDda", `${br(t.dataSaida)} ${t.motivoSaida || ""}`]
   ] }), t.observacoes && /* @__PURE__ */ React6.createElement("p", { className: "fx-obs" }, t.observacoes)), /* @__PURE__ */ React6.createElement(Peso, { pontos: pts }), /* @__PURE__ */ React6.createElement(Card, { titulo: "Manejos", n: evs2.length }, !evs2.length ? /* @__PURE__ */ React6.createElement(Vazio, null, "Nenhum manejo registrado.") : evs2.map((e) => /* @__PURE__ */ React6.createElement("div", { className: "fx-row", key: e.id }, /* @__PURE__ */ React6.createElement("span", { className: "d" }, br(e.data)), /* @__PURE__ */ React6.createElement("span", null, e.descricao || e.etapa), /* @__PURE__ */ React6.createElement("span", null))))));
 }
-function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
+function FichaProvider({ dados, hoje, ownerMode, children, onSalvarConfig, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onEditarMatriz, onEditarBoi, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro }) {
   const ix = useMemo6(() => indiceRebanho(dados, hoje), [dados, hoje]);
   const [pilha, setPilha] = useState6([]);
   const [busca, setBusca] = useState6(null);
@@ -7088,6 +7121,7 @@ function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onEx
   const valor = useMemo6(() => ({
     ix,
     ownerMode,
+    salvarConfig: onSalvarConfig,
     editarPesagem: onEditarPesagem,
     excluirPesagem: onExcluirPesagem,
     excluirAnimal: onExcluirAnimal,
@@ -7105,7 +7139,7 @@ function FichaProvider({ dados, hoje, ownerMode, children, onEditarPesagem, onEx
       setPilha([]);
       setBusca(q || "");
     }
-  }), [ix, ownerMode, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
+  }), [ix, ownerMode, onSalvarConfig, onEditarPesagem, onExcluirPesagem, onExcluirAnimal, onAlterarSituacao, onReativar, onSalvarMatriz, onCorrigirNascimento, onSalvarTouro]);
   const aberto = pilha.length > 0 || busca !== null;
   useEffect3(() => {
     document.body.style.overflow = aberto ? "hidden" : "";
@@ -9075,7 +9109,8 @@ var REGRAS_PADRAO = {
   idadeNovilhaVelhaMeses: 36,
   // novilha acima disso sem ter parido vai para a lista de atenção
   palavrasApta: "boa, bom, apta, apto",
-  palavrasFraca: "fraca, fraco, magra, magro, leve, pequena, pequeno, baixo peso, baixa condi\xE7\xE3o, induzir, indu\xE7\xE3o, implante",
+  palavrasFraca: "fraca, fraco, fundo, magra, magro, leve, pequena, pequeno, baixo peso, baixa condi\xE7\xE3o, induzir, indu\xE7\xE3o, implante",
+  // FUNDO = novilha fraca também (decisão do dono, 06/12/26)
   palavrasDescarte: "descarte, descartar, velha, velho, sem dente, \xFAbere, ubere, casco, cega, cego",
   nomeLoteInseminacao: "Insemina\xE7\xE3o",
   nomeLoteInducao: "Indu\xE7\xE3o"
@@ -9194,6 +9229,7 @@ function mapearFolha(dados, leitura, opc) {
       matriz: null
     };
     linhas.push(L);
+    alertasAtivosDoBrinco(dados.config, L.brinco).forEach((a) => L.confirmar.push({ nivel: "media", texto: `Alerta do dono neste brinco: ${a.texto}` }));
     if (["Garrote", "Touro", "Boi"].includes(cat)) {
       L.status = "ignorada";
       L.motivo = `${cat} n\xE3o \xE9 matriz e n\xE3o entra no toque`;
@@ -9601,7 +9637,7 @@ function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote, onMontarProtoc
 
 // src/telas/PosToque.jsx
 import React20, { useMemo as useMemo17, useState as useState18 } from "react";
-import { FileDown as FileDown6, Download, Loader2 as Loader213 } from "lucide-react";
+import { FileDown as FileDown6, Download, Loader2 as Loader213, ClipboardList as ClipboardList2 } from "lucide-react";
 
 // src/tratamentoToque.js
 var ordemBrinco6 = (a, b) => String(a).localeCompare(String(b), "pt-BR", { numeric: true });
@@ -10018,7 +10054,7 @@ function EditorRegras({ dados, onSalvarConfig, scriptV19Faltando }) {
     setMsg("");
   } }, "Voltar aos valores padr\xE3o")));
 }
-function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onAbrirToque, scriptV19Faltando }) {
+function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onAbrirToque, onMontarProtocolo, scriptV19Faltando }) {
   const [aba, setAba] = useState18("painel");
   const [gerando, setGerando] = useState18("");
   const [erroPdf, setErroPdf] = useState18("");
@@ -10036,6 +10072,8 @@ function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, on
   const faixas = [{ rotulo: "Aptas agora", n: prontasAgora }, { rotulo: "Em at\xE9 15 dias", n: faixa(1, 15) }, { rotulo: "De 16 a 30 dias", n: faixa(16, 30) }, { rotulo: "Mais de 30 dias", n: insem.filter((l) => l.diasParaApta > 30).length }].filter((x) => x.n > 0);
   const altas = tr.alertas.filter((a) => a.nivel === "alta");
   const pendDecisao = k.segurados + (tr.semCadastro || []).length;
+  const idsVaziasAptas = [...new Set([...insem.filter((l) => l.origem === "Novilha apta"), ...G.vaziaExposta].map((l) => l.m.id))];
+  const alertasBr = alertasAtivos(dados.config);
   const abas = [{ id: "painel", label: "Painel" }, ...RELATORIOS_POS_TOQUE.map((d) => ({ id: d.id, label: d.curto })), ...ownerMode ? [{ id: "regras", label: "Regras" }] : []];
   const def = RELATORIOS_POS_TOQUE.find((d) => d.id === aba);
   const rel = def ? rels[def.id] : null;
@@ -10060,7 +10098,7 @@ function PosToque({ dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, on
     { rotulo: "Novilhas para induzir", valor: k.inducao, sub: `janela at\xE9 ${br4(k.janelaInducaoAte)}` },
     { rotulo: "N\xE3o passaram", valor: k.ausentes },
     { rotulo: "Precisam da sua decis\xE3o", valor: pendDecisao + altas.length }
-  ] }), pendDecisao + altas.length > 0 && /* @__PURE__ */ React20.createElement(Aviso, null, /* @__PURE__ */ React20.createElement("b", null, pendDecisao + altas.length, " ponto(s) esperam voc\xEA."), " ", k.segurados > 0 && `${k.segurados} linha(s) da folha ficaram sem gravar (descarte, dias rasurados ou prenhez que n\xE3o bate com o parto). `, (tr.semCadastro || []).length > 0 && `${tr.semCadastro.length} animal(is) da folha sem cadastro. `, altas.length > 0 && `${altas.length} alerta(s) para corrigir. `, /* @__PURE__ */ React20.createElement("button", { className: "link", onClick: () => setAba("tq-atencao") }, "Abrir pontos de aten\xE7\xE3o")), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Partos previstos por m\xEAs", /* @__PURE__ */ React20.createElement("small", null, G.cheia.length, " cheias")), /* @__PURE__ */ React20.createElement(Barras, { itens: tr.porMes.map((x) => ({ rotulo: x.rotulo, n: x.n })), vazio: "Sem cheias com previs\xE3o calculada." }), G.cheia.some((l) => !l.previsao) && /* @__PURE__ */ React20.createElement("p", { className: "sub" }, G.cheia.filter((l) => !l.previsao).length, " cheia(s) sem data calculada (dias de prenhez ausentes ou fora do limite)."), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Lote de insemina\xE7\xE3o", /* @__PURE__ */ React20.createElement("small", null, insem.length, " animais")), /* @__PURE__ */ React20.createElement("p", { className: "sub", style: { marginTop: 0 } }, k.novilhasAptas, " novilha(s) apta(s) + ", k.paridasAposRetirada, " vaca(s) parida(s) depois de ", br4(regras.retiradaTouros), " (apta = parida h\xE1 ", regras.diasMinPosParto, " dias ou mais)."), /* @__PURE__ */ React20.createElement(Barras, { itens: faixas, vazio: "Nenhum animal no lote de insemina\xE7\xE3o ainda." }), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Indu\xE7\xE3o das novilhas fracas", /* @__PURE__ */ React20.createElement("small", null, k.inducao, " novilhas")), /* @__PURE__ */ React20.createElement("p", { className: "sub", style: { marginTop: 0 } }, "Janela de ", regras.diasInducao, " dias: de ", br4(tr.data), " at\xE9 ", /* @__PURE__ */ React20.createElement("b", null, br4(k.janelaInducaoAte)), ". Depois dela as novilhas induzidas entram no lote de insemina\xE7\xE3o junto com as vacas paridas. ", G.inducao.filter((l) => l.peso === null).length > 0 && `${G.inducao.filter((l) => l.peso === null).length} sem peso registrado.`), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Outras listas"), /* @__PURE__ */ React20.createElement("div", { className: "bar-sum", style: { padding: 0, border: "none" } }, /* @__PURE__ */ React20.createElement("span", { className: "mut" }, k.naoApta, " novilha(s) n\xE3o apta(s) para reavaliar"), /* @__PURE__ */ React20.createElement("span", { className: "soon" }, k.vaziaExposta, " vazia(s) que j\xE1 estavam com touro"), /* @__PURE__ */ React20.createElement("span", { className: "mut" }, k.semAvaliacao, " novilha(s) sem avalia\xE7\xE3o de aptid\xE3o"), /* @__PURE__ */ React20.createElement("span", { className: "late" }, k.descartes, " descarte(s)")), altas.length > 0 && /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Corrigir primeiro", /* @__PURE__ */ React20.createElement("small", null, altas.length)), /* @__PURE__ */ React20.createElement("ul", { className: "pt-lista" }, altas.slice(0, 8).map((a, i) => /* @__PURE__ */ React20.createElement("li", { key: i }, /* @__PURE__ */ React20.createElement("b", { className: "m" }, a.brinco), " ", a.assunto, a.detalhe ? /* @__PURE__ */ React20.createElement("span", { className: "mut" }, " \xB7 ", a.detalhe) : null))), altas.length > 8 && /* @__PURE__ */ React20.createElement("button", { className: "link", onClick: () => setAba("tq-atencao") }, "Ver os outros ", altas.length - 8)), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Relat\xF3rios deste toque"), /* @__PURE__ */ React20.createElement("div", { className: "pd-pdf" }, RELATORIOS_POS_TOQUE.map((d) => /* @__PURE__ */ React20.createElement("button", { key: d.id, className: "btn ghost sm", onClick: () => setAba(d.id) }, d.titulo)))), def && rel && /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement("h2", { className: "h2", style: { marginTop: 0 } }, rel.titulo), rel.subtitulo && /* @__PURE__ */ React20.createElement("p", { className: "sub" }, rel.subtitulo), botoesRel(def.id), /* @__PURE__ */ React20.createElement(Kpis, { itens: rel.resumo.map((x) => ({ rotulo: x.rotulo, valor: x.valor })) }), rel.secoes.map((s2) => /* @__PURE__ */ React20.createElement(SecaoRelatorio, { key: s2.titulo, secao: s2 }))), aba === "regras" && ownerMode && /* @__PURE__ */ React20.createElement(EditorRegras, { dados, onSalvarConfig, scriptV19Faltando })));
+  ] }), pendDecisao + altas.length > 0 && /* @__PURE__ */ React20.createElement(Aviso, null, /* @__PURE__ */ React20.createElement("b", null, pendDecisao + altas.length, " ponto(s) esperam voc\xEA."), " ", k.segurados > 0 && `${k.segurados} linha(s) da folha ficaram sem gravar (descarte, dias rasurados ou prenhez que n\xE3o bate com o parto). `, (tr.semCadastro || []).length > 0 && `${tr.semCadastro.length} animal(is) da folha sem cadastro. `, altas.length > 0 && `${altas.length} alerta(s) para corrigir. `, /* @__PURE__ */ React20.createElement("button", { className: "link", onClick: () => setAba("tq-atencao") }, "Abrir pontos de aten\xE7\xE3o")), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Partos previstos por m\xEAs", /* @__PURE__ */ React20.createElement("small", null, G.cheia.length, " cheias")), /* @__PURE__ */ React20.createElement(Barras, { itens: tr.porMes.map((x) => ({ rotulo: x.rotulo, n: x.n })), vazio: "Sem cheias com previs\xE3o calculada." }), G.cheia.some((l) => !l.previsao) && /* @__PURE__ */ React20.createElement("p", { className: "sub" }, G.cheia.filter((l) => !l.previsao).length, " cheia(s) sem data calculada (dias de prenhez ausentes ou fora do limite)."), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Lote de insemina\xE7\xE3o", /* @__PURE__ */ React20.createElement("small", null, insem.length, " animais")), /* @__PURE__ */ React20.createElement("p", { className: "sub", style: { marginTop: 0 } }, k.novilhasAptas, " novilha(s) apta(s) + ", k.paridasAposRetirada, " vaca(s) parida(s) depois de ", br4(regras.retiradaTouros), " (apta = parida h\xE1 ", regras.diasMinPosParto, " dias ou mais)."), /* @__PURE__ */ React20.createElement(Barras, { itens: faixas, vazio: "Nenhum animal no lote de insemina\xE7\xE3o ainda." }), onMontarProtocolo && idsVaziasAptas.length > 0 && /* @__PURE__ */ React20.createElement("div", { className: "noprint", style: { marginTop: 8 } }, /* @__PURE__ */ React20.createElement("button", { className: "btn sm", onClick: () => onMontarProtocolo(idsVaziasAptas), "data-testid": "pt-montar-protocolo" }, /* @__PURE__ */ React20.createElement(ClipboardList2, { size: 15 }), " Montar protocolo (implante + IATF) com as vazias aptas (", idsVaziasAptas.length, ")"), /* @__PURE__ */ React20.createElement("p", { className: "sub", style: { marginBottom: 0 } }, k.novilhasAptas, " novilha(s) apta(s) + ", k.vaziaExposta, " vaca(s) vazia(s) que j\xE1 estavam com o touro. A lista pode ser ajustada na tela do protocolo.")), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Indu\xE7\xE3o das novilhas fracas", /* @__PURE__ */ React20.createElement("small", null, k.inducao, " novilhas")), /* @__PURE__ */ React20.createElement("p", { className: "sub", style: { marginTop: 0 } }, "Janela de ", regras.diasInducao, " dias: de ", br4(tr.data), " at\xE9 ", /* @__PURE__ */ React20.createElement("b", null, br4(k.janelaInducaoAte)), ". Depois dela as novilhas induzidas entram no lote de insemina\xE7\xE3o junto com as vacas paridas. ", G.inducao.filter((l) => l.peso === null).length > 0 && `${G.inducao.filter((l) => l.peso === null).length} sem peso registrado.`), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Outras listas"), /* @__PURE__ */ React20.createElement("div", { className: "bar-sum", style: { padding: 0, border: "none" } }, /* @__PURE__ */ React20.createElement("span", { className: "mut" }, k.naoApta, " novilha(s) n\xE3o apta(s) para reavaliar"), /* @__PURE__ */ React20.createElement("span", { className: "soon" }, k.vaziaExposta, " vazia(s) que j\xE1 estavam com touro"), /* @__PURE__ */ React20.createElement("span", { className: "mut" }, k.semAvaliacao, " novilha(s) sem avalia\xE7\xE3o de aptid\xE3o"), /* @__PURE__ */ React20.createElement("span", { className: "late" }, k.descartes, " descarte(s)")), altas.length > 0 && /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Corrigir primeiro", /* @__PURE__ */ React20.createElement("small", null, altas.length)), /* @__PURE__ */ React20.createElement("ul", { className: "pt-lista" }, altas.slice(0, 8).map((a, i) => /* @__PURE__ */ React20.createElement("li", { key: i }, /* @__PURE__ */ React20.createElement("b", { className: "m" }, a.brinco), " ", a.assunto, a.detalhe ? /* @__PURE__ */ React20.createElement("span", { className: "mut" }, " \xB7 ", a.detalhe) : null))), altas.length > 8 && /* @__PURE__ */ React20.createElement("button", { className: "link", onClick: () => setAba("tq-atencao") }, "Ver os outros ", altas.length - 8)), alertasBr.length > 0 && /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Alertas por brinco", /* @__PURE__ */ React20.createElement("small", null, alertasBr.length)), /* @__PURE__ */ React20.createElement("ul", { className: "pt-lista", "data-testid": "pt-alertas-brinco" }, alertasBr.map((a) => /* @__PURE__ */ React20.createElement("li", { key: a.id }, /* @__PURE__ */ React20.createElement("b", { className: "m" }, a.brinco), " ", a.texto, a.data ? /* @__PURE__ */ React20.createElement("span", { className: "mut" }, " \xB7 ", br4(a.data)) : null)))), /* @__PURE__ */ React20.createElement("h2", { className: "h2" }, "Relat\xF3rios deste toque"), /* @__PURE__ */ React20.createElement("div", { className: "pd-pdf" }, RELATORIOS_POS_TOQUE.map((d) => /* @__PURE__ */ React20.createElement("button", { key: d.id, className: "btn ghost sm", onClick: () => setAba(d.id) }, d.titulo)))), def && rel && /* @__PURE__ */ React20.createElement(React20.Fragment, null, /* @__PURE__ */ React20.createElement("h2", { className: "h2", style: { marginTop: 0 } }, rel.titulo), rel.subtitulo && /* @__PURE__ */ React20.createElement("p", { className: "sub" }, rel.subtitulo), botoesRel(def.id), /* @__PURE__ */ React20.createElement(Kpis, { itens: rel.resumo.map((x) => ({ rotulo: x.rotulo, valor: x.valor })) }), rel.secoes.map((s2) => /* @__PURE__ */ React20.createElement(SecaoRelatorio, { key: s2.titulo, secao: s2 }))), aba === "regras" && ownerMode && /* @__PURE__ */ React20.createElement(EditorRegras, { dados, onSalvarConfig, scriptV19Faltando })));
 }
 
 // src/telas/Parto.jsx
@@ -10150,7 +10188,7 @@ function Parto({ dados, hoje, ownerMode, modoTeste, onLancar, onGravarLote, onMo
     setAba("Vazia");
     setSo6(true);
     setAberta(null);
-  } }, "Ver em Vazias"), onAbrirProdutividade && /* @__PURE__ */ React21.createElement("button", { className: "btn sm quiet", onClick: () => onAbrirProdutividade("seis") }, "Produtividade"))), aba === "Toque" && /* @__PURE__ */ React21.createElement(Toque, { dados, hoje, ownerMode, modoTeste, onGravarLote, onMontarProtocolo, onSalvarConfig, onAbrirPosToque: () => setAba("Pos"), scriptV19Faltando }), aba === "Pos" && /* @__PURE__ */ React21.createElement(PosToque, { dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onAbrirToque: () => setAba("Toque"), scriptV19Faltando }), aba !== "Toque" && aba !== "Pos" && /* @__PURE__ */ React21.createElement("section", { className: "sheet" }, /* @__PURE__ */ React21.createElement("label", { className: "search" }, /* @__PURE__ */ React21.createElement(Search7, null), /* @__PURE__ */ React21.createElement("input", { placeholder: "Buscar pelo brinco da vaca ou da cria", "aria-label": "Buscar pelo brinco", value: busca, onChange: (e) => setBusca(e.target.value) })), /* @__PURE__ */ React21.createElement("div", { className: "bar-sum" }, aba === "Cheia" ? /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("span", { className: "late" }, atrasadas, " atrasadas"), /* @__PURE__ */ React21.createElement("span", { className: "good" }, porVir, " por vir"), semPrev > 0 && /* @__PURE__ */ React21.createElement("span", { className: "mut" }, semPrev, " sem previs\xE3o"), pendVac > 0 && /* @__PURE__ */ React21.createElement("span", { className: "late" }, pendVac, " com vacina pendente")) : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("span", { className: "soon" }, nVazias, " vazias"), vaziasSemParto > 0 && /* @__PURE__ */ React21.createElement("span", { className: "mut" }, vaziasSemParto, " sem parto lan\xE7ado"), seisMeses > 0 && /* @__PURE__ */ React21.createElement("button", { className: `pd-filtro${so6 ? " on" : ""}`, "aria-pressed": so6, onClick: () => setSo6(!so6), "data-testid": "filtro-6meses" }, so6 ? `mostrando ${seisMeses} com mais de 6 meses \xB7 ver todas` : `${seisMeses} com mais de 6 meses sem emprenhar`))), vazias ? /* @__PURE__ */ React21.createElement("div", { className: "led-h cols-reb" }, /* @__PURE__ */ React21.createElement("span", null, "Brinco"), /* @__PURE__ */ React21.createElement("span", null, "Categoria"), /* @__PURE__ */ React21.createElement("span", null, "Partos"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Crias")) : /* @__PURE__ */ React21.createElement("div", { className: "led-h cols-cheia" }, /* @__PURE__ */ React21.createElement("span", null, "Brinco"), /* @__PURE__ */ React21.createElement("span", null, "Categoria"), /* @__PURE__ */ React21.createElement("span", null, "Partos"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Crias"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Previs\xE3o")), linhas.length === 0 && /* @__PURE__ */ React21.createElement("div", { className: "empty" }, busca ? "Nenhuma matriz com esse brinco aqui." : `Nenhuma matriz ${aba === "Cheia" ? "cheia" : "vazia"}.`), vazias && linhas.map((l) => {
+  } }, "Ver em Vazias"), onAbrirProdutividade && /* @__PURE__ */ React21.createElement("button", { className: "btn sm quiet", onClick: () => onAbrirProdutividade("seis") }, "Produtividade"))), aba === "Toque" && /* @__PURE__ */ React21.createElement(Toque, { dados, hoje, ownerMode, modoTeste, onGravarLote, onMontarProtocolo, onSalvarConfig, onAbrirPosToque: () => setAba("Pos"), scriptV19Faltando }), aba === "Pos" && /* @__PURE__ */ React21.createElement(PosToque, { dados, hoje, ownerMode, onSalvarConfig, onExcelRelatorio, onMontarProtocolo, onAbrirToque: () => setAba("Toque"), scriptV19Faltando }), aba !== "Toque" && aba !== "Pos" && /* @__PURE__ */ React21.createElement("section", { className: "sheet" }, /* @__PURE__ */ React21.createElement("label", { className: "search" }, /* @__PURE__ */ React21.createElement(Search7, null), /* @__PURE__ */ React21.createElement("input", { placeholder: "Buscar pelo brinco da vaca ou da cria", "aria-label": "Buscar pelo brinco", value: busca, onChange: (e) => setBusca(e.target.value) })), /* @__PURE__ */ React21.createElement("div", { className: "bar-sum" }, aba === "Cheia" ? /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("span", { className: "late" }, atrasadas, " atrasadas"), /* @__PURE__ */ React21.createElement("span", { className: "good" }, porVir, " por vir"), semPrev > 0 && /* @__PURE__ */ React21.createElement("span", { className: "mut" }, semPrev, " sem previs\xE3o"), pendVac > 0 && /* @__PURE__ */ React21.createElement("span", { className: "late" }, pendVac, " com vacina pendente")) : /* @__PURE__ */ React21.createElement(React21.Fragment, null, /* @__PURE__ */ React21.createElement("span", { className: "soon" }, nVazias, " vazias"), vaziasSemParto > 0 && /* @__PURE__ */ React21.createElement("span", { className: "mut" }, vaziasSemParto, " sem parto lan\xE7ado"), seisMeses > 0 && /* @__PURE__ */ React21.createElement("button", { className: `pd-filtro${so6 ? " on" : ""}`, "aria-pressed": so6, onClick: () => setSo6(!so6), "data-testid": "filtro-6meses" }, so6 ? `mostrando ${seisMeses} com mais de 6 meses \xB7 ver todas` : `${seisMeses} com mais de 6 meses sem emprenhar`))), vazias ? /* @__PURE__ */ React21.createElement("div", { className: "led-h cols-reb" }, /* @__PURE__ */ React21.createElement("span", null, "Brinco"), /* @__PURE__ */ React21.createElement("span", null, "Categoria"), /* @__PURE__ */ React21.createElement("span", null, "Partos"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Crias")) : /* @__PURE__ */ React21.createElement("div", { className: "led-h cols-cheia" }, /* @__PURE__ */ React21.createElement("span", null, "Brinco"), /* @__PURE__ */ React21.createElement("span", null, "Categoria"), /* @__PURE__ */ React21.createElement("span", null, "Partos"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Crias"), /* @__PURE__ */ React21.createElement("span", { className: "r" }, "Previs\xE3o")), linhas.length === 0 && /* @__PURE__ */ React21.createElement("div", { className: "empty" }, busca ? "Nenhuma matriz com esse brinco aqui." : `Nenhuma matriz ${aba === "Cheia" ? "cheia" : "vazia"}.`), vazias && linhas.map((l) => {
     const m = l.matriz;
     const ps = partos.get(m.id) || [];
     const antes = parseInt(m.partosAnteriores, 10) || 0;
@@ -13239,7 +13277,7 @@ function GestaoPecuaria() {
     { id: "parto", label: "Diagn\xF3stico", curto: "Diagn\xF3st.", micro: "Diagn.", Icon: ClipboardCheck2 },
     { id: "crias", label: "Nascimentos", curto: "Nascim.", Icon: Baby },
     { id: "rebanho", label: "Rebanho", Icon: List },
-    { id: "inventario", label: "Invent\xE1rio", curto: "Invent.", micro: "Invent.", Icon: ClipboardList2 },
+    { id: "inventario", label: "Invent\xE1rio", curto: "Invent.", micro: "Invent.", Icon: ClipboardList3 },
     ownerMode && { id: "sociedade", label: "Sociedade", curto: "Socied.", micro: "Socied.", Icon: Handshake },
     { id: "produtividade", label: "Produtividade", curto: "Produtiv.", micro: "Produt.", Icon: TrendingUp },
     { id: "relatorios", label: "Relat\xF3rios", curto: "Relat\xF3r.", micro: "Relat.", Icon: FileText }
@@ -13261,6 +13299,7 @@ function GestaoPecuaria() {
       dados,
       hoje,
       ownerMode,
+      onSalvarConfig: salvarConfig,
       onEditarPesagem: editarPesagemFicha,
       onExcluirPesagem: excluirPesagemFicha,
       onExcluirAnimal: excluirAnimalFicha,

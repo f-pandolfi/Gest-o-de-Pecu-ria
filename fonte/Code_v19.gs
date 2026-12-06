@@ -7,8 +7,9 @@
  *    quando o dono confirma. A chave da API fica nas "Propriedades do script" (ANTHROPIC_API_KEY), nunca no app nem na planilha.
  *    Propriedades opcionais: ANTHROPIC_MODEL (padrão claude-sonnet-5-5) e LIMITE_LEITURAS_DIA (padrão 60 páginas por dia).
  *  - O lerFolha roda ANTES da trava de gravação (leva até ~1 minuto e não mexe na planilha), então não segura as outras gravações.
- *  - Duas chaves novas na aba Config: regrasToque (regras do toque ajustáveis pelo dono) e toquePendencias (o que ficou aguardando
- *    confirmação no último toque lido da folha). Nenhuma aba ou coluna mudou: a planilha da v18 continua igual.
+ *  - Três chaves novas na aba Config: regrasToque (regras do toque ajustáveis pelo dono), toquePendencias (o que ficou aguardando
+ *    confirmação no último toque lido da folha) e alertasBrinco (alertas do dono por número de brinco, app 11.15). Nenhuma aba ou
+ *    coluna mudou: a planilha da v18 continua igual.
  *
  * Novidades da v18 (em relação à v17), para o app 11.11 (dono exclui animal pelo brinco):
  *  - Novas ações excluirMatrizes e excluirTouros (ids): apagam a linha do cadastro (aba Matrizes ou Touros), com cópia na aba
@@ -116,7 +117,7 @@ var PROTOCOLOS_COLS = ['id','tipo','nome','dataInicio','dataFim','status','touro
 var CAMPOS_DATA = ['data', 'dataNascimento', 'dataInicioProtocolo', 'dataBaixa', 'dataCompra', 'dataSaida', 'andrologicoData', 'dataInicio', 'dataFim'];
 var CONFIG_COLS = ['chave','valor','atualizadoEm'];
 var EXCLUIDOS_COLS = ['excluidoEm','tipo','id','linha'];
-var CHAVES_CONFIG = ['pesoMatriz','metaPesoMacho','metaQtdMacho','calendarioVacinas','diasMinPosParto','cadastros','regrasToque','toquePendencias'];
+var CHAVES_CONFIG = ['pesoMatriz','metaPesoMacho','metaQtdMacho','calendarioVacinas','diasMinPosParto','cadastros','regrasToque','toquePendencias','alertasBrinco'];
 
 var TIPO_TABS = [
   {tipo:'nascimento', sheet:'Nascimentos', cor:'#7FA86B', cols:['id','data','matrizId','resultadoParto','sexo','pesoNascer','brincoBezerro','pelagem','touroId','touroOutro','tipoParto','observacoes','createdAt']},
@@ -276,11 +277,11 @@ var PROMPT_FOLHA = [
   'Como a folha é organizada (da esquerda para a direita), uma linha por animal:',
   '- Nº: número da linha impressa (pode ter saltos; copie como está).',
   '- Brinco: número do brinco (pode ter 1 a 5 dígitos; pode haver letras ou barra, como 219/1413 ou E5).',
-  '- Categoria impressa: V = vaca, P = primípara, N = novilha, G = garrote, T = touro. Se vier uma letra escrita à mão ao lado da categoria (por exemplo um P antes), copie na nota.',
+  '- Categoria impressa: V = vaca, P = primípara, N = novilha, G = garrote, T = touro. Se vier uma letra escrita à mão ao lado da categoria, copie na nota. Um P escrito à mão antes ou depois da categoria V significa PRIMÍPARA: devolva P como categoria e anote "P à mão".',
   '- Situação impressa: o que o sistema sabia antes (V = vazia, C = cheia, D = desmamado, T = touro).',
   '- C/V ESCRITO À MÃO pelo veterinário: C = cheia, V = vazia. Em branco = o animal NÃO passou no curral (deixe vazio, nunca invente).',
   '- DIAS: dias de gestação escritos à mão (30, 60, 90, 120, 150, 180, 210... ou outros como 40, 50, 80, 160). Pode ter a letra D (descarte). Se estiver em meses (ex.: 4 meses), copie como está.',
-  '- Observação à mão: palavras como BOA (apta), Fraca (precisa de indução), SINDI (raça), Branca, Descarte, ABORTO, FUNDO etc.',
+  '- Observação à mão: palavras como BOA (apta), Fraca (precisa de indução), SINDI (raça), Branca, Descarte, ABORTO, FUNDO (fundo = novilha fraca, também para indução) etc.',
   'Embaixo da tabela pode haver animais escritos à mão que não estavam na lista impressa (rodapé), geralmente novilhas com C/V, dias e observação.',
   '',
   'REGRAS DA LEITURA:',
