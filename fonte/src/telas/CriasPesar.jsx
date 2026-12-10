@@ -262,11 +262,12 @@ export default function Pesar({ dados, hoje, crias, ownerMode, modoTeste, onGrav
       <h3 className="h2" style={{ fontSize: 18 }}>Na lista<small>{linhas.length} animal(is){linhas.length ? ` · ${fmtKg(total)} no total` : ''}</small></h3>
       {linhas.length === 0 ? <p className="sub">Nenhum animal na lista ainda.</p> : (
         <div data-testid="lista-pesar">
-          {linhas.map((l) => {
+          {/* o último digitado fica no topo; o número é a ordem em que foi lançado */}
+          {linhas.map((l, i) => ({ l, n: i + 1 })).reverse().map(({ l, n }) => {
             if (l.semBrinco) {
               return (
                 <div className="item-lin" key={l.k} data-testid="linha-SB">
-                  <div className="t"><b>SB <span className="tag2x" style={{ background: 'var(--late-bg)', color: 'var(--late)' }}>sem brinco</span></b><span>{l.sinal || 'sem sinal anotado'} · fica na conferência para ligar a um animal sem peso</span></div>
+                  <div className="t"><b><span className="ord-n">{n}.</span>SB <span className="tag2x" style={{ background: 'var(--late-bg)', color: 'var(--late)' }}>sem brinco</span></b><span>{l.sinal || 'sem sinal anotado'} · fica na conferência para ligar a um animal sem peso</span></div>
                   <div className="p">{fmtKg(l.peso)}</div>
                   <button className="x-peq" onClick={() => setLinhas((ls) => ls.filter((x) => x.k !== l.k))} aria-label="Tirar o sem brinco da lista"><Trash2 size={17} /></button>
                 </div>
@@ -281,7 +282,7 @@ export default function Pesar({ dados, hoje, crias, ownerMode, modoTeste, onGrav
             return (
               <div className="item-lin" key={l.k} data-testid={`linha-${l.brinco}`}>
                 <div className="t">
-                  <b>{l.brinco}{outros.length ? <span className="tag2x">{outros.length + 1}x</span> : null}</b>
+                  <b><span className="ord-n">{n}.</span>{l.brinco}{outros.length ? <span className="tag2x">{outros.length + 1}x</span> : null}</b>
                   <span>{desc}{dif !== null ? ` · ${dif >= 0 ? '+' : ''}${fmtKg(dif)} desde ${formatarDataBR(ant.data)}` : ' · primeira pesagem'}</span>
                   {outros.length > 0 && (
                     <span style={{ color: 'var(--amber)' }}>

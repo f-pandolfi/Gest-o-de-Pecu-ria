@@ -47,6 +47,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .apl-lin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;gap:8px;align-items:center;margin-bottom:8px}
 .apl-lin select,.apl-lin input{min-height:44px}
 .contador{font:600 13px var(--mono);letter-spacing:.04em;color:var(--amber);text-transform:uppercase;margin-top:6px}
+.ultimos{border:1px solid var(--amber);border-left-width:4px;border-radius:8px;background:var(--amber-bg);padding:8px 10px 6px;margin-top:10px}
+.ult-tit{display:flex;justify-content:space-between;font:600 11.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--amber);margin-bottom:2px}
+.ult-lin{display:grid;grid-template-columns:30px 84px minmax(0,1fr) 36px;gap:8px;align-items:center;min-height:42px;border-top:1px solid var(--line2)}
+.ult-lin:first-of-type{border-top:none}
+.ult-n{font:600 12px var(--mono);color:var(--mut)}
+.ult-lin .b{font:600 17px var(--mono)}
+.ult-lin.novo .b{font-size:22px;color:var(--amber)}
+.ult-t{font-size:13px;color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ult-lin .x-peq{width:34px;height:34px}
+.ult-extra{grid-column:2 / -1;padding:0 0 8px}
+.ult-mais{margin:4px 0 2px}
 .marcar{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:10px;background:var(--s1)}
 .marca-lin{border-bottom:1px solid var(--line2);border-left:4px solid transparent}
 .marca-lin.on{border-left-color:var(--green);background:rgba(141,187,120,.08)}
@@ -436,6 +447,7 @@ details.ferr .in2{padding:4px 0 16px;display:flex;flex-wrap:wrap;gap:8px}
 .item-lin .t b{font:600 17px var(--mono)}
 .item-lin .t span{font-size:13px;color:var(--mut)}
 .item-lin .p{font:600 17px var(--mono);white-space:nowrap}
+.ord-n{font:600 12px var(--mono);color:var(--mut);margin-right:7px;letter-spacing:.02em}
 .x-peq{width:40px;height:40px;border:1px solid var(--line);background:var(--s2);border-radius:6px;display:flex;align-items:center;justify-content:center;flex:none}
 .vlin{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;margin-bottom:10px}
 .vlin .l1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end}

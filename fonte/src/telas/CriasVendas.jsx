@@ -225,13 +225,14 @@ export default function Vendas({ dados, hoje, crias, preset, onVender, modoTeste
       </div>
 
       <h3 className="h2" style={{ fontSize: 18 }}>Animais da venda<small>{tot.qtd} com peso</small></h3>
-      {linhas.map((l, i) => (
-        <LinhaVenda key={l.k} n={i + 1} linha={l} dados={dados} hoje={hoje} crias={crias} onMudar={mudarLinha} onTirar={tirarLinha} onEnterPeso={enterNoPeso} />
-      ))}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      {/* v11.16: o último lançado fica no topo (a linha nova aparece logo abaixo dos botões) e o número da linha continua a ordem de digitação */}
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
         <button type="button" className="btn quiet" onClick={adicionarLinha}><Plus size={18} /> Adicionar animal</button>
         {semPeso > 0 && <button type="button" className="btn quiet" onClick={preencherPesos}><Scale size={18} /> Usar o último peso dos {semPeso} sem peso</button>}
       </div>
+      {linhas.map((l, i) => ({ l, n: i + 1 })).reverse().map(({ l, n }) => (
+        <LinhaVenda key={l.k} n={n} linha={l} dados={dados} hoje={hoje} crias={crias} onMudar={mudarLinha} onTirar={tirarLinha} onEnterPeso={enterNoPeso} />
+      ))}
 
       <div className="totais" data-testid="totais-venda">
         <div className="grande">{tot.valor > 0 ? fmtBRL(tot.valor) : 'R$ —'}</div>

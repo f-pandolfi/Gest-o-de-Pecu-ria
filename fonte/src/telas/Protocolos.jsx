@@ -106,10 +106,19 @@ function Detalhe({ dados, hoje, p, ownerMode, onVoltar, onFazer, onEditar, onSal
 }
 
 // ---------------------------------------------------------------- criar / editar (dono)
+// v11.16: f.animais guarda na ordem em que entraram e a lista aparece ao contrário: o último digitado fica no topo.
+// Um lote de uma vez (todas as vazias, do toque) entra em ordem de brinco, de cima para baixo. Protocolo já salvo abre em ordem de brinco.
+const ordemBrincoDe = (dados, ids, crescente) => {
+  const porId = new Map(dados.matrizes.map((m) => [m.id, m]));
+  const b = (id) => String(porId.get(id) ? porId.get(id).brinco : '');
+  const c = (x, y) => b(x).localeCompare(b(y), 'pt-BR', { numeric: true });
+  return [...ids].sort((x, y) => (crescente ? c(x, y) : c(y, x)));
+};
 function FormProtocolo({ dados, hoje, inicial, onSalvar, onCancelar }) {
   const [f, setF] = useState(() => ({
     tipo: 'IATF', nome: '', dataInicio: '', status: 'Ativo', manejos: MODELOS_IATF['3 manejos'].map((m) => ({ ...m })),
     animais: [], touros: [], semenPadrao: '', tecnico: '', custoTotal: '', custoObs: '', observacoes: '', diasMonta: DIAS_MONTA_PADRAO, ...(inicial || {}),
+    ...(inicial && inicial.animais ? { animais: ordemBrincoDe(dados, inicial.animais, false) } : {}),
   }));
   const [erro, setErro] = useState(''); const [aviso, setAviso] = useState('');
   const [busca, setBusca] = useState('');
@@ -119,8 +128,7 @@ function FormProtocolo({ dados, hoje, inicial, onSalvar, onCancelar }) {
   const outroDe = (id) => outros.find((p) => (p.animais || []).includes(id));
   const infos = useMemo(() => {
     const porId = new Map(dados.matrizes.map((m) => [m.id, m]));
-    return f.animais.map((id) => { const m = porId.get(id); return m ? { id, m, i: infoVaca(dados, m, hoje) } : { id, m: null }; })
-      .sort((a, b) => String(a.m ? a.m.brinco : '').localeCompare(String(b.m ? b.m.brinco : ''), 'pt-BR', { numeric: true }));
+    return [...f.animais].reverse().map((id) => { const m = porId.get(id); return m ? { id, m, i: infoVaca(dados, m, hoje) } : { id, m: null }; });
   }, [f.animais, dados, hoje]);
 
   // sugestões ao digitar o brinco: mostra último parto e última IATF antes de pôr na lista
@@ -130,7 +138,10 @@ function FormProtocolo({ dados, hoje, inicial, onSalvar, onCancelar }) {
       .map((m) => ({ m, i: infoVaca(dados, m, hoje) }));
   }, [busca, dados, hoje, f.animais]);
 
-  const add = (ids) => setF((x) => ({ ...x, animais: [...new Set([...x.animais, ...ids])] }));
+  const add = (ids) => setF((x) => {
+    const novos = ordemBrincoDe(dados, [...new Set(ids)].filter((id) => !x.animais.includes(id)), false);
+    return { ...x, animais: [...x.animais, ...novos] };
+  });
   const vazias = dados.matrizes.filter((m) => noPlantel(m) && m.status === 'Vazia').map((m) => m.id);
   const ultToque = listarToques(dados)[0];
   const doToque = ultToque ? resumoToque(dados, ultToque.id) : null;

@@ -49,7 +49,7 @@ export function ListaNascimentos({ dados, onEditar }) {
   const brincos = useMemo(() => mapaBrincos(dados.matrizes), [dados.matrizes]);
   const todos = useMemo(
     () => dados.eventos.filter((e) => e.tipo === 'nascimento')
-      .sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.createdAt || '').localeCompare(a.createdAt || '')),
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '') || (b.data || '').localeCompare(a.data || '')), // v11.16: o último lançado no topo
     [dados.eventos],
   );
   const faltando = todos.filter((e) => faltaNoNascimento(e).length > 0);

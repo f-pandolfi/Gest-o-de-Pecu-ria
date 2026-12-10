@@ -5,6 +5,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Search, Check, Plus, AlertTriangle, StickyNote } from 'lucide-react';
 import SugestoesBrinco from './SugestoesBrinco.jsx';
+import { UltimosMarcados } from './ManejoComum.jsx';
 import { buscarAnimais, fichaSemCadastro, chaveNota, brincosRepetidos, chaveBrinco, tipoDaFicha } from '../manejoGeral.js';
 
 const mesmaInclusao = (i, f) => String(i.brinco) === String(f.brinco) && (i.animal || '') === (f.animal || '');
@@ -49,7 +50,7 @@ function Ficha({ f, repetido, marcado, incluido, lote, nota, onNota, onMarcar, o
 }
 
 // itens: relação do lote [{ id, brinco, linha1, linha2, nivel }]; incluidos: [{ brinco, animal }] (de fora e sem cadastro)
-export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, onToggle, incluidos, onIncluir, indice, esperados, rotuloContador, notas, onNota }) {
+export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, onToggle, incluidos, onIncluir, indice, esperados, rotuloContador, notas, onNota, ultimos }) {
   const nts = notas || {};
   const [q, setQ] = useState('');
   const [abertas, setAbertas] = useState({}); // linhas da lista com o campo de observação aberto
@@ -129,6 +130,8 @@ export default function ConferirBrincos({ dados, lote, hoje, itens, marcados, on
           <button type="button" className="btn wide" onClick={() => incluir(fichaSemCadastro(b))} data-testid="incluir-sem-cadastro"><Plus size={17} /> Incluir {b} mesmo assim</button>
         </div>
       )}
+
+      <UltimosMarcados itens={ultimos} rotulo="Últimos lançados" />
 
       <div className="marcar" data-testid="lista-marcar" hidden={filtrados.length === 0 && !!b}>
         {filtrados.map((x) => {

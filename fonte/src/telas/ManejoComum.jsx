@@ -1,6 +1,6 @@
 // Peças comuns das telas de curral (protocolo, toque, vacinação): aplicações do cabeçalho e lista para marcar presentes.
 import React, { useMemo, useRef, useState } from 'react';
-import { Plus, Trash2, Search, Check } from 'lucide-react';
+import { Plus, Trash2, Search, Check, X } from 'lucide-react';
 import { TIPOS_APLICACAO as TIPOS_FIXOS } from '../manejo.js';
 import { opcoesAtuais } from '../ficha.js';
 import { temBrinco, porRelevancia } from '../buscaBrinco.js';
@@ -35,6 +35,32 @@ export function AplicacoesEditor({ valor, onChange, extras }) {
   );
 }
 
+// v11.16: os últimos brincos lançados, o mais novo no TOPO, logo abaixo do campo de digitação.
+// Quem digita vê sempre o último número sem rolar a lista inteira. itens: [{ key, brinco, texto, onTirar?, extra? }] do mais novo para o mais antigo.
+// O número à esquerda é a ordem em que foi lançado (o maior é o último).
+export function UltimosMarcados({ itens, rotulo, limite = 5 }) {
+  const [todos, setTodos] = useState(false);
+  if (!itens || !itens.length) return null;
+  const vis = todos ? itens : itens.slice(0, limite);
+  return (
+    <div className="ultimos" data-testid="ultimos-marcados">
+      <div className="ult-tit"><span>{rotulo || 'Últimos lançados'}</span><span>{itens.length}</span></div>
+      {vis.map((x, i) => (
+        <div key={x.key} className={`ult-lin${i === 0 ? ' novo' : ''}`} data-testid={`ultimo-${x.brinco}`}>
+          <span className="ult-n">{itens.length - i}.</span>
+          <b className="b">{x.brinco}</b>
+          <span className="ult-t">{x.texto}</span>
+          {x.onTirar ? <button type="button" className="x-peq" aria-label={`Desfazer o lançamento do ${x.brinco}`} onClick={x.onTirar}><X size={15} /></button> : <span />}
+          {x.extra ? <div className="ult-extra">{x.extra}</div> : null}
+        </div>
+      ))}
+      {itens.length > limite && (
+        <button type="button" className="btn quiet sm ult-mais" onClick={() => setTodos(!todos)} data-testid="ultimos-todos">{todos ? 'Mostrar só os últimos' : `Ver todos (${itens.length})`}</button>
+      )}
+    </div>
+  );
+}
+
 // Lista de animais para marcar quem passou no curral. Começa DESMARCADA; tocar marca/desmarca.
 // itens: [{ id, brinco, linha1, linha2, avisos? }]. onDigitarFora(brinco) é chamado quando o brinco não está na lista.
 export function ListaMarcar({ itens, marcados, onToggle, onDigitarFora, extraDaLinha, rotuloContador }) {
@@ -59,6 +85,11 @@ export function ListaMarcar({ itens, marcados, onToggle, onDigitarFora, extraDaL
     }
     setMsg(onDigitarFora ? onDigitarFora(t) : `O brinco ${t} não está nesta lista. Verifique.`);
   }
+  const porId = useMemo(() => new Map(itens.map((x) => [x.id, x])), [itens]);
+  const ultimos = [...marcados].filter((id) => porId.has(id)).reverse().map((id) => {
+    const x = porId.get(id);
+    return { key: id, brinco: x.brinco, texto: x.linha1, onTirar: () => onToggle(id) };
+  });
   return (
     <div>
       <div className="contador" data-testid="contador">{n} de {total} {rotuloContador || 'presentes'}</div>
@@ -71,6 +102,7 @@ export function ListaMarcar({ itens, marcados, onToggle, onDigitarFora, extraDaL
         />
       </label>
       {msg && <div className={`hint ${/não está|Não achei|Verifique|Atenção|Escolha o lote|já está/.test(msg) ? 'late' : 'good'}`} role="status" data-testid="msg-marcar" style={{ margin: '6px 2px', fontSize: 13.5 }}>{msg}</div>}
+      <UltimosMarcados itens={ultimos} rotulo="Últimos marcados" />
       <div className="marcar" data-testid="lista-marcar">
         {filtrados.map((x) => {
           const on = marcados.has(x.id);

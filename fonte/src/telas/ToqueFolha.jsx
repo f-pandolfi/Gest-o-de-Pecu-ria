@@ -181,7 +181,10 @@ export default function ToqueFolha({ dados, hoje, onGravarLote, onSalvarConfig, 
   const R = mapa.resumo;
   const atencao = (L) => ['segurar', 'sem cadastro', 'ambigua'].includes(L.status) || (L.status === 'ignorada' && L.confirmar.length > 0) || (L.status === 'ok' && L.confirmar.some((c) => c.nivel === 'alta' || c.nivel === 'media'));
   const filtros = [['atencao', 'Atenção', mapa.linhas.filter(atencao).length], ['gravar', 'Vão gravar', R.ok], ['semmarca', 'Não passaram', R.semMarca], ['todas', 'Todas', R.linhas]];
-  const visiveis = mapa.linhas.filter((L) => (filtro === 'atencao' ? atencao(L) : filtro === 'gravar' ? L.status === 'ok' : filtro === 'semmarca' ? L.status === 'sem marca' : true));
+  const visiveisFolha = mapa.linhas.filter((L) => (filtro === 'atencao' ? atencao(L) : filtro === 'gravar' ? L.status === 'ok' : filtro === 'semmarca' ? L.status === 'sem marca' : true));
+  // v11.16: os animais acrescentados na mão ficam no topo, o último acrescentado primeiro (o resto segue a ordem da folha)
+  const manual = (L) => !!(leitura.linhas[L.idx] && leitura.linhas[L.idx].n === '+');
+  const visiveis = [...visiveisFolha.filter(manual).reverse(), ...visiveisFolha.filter((L) => !manual(L))];
   const semDataNaFolha = !info.dataNaFolha;
   const dataDiferente = info.dataNaFolha && info.dataNaFolha !== cab.data;
 
@@ -209,13 +212,13 @@ export default function ToqueFolha({ dados, hoje, onGravarLote, onSalvarConfig, 
       </div>
 
       <div className="sheet" style={{ marginTop: 10 }}>
+        <div style={{ padding: 12 }}><button className="btn ghost sm" onClick={acrescentar}><Plus size={15} /> Acrescentar um animal que a leitura perdeu</button></div>
         {visiveis.length === 0 && <div className="empty">Nada nesta lista.</div>}
         {visiveis.map((L) => (
           <Linha key={L.idx} L={L} aberta={!!abertas[L.idx]} onAbrir={() => setAbertas((a) => ({ ...a, [L.idx]: !a[L.idx] }))}
             forcada={forcarSet.has(L.idx) || L.forcada} onForcar={(v) => setForcar((f) => (v ? [...new Set([...f, L.idx])] : f.filter((i) => i !== L.idx)))}
             leituraLinha={leitura.linhas[L.idx]} onMudar={(nova) => mudarLinha(L.idx, nova)} onRemover={() => removerLinha(L.idx)} />
         ))}
-        <div style={{ padding: 12 }}><button className="btn ghost sm" onClick={acrescentar}><Plus size={15} /> Acrescentar um animal que a leitura perdeu</button></div>
       </div>
 
       <div className="sheet pad" style={{ marginTop: 10, position: 'sticky', bottom: 70, zIndex: 5 }}>

@@ -2,7 +2,7 @@
 // É usado por dois lados: o app (app.jsx) e a integração por foto (lançamentos em lote feitos pelo Claude).
 // Mexeu aqui = mudou nos dois, de propósito: uma única fonte da verdade para status, previsão e relatórios.
 
-export const VERSAO_APP = '11.15 (06/12/26)';
+export const VERSAO_APP = '11.16 (10/12/26)';
 export const VERSAO_MINIMA_SCRIPT = 12; // v12 = protocolos, manejos, touros completos (v11 = não duplica reenvio; v10 = aba Mortes)
 export const PERIODO_GESTACAO_DIAS = 285; // mesmo período usado na planilha original da fazenda
 
@@ -1457,7 +1457,8 @@ export function listarMortes(estado) {
         mae: nasc && nasc.matrizId ? brincos[nasc.matrizId] || '' : '',
       };
     })
-    .sort((a, b) => (b.e.data || '').localeCompare(a.e.data || '') || (b.e.createdAt || '').localeCompare(a.e.createdAt || ''));
+    // v11.16: o último lançado fica no topo (quando foi digitado), e não o de data mais recente; sem hora de lançamento (dados antigos), vale a data
+    .sort((a, b) => (b.e.createdAt || '').localeCompare(a.e.createdAt || '') || (b.e.data || '').localeCompare(a.e.data || ''));
 }
 
 // ---- correções feitas pelo proprietário (com a senha). Cada função devolve { erro } ou

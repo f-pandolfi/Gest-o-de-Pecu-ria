@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Plus, Save, Loader2, Search } from 'lucide-react';
 import { formatarDataBR, configCompleta, idadeMesesDias, novoId, noPlantel } from '../logica.js';
 import { Aviso } from '../ui.jsx';
+import { UltimosMarcados } from './ManejoComum.jsx';
 import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { useFicha } from './Ficha.jsx';
 import { ETAPAS_INDUCAO, ehInducao, etapaDaInducao, inducoesDe, opcoesAtuais } from '../ficha.js';
@@ -126,6 +127,15 @@ export default function Inducao({ dados, hoje, ownerMode, modoTeste, onGravarLot
   let lista = form.filtro === 'prontas' ? prontas : form.filtro === 'nao' ? naoInd : form.filtro === 'continuar' ? novs.filter((x) => form.marcadas.includes(x.m.id)) : novs;
   if (qq) lista = achadas;
   lista = lista.slice().sort((a, b) => ((b.u && b.u.peso) || 0) - ((a.u && a.u.peso) || 0) || String(a.m.brinco).localeCompare(String(b.m.brinco), 'pt-BR', { numeric: true }));
+  // v11.16: as últimas novilhas marcadas ficam no topo, na ordem em que foram digitadas (a lista de baixo segue por peso)
+  const porId = new Map(novs.map((x) => [x.m.id, x]));
+  const ultimos = form.marcadas.filter((id) => porId.has(id)).reverse().map((id) => {
+    const x = porId.get(id);
+    return {
+      key: id, brinco: x.m.brinco, texto: `${x.u ? `${x.u.peso} kg` : 'sem peso'}${x.idade ? ` · ${x.idade.meses} meses` : ''}`, onTirar: () => marcar(id),
+      extra: aval ? <span className="fx-res">{['Ciclando', 'Não'].map((r) => <button key={r} type="button" className={`fx-pill p-${form.res[id] === r ? (r === 'Ciclando' ? 'green' : 'late') : 'gray'}`} onClick={() => set('res', { ...form.res, [id]: r })} data-testid={`ultimo-res-${x.m.brinco}-${r}`}>{r}</button>)}</span> : null,
+    };
+  });
   const produtos = opcoesAtuais('produtos', '');
   const pessoas = opcoesAtuais('pessoas', '');
   return (
@@ -153,6 +163,7 @@ export default function Inducao({ dados, hoje, ownerMode, modoTeste, onGravarLot
       </label>
       {aviso && <p className="sub" style={{ margin: '0 2px 8px', color: /marcada/.test(aviso) ? 'var(--green)' : 'var(--amber)' }} role="status">{aviso}</p>}
       <div className="contador">{form.marcadas.length} marcada(s){qq ? ` · mostrando ${achadas.length} com "${qq}"` : ''}</div>
+      <UltimosMarcados itens={ultimos} rotulo="Últimas marcadas" />
       <div className="fx-lista" style={{ marginTop: 8 }}>
         {!lista.length && <div className="empty">Nenhuma novilha com esse filtro.</div>}
         {lista.map((x) => {

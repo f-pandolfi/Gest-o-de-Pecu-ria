@@ -20,7 +20,8 @@ import { baixarPDF } from '../pdfloader.js';
 
 const CHAVE = 'rascunho-manejo-geral-v1';
 const OUTRO = '__outro__';
-const vazio = (hoje) => ({ data: hoje, lote: '', loteDigitado: '', descricao: '', responsavel: '', aplicacoes: [], incluirCrias: null, marcados: [], incluidos: [], aprovar: [], notas: {}, obs: '' });
+const chaveIncl = (x) => `i:${x.brinco}|${x.animal || ''}`; // chave de um brinco incluído na ordem de lançamento
+const vazio = (hoje) => ({ data: hoje, lote: '', loteDigitado: '', descricao: '', responsavel: '', aplicacoes: [], incluirCrias: null, marcados: [], incluidos: [], ordem: [], aprovar: [], notas: {}, obs: '' });
 // Rascunho da versão 10.3/10.4 guardava a lista "fora" já pronta; agora guarda só o brinco e o animal escolhido
 const migrarRascunho = (r) => {
   if (!r) return r;
@@ -225,7 +226,12 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
 
   function toggle(id) {
     if (soAcrescenta && jaGravados.has(id)) { setErro('Quem já foi marcado neste manejo só o proprietário pode desmarcar.'); return; }
-    set('marcados', marcados.has(id) ? f.marcados.filter((x) => x !== id) : [...f.marcados.filter((x) => esperados.has(x)), id]);
+    const desmarcando = marcados.has(id);
+    setErro('');
+    setF((x) => {
+      const resto = (x.ordem || []).filter((k) => k !== `m:${id}`);
+      return { ...x, marcados: desmarcando ? x.marcados.filter((m) => m !== id) : [...x.marcados.filter((m) => esperados.has(m)), id], ordem: desmarcando ? resto : [...resto, `m:${id}`] };
+    });
   }
 
   // ficha vinda da busca por brinco (de outro lote ou sem cadastro)
@@ -235,6 +241,7 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
       if (x.incluidos.some((i) => String(i.brinco) === String(ficha.brinco) && (i.animal || '') === (ficha.animal || ''))) return x;
       return {
         ...x, incluidos: [...x.incluidos, { brinco: ficha.brinco, animal: ficha.animal || '' }],
+        ordem: [...(x.ordem || []).filter((k) => k !== chaveIncl(ficha)), chaveIncl(ficha)],
         aprovar: ficha.mudar === 'pendente' && !x.aprovar.includes(ficha.animal) ? [...x.aprovar, ficha.animal] : x.aprovar,
       };
     });
@@ -242,7 +249,7 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
   function tirar(x) {
     setF((s) => {
       const { [chaveNota(x)]: _tirada, ...notas } = s.notas || {};
-      return { ...s, incluidos: s.incluidos.filter((i) => !(String(i.brinco) === String(x.brinco) && (i.animal || '') === (x.animal || ''))), aprovar: s.aprovar.filter((a) => a !== x.animal), notas };
+      return { ...s, ordem: (s.ordem || []).filter((k) => k !== chaveIncl(x)), incluidos: s.incluidos.filter((i) => !(String(i.brinco) === String(x.brinco) && (i.animal || '') === (x.animal || ''))), aprovar: s.aprovar.filter((a) => a !== x.animal), notas };
     });
   }
   function anotar(chave, texto) { setErro(''); setF((s) => ({ ...s, notas: { ...(s.notas || {}), [chave]: texto } })); }
@@ -314,8 +321,25 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
   const total = nMarc + fora.length;
   // manejo gravado antes da 10.6 não tem o sinal semCadastro: sem animal ligado também é "sem cadastro"
   const nSemCad = fora.filter(semCad).length;
-  const foraOutro = fora.filter((x) => !semCad(x));
-  const semCadastro = fora.filter(semCad);
+  // v11.16: o último brinco lançado fica no topo (nas listas de "fora" e no quadro "Últimos lançados" logo abaixo do campo de digitação)
+  const foraOutro = fora.filter((x) => !semCad(x)).reverse();
+  const semCadastro = fora.filter(semCad).reverse();
+  const ultimos = (() => {
+    const itemPorId = new Map(itens.map((x) => [x.id, x]));
+    const foraPorChave = new Map(fora.map((x) => [chaveIncl(x), x]));
+    const atuais = [...marcadosTodos.filter((id) => itemPorId.has(id)).map((id) => `m:${id}`), ...fora.map(chaveIncl)];
+    const naOrdem = []; const vistos = new Set();
+    for (const k of f.ordem || []) if (!vistos.has(k) && (k.startsWith('m:') ? itemPorId.has(k.slice(2)) && marcados.has(k.slice(2)) : foraPorChave.has(k))) { vistos.add(k); naOrdem.push(k); }
+    const antigos = atuais.filter((k) => !vistos.has(k)); // gravados antes (edição) ou rascunho sem ordem: contam como os mais antigos
+    return [...antigos, ...naOrdem].reverse().map((k) => {
+      if (k.startsWith('m:')) {
+        const it = itemPorId.get(k.slice(2));
+        return { key: k, brinco: it.brinco, texto: it.linha1, onTirar: () => toggle(it.id) };
+      }
+      const x = foraPorChave.get(k);
+      return { key: k, brinco: x.brinco, texto: semCad(x) ? 'sem cadastro' : x.obs || 'de fora do lote', onTirar: soAcrescenta && x.manter ? null : () => tirar(x) };
+    });
+  })();
   return (
     <section className="sheet pad" data-testid="geral-form">
       <button className="btn quiet sm" onClick={() => (editando ? sairDaEdicao() : setTela('inicio'))} style={{ marginBottom: 10 }}><ArrowLeft size={15} /> {editando ? 'Voltar sem salvar' : 'Voltar (o rascunho fica guardado)'}</button>
@@ -332,7 +356,7 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
         <div className="fld"><label htmlFor="mg-data">Data</label><input id="mg-data" type="date" value={f.data} onChange={(e) => set('data', e.target.value)} /></div>
         <div className="fld">
           <label htmlFor="mg-lote">Lote</label>
-          <select id="mg-lote" value={f.lote} onChange={(e) => setF((x) => ({ ...x, lote: e.target.value, marcados: [], incluirCrias: null }))}>
+          <select id="mg-lote" value={f.lote} onChange={(e) => setF((x) => ({ ...x, lote: e.target.value, marcados: [], ordem: (x.ordem || []).filter((k) => k.startsWith('i:')), incluirCrias: null }))}>
             <option value="">Escolha o lote</option>
             {lotes.map((l) => <option key={l.lote} value={l.lote}>{l.lote} ({l.n})</option>)}
             <option value={OUTRO}>Outro lote (digitar)</option>
@@ -365,7 +389,7 @@ export default function ManejoGeral({ dados, hoje, ownerMode, modoTeste, scriptD
           )}
           <Rotulo>Conferir os brincos do lote {lote}</Rotulo>
           {itens.length === 0 && <p className="sub" data-testid="lote-sem-animais">Este lote ainda não tem animais no cadastro. Digite o brinco de cada animal que passar: se ele existe em outro lote, o app mostra a situação dele e inclui com a observação; se não existe em lugar nenhum, inclui anotado como "sem cadastro".</p>}
-          <ConferirBrincos dados={dados} lote={lote} hoje={hoje} itens={itens} marcados={marcados} onToggle={toggle} incluidos={f.incluidos} onIncluir={incluir} indice={indice} esperados={esperados} rotuloContador="conferidos" notas={f.notas || {}} onNota={anotar} />
+          <ConferirBrincos dados={dados} lote={lote} hoje={hoje} itens={itens} marcados={marcados} onToggle={toggle} incluidos={f.incluidos} onIncluir={incluir} indice={indice} esperados={esperados} rotuloContador="conferidos" notas={f.notas || {}} onNota={anotar} ultimos={ultimos} />
 
           {fora.length > 0 && (
             <div className="fora-lote" data-testid="fora-lote">

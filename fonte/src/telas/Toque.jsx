@@ -13,7 +13,7 @@ import { Aviso, Kpis, SecaoRelatorio } from '../ui.jsx';
 import { temBrinco, porRelevancia } from '../buscaBrinco.js';
 import { lerLocal, gravarNoCelular, apagarLocal } from '../fila.js';
 import { baixarPDF } from '../pdfloader.js';
-import { AplicacoesEditor } from './ManejoComum.jsx';
+import { AplicacoesEditor, UltimosMarcados } from './ManejoComum.jsx';
 import ToqueFolha from './ToqueFolha.jsx';
 
 const CHAVE = 'toque-sessao-v1';
@@ -167,8 +167,25 @@ export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote,
 
   function marcar(id, mk) {
     setMsg(null);
-    setSessao((s) => ({ ...s, marcas: { ...s.marcas, [id]: mk } }));
+    // v11.16: guarda a ordem em que as vacas foram avaliadas (a última entra no fim; mudar só os dias não muda a ordem)
+    setSessao((s) => {
+      const antes = s.marcas && s.marcas[id] ? s.marcas[id].resultado : '';
+      const agora = mk && mk.resultado ? mk.resultado : '';
+      const ordem = (s.ordem || []).filter((x) => x !== id);
+      const novaOrdem = !agora ? ordem : antes === agora && (s.ordem || []).includes(id) ? (s.ordem || []) : [...ordem, id];
+      return { ...s, marcas: { ...s.marcas, [id]: mk }, ordem: novaOrdem };
+    });
   }
+  // últimas avaliações, a mais nova no topo (quem está no brete vê o último brinco sem rolar a lista)
+  const porId = new Map(eleg.map((m) => [m.id, m]));
+  const avaliadasIds = Object.keys(marcas).filter((id) => marcas[id] && marcas[id].resultado && porId.has(id));
+  const naOrdem = (sessao.ordem || []).filter((id) => avaliadasIds.includes(id));
+  const ultimos = [...avaliadasIds.filter((id) => !naOrdem.includes(id)), ...naOrdem].reverse().map((id) => {
+    const mk = marcas[id]; const m = porId.get(id);
+    const txt = mk.resultado === 'Cheia' ? `Cheia${mk.dg ? ` · ${mk.dg} dias` : ' · faltam os dias'}`
+      : mk.resultado === 'Vazia' ? `Vazia${mk.apta === 'Sim' ? ' · apta' : mk.apta === 'Não' ? ' · não apta' : ''}` : mk.resultado;
+    return { key: id, brinco: m.brinco, texto: txt, onTirar: gravadas.has(id) ? null : () => marcar(id, null) };
+  });
 
   const t = busca.trim();
   const lista = eleg.filter((m) => {
@@ -225,6 +242,8 @@ export default function Toque({ dados, hoje, ownerMode, modoTeste, onGravarLote,
           <Search /><input inputMode="numeric" placeholder="Digite o brinco da vaca no brete" aria-label="Buscar brinco no toque" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
       </div>
+
+      <UltimosMarcados itens={ultimos} rotulo="Últimas avaliações" />
 
       <div className="sheet" style={{ marginTop: 10 }}>
         {lista.length === 0 && <div className="empty">{t ? `Nenhuma vaca com o brinco ${t} no toque.` : filtro === 'faltam' ? 'Todas avaliadas.' : 'Nada aqui.'}</div>}
